@@ -38,5 +38,6 @@ jobs:
         with: {python-version: "3.13"}
       - run: pip install esphome==2026.12.2
       - name: Pretend Wi-Fi
-        run: printf 'wifi_ssid: test\nwifi_password: test-password\n' > examples/secrets.yaml
+        run: |
+          printf 'wifi_ssid: test\nwifi_password: test-password\n' > examples/secrets.yaml
       - run: esphome compile examples/${{ matrix.example }}.yaml
