@@ -95,6 +95,9 @@
 {%- for x in (ns.list | selectattr('s', 'gt', 0) | sort(attribute='s', reverse=true) | list)[:20] -%}
 |{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};{{ x.s | round(2) }}
 {%- endfor -%}
+{%- for p in people[:8] -%}
+|person;{{ ((p.name | string).split(' ') + [''])[0] | replace('|', '/') | replace(';', ',') | truncate(14, true, '') }};{{ 1 if p.state == 'home' else 0 }};0
+{%- endfor -%}
 {%- for x in (ns.good | shuffle)[:30] -%}
 |{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};0
 {%- endfor -%}

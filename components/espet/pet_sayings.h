@@ -2,7 +2,7 @@
 // repeats one. Keep them under about 45 letters so they fit in the bubble.
 //
 // {room} is the room, or the name of the chore, device or plant. {value} is the number that goes with it;
-// for the weather, the temperature outside. Good news gets a relieved face in front.
+// for the weather, the temperature outside. In a welcome, {room} is who came home. Good news gets a relieved face in front.
 #pragma once
 
 namespace pet_core {
@@ -17,7 +17,7 @@ enum Topic {
   // Weather
   SUNNY = NOTIFICATIONS, CLEAR_NIGHT, CLOUDY, RAINY, STORMY, SNOWY, FOGGY, WINDY, WEATHER_END,
   // The rest
-  FIXED = WEATHER_END, NO_LINK, CHECKING, ALL_GOOD, TOPICS
+  FIXED = WEATHER_END, NO_LINK, CHECKING, ALL_GOOD, HELLO, TOPICS
 };
 
 constexpr int MAX_LINES = 12;
@@ -167,7 +167,11 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     { // All good
       "All good at home!", "Everything is fine!", "The house is happy, so am I.",
       "Nothing to report. Cuddle?", "Every room is smiling.", "All is well, relax!",
-      "Not a single worry today.", "The house is purring."}},
+      "Not a single worry today.", "The house is purring."},
+    { // Welcome home
+      "Welcome home, {room}!", "{room}! You're back!", "I missed you, {room}!",
+      "Yay, {room} is home!", "Hello {room}! Good day?", "There you are, {room}!",
+      "{room}! Tell me everything!", "The house is better with you, {room}."}},
 
   { // ---------------------------------------------------------------- Drama queen
     { // Too cold
@@ -307,7 +311,11 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     { // All good
       "Nothing wrong?! How BORING.", "Perfection. Like me.", "All is well. Applause, please.",
       "No tragedy? What will I DO?", "My kingdom is flawless.", "Peace at last. I give it an hour.",
-      "Everything is fine. I'm suspicious."}},
+      "Everything is fine. I'm suspicious."},
+    { // Welcome home
+      "{room}! You ABANDONED me!", "{room}! I aged a THOUSAND years!", "At LAST, {room}! Bow!",
+      "{room} LIVES! Rejoice!", "{room}! Where is my gift?!", "I wept for HOURS, {room}!",
+      "{room}! My audience returns!", "Never leave me again, {room}!"}},
 
   { // ---------------------------------------------------------------- Zen plant: few words
     {"{room}", "{room}. Cool earth.", "{value}. Slow sap.", "{room}. Winter mind.", "{value}"},
@@ -336,7 +344,8 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     {"{value}. Snow.", "White silence.", "{value}", "Sleep, seeds."},
     {"{value}. Fog.", "Nothing to see. Good.", "{value}", "The path appears."},
     {"{value}. Wind.", "Sway.", "{value}", "The reed bends."},
-    {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."}},
+    {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."},
+    {"{room}. Home.", "Welcome, {room}.", "{room} returns. Calm.", "Shoes off. Breathe, {room}.", "The door opens. {room}."}},
 };
 
 }  // namespace pet_core

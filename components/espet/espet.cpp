@@ -22,6 +22,7 @@ void ESPet::setup() {
     this->screen_ = std::make_unique<PetScreen>(this->display_, this->scale_, this->round_);
     this->screen_->brain.sleepFrom = this->sleep_from_;
     this->screen_->brain.sleepTo = this->sleep_to_;
+    this->screen_->brain.welcome = this->welcome_;
     this->saved_ = global_preferences->make_preference<Settings>(fnv1_hash("espet") ^ this->settings_version_, true);
     Settings saved;
     if (this->saved_.load(&saved) && saved.behaviour < pet_core::BEHAVIOURS && saved.eyes < pet_core::EYES_COUNT &&

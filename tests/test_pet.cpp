@@ -54,6 +54,8 @@ static void test_parse() {
   CHECK(esphome::espet::parse_report("3|13.5|sunny|21.4|too_cold;Kitchen;14.5;1.17|chore;Laundry;0;1", r));
   CHECK(r.rooms == 3 && r.hour == 13.5f && r.weather == "sunny" && r.notifications.size() == 2);
   CHECK(r.notifications[0].room == "Kitchen" && r.notifications[0].value == 14.5f && r.notifications[1].kind == "chore");
+  CHECK(esphome::espet::parse_report("1|9|||person;Leo;1;0|person;Aina;0;0|good_air;Office;500;0", r));
+  CHECK(r.people.size() == 2 && r.people[0].home && !r.people[1].home && r.people[1].name == "Aina" && r.goodNews.size() == 1);
   CHECK(esphome::espet::parse_report("0|0.0||", r));
   CHECK(r.notifications.empty() && r.weather.empty() && std::isnan(r.outside));
   for (const char *bad : {"", "3", "3|1|x", "3|1|x|2|", "3|1|x|2|too_cold;Kitchen", "Error: oops"})
@@ -157,6 +159,56 @@ static void test_sentences() {
         CHECK(!bubble.truncated());
       }
     }
+}
+
+static void test_welcome() {
+  World w;
+  w.brain.setLinked(true);
+  auto people = [&](bool leo, bool aina, std::vector<Notification> notifications = {}) {
+    Report r = report(notifications);
+    r.people = {{"Leo", leo}, {"Aina", aina}};
+    w.seen.clear();
+    w.last = "";
+    w.brain.setReport(r, w.now);
+    w.run(3);
+  };
+  people(true, false);
+  CHECK(w.seen.count(WELCOME) == 0);             // home before the pet woke up
+  w.run(400);
+  people(false, true);
+  CHECK(w.seen.count(WELCOME) == 1 && w.last.find("Aina") != std::string::npos && w.last.find("Leo") == std::string::npos);
+  w.run(120);
+  people(true, true);
+  CHECK(w.seen.count(WELCOME) == 0);             // the phone lost its place for a moment
+  people(false, false);
+  w.run(400);
+  people(true, true);
+  CHECK(w.last.find("Leo & Aina") != std::string::npos);
+
+  people(false, true);
+  w.run(400);
+  w.brain.setReport(report(), w.now);            // Home Assistant restarts and knows nobody
+  w.run(60);
+  people(false, true);
+  CHECK(w.seen.count(WELCOME) == 0);
+  people(true, true, {{"smoke", "Attic", 0, 10}});
+  CHECK(w.seen.count(WELCOME) == 0 && w.last == "SMOKE: Attic!");      // not now!
+
+  people(false, true);
+  w.run(400);
+  w.brain.welcome = false;
+  people(true, true);
+  CHECK(w.seen.count(WELCOME) == 0);
+
+  Bubble square(120, false), round(120, true);
+  for (auto &behaviour : SAYINGS)
+    for (int i = 0; i < MAX_LINES && behaviour[HELLO][i] != nullptr; i++)
+      for (auto *bubble : {&square, &round}) {
+        std::string s = behaviour[HELLO][i];
+        s.replace(s.find("{room}"), 6, "Leo & Aina");
+        bubble->say(s, 0, 1);
+        CHECK(!bubble->truncated());
+      }
 }
 
 static void test_emergency() {
@@ -352,6 +404,7 @@ int main(int argc, char **) {
   test_notifications();
   test_good_news();
   test_sentences();
+  test_welcome();
   test_emergency();
   test_lost_link();
   test_day();

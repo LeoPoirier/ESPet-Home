@@ -61,6 +61,7 @@ class Brain {
   Player player;
   int behaviour = COMPANION;
   bool goodNews = true;                  // also say when things are fine
+  bool welcome = true;                   // greet people who come home
   float interval = 15;                   // seconds between two things it does
   float sleepFrom = 22, sleepTo = 8;     // hours. The same twice = never sleeps
 
@@ -69,6 +70,7 @@ class Brain {
     real_ = r;
     realAt_ = now;
     if (!faking_) learn_(now);
+    meet_(r.people, now);
     if (checking_) answered_ = true;
   }
   void setLinked(bool linked) { linked_ = linked; }
@@ -153,6 +155,15 @@ class Brain {
       return complain_(now, say);
     }
 
+    // Someone came home. Only an emergency is more important.
+    if (!arrived_.empty() && now - arrivedAt_ > 120) arrived_.clear();      // too late to say hello
+    if (!arrived_.empty() && now >= newsUntil_ && !emergency_()) {
+      Notification who{"", arrived_, NAN, 0};
+      arrived_.clear();
+      newsUntil_ = now + ANIM_INFO[WELCOME].length + 1;
+      return show_(WELCOME, HELLO, who, now, say);
+    }
+
     // News interrupts whatever it was doing, even its sleep
     if (!news_.empty() && now >= newsUntil_) {
       Notification p = news_.front();
@@ -213,6 +224,33 @@ class Brain {
     return false;
   }
 
+  bool emergency_() const {
+    const Report &r = active_();
+    return !r.notifications.empty() && r.notifications[0].severity >= 9;
+  }
+
+  // Remembers who is out, to greet them when they are back. Five minutes at least, as a phone
+  // sometimes loses its place for a moment. Someone it sees for the first time gets no greeting:
+  // they were probably home before the pet woke up.
+  struct Out { std::string name; float since; };
+  std::vector<Out> out_;
+  std::string arrived_;
+  float arrivedAt_ = 0;
+  void meet_(const std::vector<esphome::espet::Person> &people, float now) {
+    for (auto &person : people) {
+      size_t i = 0;
+      while (i < out_.size() && out_[i].name != person.name) i++;
+      const bool wasOut = i < out_.size();
+      if (!person.home && !wasOut && out_.size() < 16) out_.push_back({person.name, now});
+      if (!person.home || !wasOut) continue;
+      if (welcome && now - out_[i].since >= 300) {
+        arrived_ += (arrived_.empty() ? "" : " & ") + person.name;
+        arrivedAt_ = now;
+      }
+      out_.erase(out_.begin() + i);
+    }
+  }
+
   // Compares the new report with what it knew
   void learn_(float now) {
     const std::vector<Notification> &notifications = active_().notifications;
@@ -252,7 +290,7 @@ class Brain {
   bool act_(float now, std::string &say) {
     const Report &r = active_();
     const Character &me = CHARACTERS[behaviour];
-    if (!r.notifications.empty() && r.notifications[0].severity >= 9) {      // an emergency
+    if (emergency_()) {
       turn_ = 0;
       return complain_(now, say);
     }

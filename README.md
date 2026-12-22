@@ -21,6 +21,7 @@ Everything stays on your local network. No cloud and no AI.
   take turns.
 - **Backgrounds** that adapt to the screen: `plain`, `room`, `meadow`, `beach`, `space`, `winter`,
   `cyberpunk`, `sakura`. The pet and the background can be resized.
+- **A warm welcome**: it greets people by name when they come home.
 - **A day of its own**: it sleeps at night, snacks at mealtimes and talks about the weather.
 - **Any colour screen** that ESPHome supports, square, tall, wide or round.
 
@@ -99,6 +100,8 @@ behaviour; these are the companion's:
 
 - **New notifications** don't wait for their turn: it tells you at once, and cheers when it's fixed.
 - **Good news** can be switched off in the settings.
+- **Someone comes home** after five minutes or more: it runs up to say hello, within a minute. This needs a
+  person with a linked phone in **Settings > People**.
 - **From 22:00 to 8:00 it sleeps**, and only gets up for about one turn in four.
 - **At mealtimes** (8 to 9, 12 to 14 and 20 to 21) it often has a snack.
 - **"Ask Home Assistant now"** makes it look around, then always answer, even when nothing changed.
@@ -126,6 +129,7 @@ espet:
   round: false             # true keeps the speech bubble inside a round screen
 
   good_news: true          # also say when things are fine
+  welcome: true            # greet people by their first name when they come home
   animation_interval: 15s
   sleep: {from: 22, to: 8} # hours. The same twice = never sleeps
 
