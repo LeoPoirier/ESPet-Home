@@ -60,14 +60,10 @@ add it again, as Home Assistant remembers what was enabled.
 
 The page has no password by default. You can [add one](https://esphome.io/components/web_server.html).
 
-### Special sensors
+### 4. Choose what it watches
 
-Labels in Home Assistant do it, with nothing to flash:
-
-| Label | Put it on | Effect |
-|---|---|---|
-| `espet_ignore` | an entity, device or area | the pet never looks at it: a garden, a wine cooler, an inside door |
-| `espet_chore` | anything that can be `on`, `done`, `finished`... | the pet reminds you by its name: laundry, dishwasher, a bin day calendar |
+It finds sensors by itself, so there is no list to fill in. See
+[What it tracks](#what-it-tracks) and [Setting up specific things](#setting-up-specific-things).
 
 ### The BOOT button
 
@@ -190,31 +186,68 @@ sensor:
 
 ## Notifications
 
-| Notification | Looks at | Default limit | Severity |
+A notification is something the pet tells you about your home, with an animation and a speech bubble.
+They are shown on the pet only: nothing is sent to your phone. There are three kinds:
+
+- **Something needs attention**: "The kitchen is a bit cold." New ones are announced at once, then they
+  take turns.
+- **Good news** 😌: "The kitchen is 21°C, the perfect temperature." Now and then, when things are fine.
+- **Emergencies**: smoke, gas, carbon monoxide, water. First, repeated, and even at night.
+
+### What it tracks
+
+Everything comes from Home Assistant, about once a minute. A sensor counts when it is in an
+**area** and has the right **type** (its device class, "Show as" in the entity's settings).
+
+| It tells you | Sensor type | When | Good news |
 |---|---|---|---|
-| `too_cold`, `too_hot` | `temperature`, or the thermostat if there is none | below 18 °C, above 25 °C | 1 per 3 °C, up to 5 |
-| `stale_air` | `carbon_dioxide` | above 1000 ppm | 1 per 500 ppm, up to 5 |
-| `too_humid`, `too_dry` | `humidity` | above 70%, below 30% | 1 per 10% |
-| `left_open` | `door`, `window`, `garage_door`, `opening` | open for 10 minutes | 1, slowly up to 3 |
-| `rain_in` | the same, when it rains | at once | 4 |
-| `light_on` | lights, when every person is away | at once | 0.8 |
-| `low_battery` | `battery` | below 10% | 0.5 |
-| `chore` | anything labelled `espet_chore` | at once | 1 |
-| `water_leak` | `moisture` | at once | 9 |
-| `smoke`, `gas`, `carbon_monoxide` | the sensors of that name | at once | 10 |
+| `too_cold`, `too_hot` | `temperature`, or a thermostat if the room has none | below 18 °C, above 25 °C | `good_temperature` |
+| `stale_air` | `carbon_dioxide` | above 1000 ppm | `good_air`, below 800 ppm |
+| `too_humid`, `too_dry` | `humidity` | above 70%, below 30% | `good_humidity` |
+| `left_open` | `door`, `window`, `garage_door`, `opening` | open for 10 minutes | `all_closed` |
+| `rain_in` | the same ones | open while it rains | |
+| `light_on` | any light | on while every person is away | |
+| `low_battery` | `battery` | below 10% | `good_batteries` |
+| `chore` | anything labelled `espet_chore` | see below | |
+| `water_leak` | `moisture` | at once | |
+| `smoke`, `gas`, `carbon_monoxide` | the type of that name | at once | |
 
-Home Assistant sends up to 8 of them, worst first.
+It also uses the **weather** entity, the **time**, and whether **people** are home.
 
-When all is well there is good news instead: `good_temperature`, `good_air`, `good_humidity`,
-`all_closed` and `good_batteries`. They use the same sensors and limits. If your rooms are cooler than
-most, lower `temperature: min`, or it will call them cold.
+It does not look at locks, covers and blinds, switches, power use, motion or cameras. For anything
+that is not in the table, use a chore.
 
-Paste [`tools/preview.jinja`](tools/preview.jinja) into **Developer Tools > Template** to see
-which sensors it would use. It changes nothing.
+To see exactly what it finds in your home, paste [`tools/preview.jinja`](tools/preview.jinja) into
+**Developer Tools > Template**. It changes nothing.
 
-Temperatures outside 5 to 45 °C are ignored, so a fridge or freezer won't worry the pet. When a
-room has several sensors of one kind, it uses the median. Sensors that belong to a weather service are
-skipped, even if that service is assigned to a room.
+### Setting up specific things
+
+| You want | Do this |
+|---|---|
+| **A room's temperature** | Assign the sensor, or its device, to the room's area. |
+| **The outside temperature** | It comes from your weather entity, and so does the weather itself. The first one is used; to choose, add `weather: weather.my_town` under `espet:`. A thermometer of your own can't be used for this yet. |
+| **An outdoor thermometer** | Give it the label `espet_ignore`, or the pet will think it is a cold room. |
+| **The entrance door** | Assign its sensor to an area called "Entrance", and check that its type is `door`. The pet says the name of the area: "Something is open in the Entrance." |
+| **An inside door that may stay open** | Give it the label `espet_ignore`. |
+| **More or less time before an open door counts** | `openings: {after: 5min}` under `espet:`. It applies to all doors and windows. |
+| **Other limits** | `temperature: {min: 16, max: 24}` and so on, see [Options](#options). They apply to all rooms. |
+| **Laundry, dishwasher, bin day** | Give the entity the label `espet_chore`. The pet reminds you, by the entity's name, while its state is `on`, `done`, `finished`, `complete`, `end` or `full`. A calendar is `on` during an event, so it works for bin day. |
+| **Lights left on** | Assign the lights to areas, and set up at least one person with a tracked phone. |
+| **Anything it should not mention** | The label `espet_ignore`, on an entity, a device or a whole area. |
+
+Create a label in **Settings > Areas, labels & zones > Labels**, then add it in the settings of the entity or
+device. Labels and areas work within a minute. Options in the YAML need a new install, which goes
+over Wi-Fi.
+
+### Details
+
+- When a room has several sensors of one kind, it uses the median.
+- Temperatures outside 5 to 45 °C are ignored, so a fridge or freezer won't worry the pet.
+- Sensors that belong to a weather service are skipped, even if it is assigned to a room.
+- The order depends on severity: 1 per 3 °C or 500 ppm over the limit (5 at most), 1 per 10% humidity,
+  1 to 3 for an open door, 4 for rain coming in, 1 for a chore, 0.8 for a light, 0.5 for a battery,
+  9 for a leak, 10 for smoke, gas and carbon monoxide.
+- Home Assistant sends the 8 worst ones and up to 6 pieces of good news.
 
 ## Changing the code
 
