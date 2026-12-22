@@ -4,9 +4,10 @@
 python3 tests/test_detect.py
 """
 
+import re
 import unittest
 
-from fake_home import Home
+from fake_home import COMPONENT, Home
 
 IGNORE = "espet_ignore"
 
@@ -26,6 +27,13 @@ class Rooms(unittest.TestCase):
 
     def kinds(self):
         return set(self.home.report().notifications)
+
+    def test_options_are_set_once(self):
+        # __init__.py replaces the first three lines, so a later line would undo the options
+        lines = [l for l in (COMPONENT / "detect.jinja").read_text().splitlines() if l]
+        for names in re.findall(r"set ([a-z_0-9, ]+) =", "\n".join(lines[:3])):
+            for name in names.split(", "):
+                self.assertFalse(re.search(rf"set ([a-z_0-9]+, )*{name}[ ,]", "\n".join(lines[3:])), name)
 
     def test_empty_home(self):
         answer = self.home.report()

@@ -20,10 +20,8 @@ enum Topic {
   // Special days. {room} is whose birthday it is
   XMAS = WEATHER_END, NEW_YEAR, HALLOWEEN, PARTY,
   // The rest
-  FIXED, NO_LINK, CHECKING, ALL_GOOD, TOPICS
-  FIXED = WEATHER_END, NO_LINK, CHECKING, ALL_GOOD, HELLO, TOPICS
-  GOT_IT = WEATHER_END,           // you pressed the button during a notification
-  FIXED, NO_LINK, CHECKING, ALL_GOOD, TOPICS
+  GOT_IT,                         // you pressed the button during a notification
+  FIXED, NO_LINK, CHECKING, ALL_GOOD, HELLO, TOPICS
 };
 
 constexpr int MAX_LINES = 12;
@@ -399,7 +397,6 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     {"Boo. Softly.", "The pumpkin smiles.", "Spirits pass. Wave."},
     {"{room}. One more ring.", "Happy birthday, {room}.", "Grow well, {room}."},
     {"Good.", "It is known.", "Let it go."},
-    {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."}},
     {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."},
     {"{room}. Home.", "Welcome, {room}.", "{room} returns. Calm.", "Shoes off. Breathe, {room}.", "The door opens. {room}."}},
 };

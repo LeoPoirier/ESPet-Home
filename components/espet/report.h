@@ -62,6 +62,8 @@ inline bool parse_report(const std::string &text, Report &out) {
       return false;
     if (field[0] == "date") {
       report.date = atoi(field[2].c_str());
+      continue;
+    }
     if (field[0] == "person") {
       report.people.push_back({field[1], field[2] == "1"});
       continue;

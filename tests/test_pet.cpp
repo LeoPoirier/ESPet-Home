@@ -210,6 +210,8 @@ static void test_seasons() {
           bubble->say(s, 0, 1);
           CHECK(!bubble->truncated());
         }
+}
+
 static void test_welcome() {
   World w;
   w.brain.setLinked(true);
@@ -258,6 +260,8 @@ static void test_welcome() {
         bubble->say(s, 0, 1);
         CHECK(!bubble->truncated());
       }
+}
+
 static void test_got_it() {
   World w;
   w.brain.setLinked(true);
