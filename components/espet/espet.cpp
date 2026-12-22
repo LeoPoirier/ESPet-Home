@@ -20,6 +20,8 @@ void ESPet::setup() {
   if (this->display_ != nullptr) {
     App.set_loop_interval(5);  // the usual 16 ms would make the animations uneven
     this->screen_ = std::make_unique<PetScreen>(this->display_, this->scale_, this->round_);
+    this->screen_->brain.seasons = this->seasons_;
+    this->screen_->brain.birthdays = this->birthdays_;
     this->screen_->brain.sleepFrom = this->sleep_from_;
     this->screen_->brain.sleepTo = this->sleep_to_;
     this->saved_ = global_preferences->make_preference<Settings>(fnv1_hash("espet") ^ this->settings_version_, true);
@@ -153,6 +155,8 @@ void ESPet::set_hat(const std::string &name) {
   if (i < 0)
     return;
   this->settings_.hat = i;
+  if (this->screen_ != nullptr)
+    this->screen_->brain.keepOwnHat();
   this->apply_(true);
 }
 

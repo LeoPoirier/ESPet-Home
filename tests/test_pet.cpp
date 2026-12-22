@@ -54,6 +54,8 @@ static void test_parse() {
   CHECK(esphome::espet::parse_report("3|13.5|sunny|21.4|too_cold;Kitchen;14.5;1.17|chore;Laundry;0;1", r));
   CHECK(r.rooms == 3 && r.hour == 13.5f && r.weather == "sunny" && r.notifications.size() == 2);
   CHECK(r.notifications[0].room == "Kitchen" && r.notifications[0].value == 14.5f && r.notifications[1].kind == "chore");
+  CHECK(esphome::espet::parse_report("1|9|||date;;1224;0|good_air;Office;500;0", r));
+  CHECK(r.date == 1224 && r.goodNews.size() == 1);
   CHECK(esphome::espet::parse_report("0|0.0||", r));
   CHECK(r.notifications.empty() && r.weather.empty() && std::isnan(r.outside));
   for (const char *bad : {"", "3", "3|1|x", "3|1|x|2|", "3|1|x|2|too_cold;Kitchen", "Error: oops"})
@@ -157,6 +159,55 @@ static void test_sentences() {
         CHECK(!bubble.truncated());
       }
     }
+}
+
+static void test_seasons() {
+  World w;
+  w.brain.setLinked(true);
+  w.brain.birthdays = {{"Leo", 314}};
+  auto day = [&](int date) {
+    Report r = report();
+    r.date = date;
+    w.seen.clear();
+    w.spoken = 0;
+    w.brain.setReport(r, w.now);
+    w.run(1200);
+  };
+  day(0);
+  CHECK(w.spoken == 0 && w.brain.seasonHat() == -1);
+  day(1130);
+  CHECK(w.spoken == 0 && w.brain.seasonHat() == -1);
+  day(1201);
+  CHECK(w.spoken == 0 && w.brain.seasonHat() == SANTA_HAT);
+  day(1224);
+  CHECK(w.spoken > 3 && w.spoken < 40 && w.seen.count(CELEBRATE) && w.brain.seasonHat() == SANTA_HAT);
+  w.brain.keepOwnHat();
+  CHECK(w.brain.seasonHat() == -1);
+  day(1225);
+  CHECK(w.brain.seasonHat() == SANTA_HAT);
+  day(1227);
+  CHECK(w.spoken == 0 && w.brain.seasonHat() == -1);
+  day(101);
+  CHECK(w.spoken > 3 && w.brain.seasonHat() == PARTY_HAT);
+  day(1031);
+  CHECK(w.spoken > 3 && w.seen.count(SPOOKY));
+  day(314);
+  CHECK(w.spoken > 3 && w.seen.count(BIRTHDAY) && w.last.find("Leo") != std::string::npos);
+  w.brain.seasons = false;
+  day(1224);
+  CHECK(w.spoken == 0 && w.brain.seasonHat() == -1);
+  CHECK(!strcmp(HATS[PARTY_HAT].name, "Party") && !strcmp(HATS[SANTA_HAT].name, "Santa"));
+
+  Bubble square(120, false), round(120, true);
+  for (auto &behaviour : SAYINGS)
+    for (int topic = XMAS; topic <= PARTY; topic++)
+      for (int i = 0; i < MAX_LINES && behaviour[topic][i] != nullptr; i++)
+        for (auto *bubble : {&square, &round}) {
+          std::string s = behaviour[topic][i];
+          if (s.find("{room}") != std::string::npos) s.replace(s.find("{room}"), 6, "Alexandra");
+          bubble->say(s, 0, 1);
+          CHECK(!bubble->truncated());
+        }
 }
 
 static void test_emergency() {
@@ -352,6 +403,7 @@ int main(int argc, char **) {
   test_notifications();
   test_good_news();
   test_sentences();
+  test_seasons();
   test_emergency();
   test_lost_link();
   test_day();

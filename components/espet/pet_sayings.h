@@ -16,8 +16,10 @@ enum Topic {
   GOOD_TEMP, GOOD_AIR, GOOD_HUMIDITY, ALL_CLOSED, GOOD_BATTERIES, GOOD_PLANT, NOTIFICATIONS,
   // Weather
   SUNNY = NOTIFICATIONS, CLEAR_NIGHT, CLOUDY, RAINY, STORMY, SNOWY, FOGGY, WINDY, WEATHER_END,
+  // Special days. {room} is whose birthday it is
+  XMAS = WEATHER_END, NEW_YEAR, HALLOWEEN, PARTY,
   // The rest
-  FIXED = WEATHER_END, NO_LINK, CHECKING, ALL_GOOD, TOPICS
+  FIXED, NO_LINK, CHECKING, ALL_GOOD, TOPICS
 };
 
 constexpr int MAX_LINES = 12;
@@ -153,6 +155,18 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "Hold on to your hat!", "It's windy, {value}.", "Whoosh! Listen to that wind.",
       "A good day to fly a kite!", "The trees are dancing.", "Is anything loose on the balcony?",
       "The wind is singing at the window.", "Windy hair day! {value}."},
+    { // Christmas
+      "Merry Christmas!", "Ho ho ho!", "Is that for me?", "I've been good all year!",
+      "One more cookie for Santa... or me.", "I love it when we're all here.", "Jingle, jingle!"},
+    { // New Year
+      "Happy New Year!", "Best wishes to the whole house!", "This will be our year!",
+      "My resolution: more cuddles.", "10, 9, 8... did I miss it?"},
+    { // Halloween
+      "Boo!", "Trick or treat?", "Did you hear that noise?", "I'm not scared. You are.",
+      "Save me a sweet!"},
+    { // Birthday
+      "Happy birthday, {room}!", "It's {room}'s day!", "Cake for {room}! And for me?",
+      "Make a wish, {room}!", "Three cheers for {room}!"},
     { // Fixed
       "Much better, thank you!", "Aww, thanks!", "You're the best!", "That feels so good!",
       "Teamwork!", "The house says thank you.", "Yay, all better!", "I knew I could count on you.",
@@ -293,6 +307,18 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "The wind! My CROWN!", "I'm being blown AWAY!", "{value} and a HURRICANE!",
       "Tie me to the furniture!", "My hair! What hair? It's GONE!", "The wind is shouting my name!",
       "If I fly off, tell them I was GREAT.", "Even the trees are bowing to me."},
+    { // Christmas
+      "Where are my GIFTS?!", "I AM the star on the tree!", "Merry Christmas to ME!",
+      "Santa kneels before me.", "Glitter! MORE glitter!", "Only ONE gift?! Is this a joke?!"},
+    { // New Year
+      "A new year of ME!", "Champagne! Fireworks! APPLAUSE!", "Happy New Year, my people!",
+      "My resolution: none. I'm perfect."},
+    { // Halloween
+      "A GHOST! Oh, a mirror.", "Boo! Did you FAINT?!", "Sweets! Or I SCREAM!",
+      "I'm dressed as a LEGEND."},
+    { // Birthday
+      "{room}'s birthday?! And MINE?!", "BOW! It's {room}'s day!", "CAKE! For {room}! Fine.",
+      "{room}! You don't look a day over 100!"},
     { // Fixed
       "You SAVED me!", "My hero! *swoons*", "I shall live another day!", "I'll put you in my will!",
       "A medal for you! A small one.", "I was THIS close to the end!", "Bravo! Encore!",
@@ -336,6 +362,10 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     {"{value}. Snow.", "White silence.", "{value}", "Sleep, seeds."},
     {"{value}. Fog.", "Nothing to see. Good.", "{value}", "The path appears."},
     {"{value}. Wind.", "Sway.", "{value}", "The reed bends."},
+    {"Peace on earth.", "Evergreen.", "Lights in the dark.", "Merry. Quietly."},
+    {"A new ring in the wood.", "Another spring comes.", "Happy new year."},
+    {"Boo. Softly.", "The pumpkin smiles.", "Spirits pass. Wave."},
+    {"{room}. One more ring.", "Happy birthday, {room}.", "Grow well, {room}."},
     {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."}},
 };
 
