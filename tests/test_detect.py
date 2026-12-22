@@ -97,6 +97,43 @@ class Ignored(unittest.TestCase):
         self.assertEqual((answer.weather, answer.outside), ("sunny", 9))
 
 
+class Outside(unittest.TestCase):
+    def home(self, value=2.5, **more):
+        home = Home().add("weather.town", "cloudy", temperature=9)
+        return sensor(home, "Balcony", "temperature", value, device="Outdoor", **more)
+
+    def test_from_the_weather_without_a_label(self):
+        answer = self.home().report()
+        self.assertEqual(answer.outside, 9)
+        self.assertIn("Outside: from the weather", self.home().details())
+
+    def test_own_thermometer(self):
+        for thing in ("sensor.balcony_temperature", "device:Outdoor"):
+            with self.subTest(thing):
+                home = self.home(6)
+                home.label("espet_outside", thing)
+                answer = home.report()
+                self.assertEqual((answer.outside, answer.weather, answer.rooms), (6, "cloudy", 0))
+                self.assertFalse(answer.notifications)
+                self.assertIn("label espet_outside", home.details())
+
+    def test_other_sensors_of_the_device_are_outside_too(self):
+        home = sensor(self.home(), "Balcony", "humidity", 95, device="Outdoor")
+        home.label("espet_outside", "device:Outdoor")
+        self.assertEqual(home.report().outside, 2.5)
+        self.assertFalse(home.report().notifications)
+
+    def test_unavailable_falls_back_to_the_weather(self):
+        home = self.home("unavailable")
+        home.label("espet_outside", "device:Outdoor")
+        self.assertEqual(home.report().outside, 9)
+
+    def test_fahrenheit_and_frost(self):
+        home = self.home(14, unit="°F")
+        home.label("espet_outside", "device:Outdoor")
+        self.assertEqual(home.report().outside, -10)
+
+
 class Openings(unittest.TestCase):
     def test_only_after_ten_minutes(self):
         self.assertFalse(opening(Home(), "Hall", minutes=9).report().notifications)

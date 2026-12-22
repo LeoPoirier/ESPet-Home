@@ -1,11 +1,11 @@
 {#- Paste into Home Assistant: Developer Tools > Template. Read-only.
     Lists every sensor ESPet would look at, room by room. -#}
 {%- set ignore = 'espet_ignore' -%}
-{%- set skip = label_entities(ignore) -%}
+{%- set skip = label_entities(ignore) + label_entities('espet_outside') -%}
 {%- set weather = states.weather | map(attribute='entity_id') | map('device_id') | select('string') | list -%}
 {%- for area in areas() if area not in label_areas(ignore) %}
 {%- set ns = namespace(lines=[]) -%}
-{%- for e in area_entities(area) if e not in skip and device_id(e) not in label_devices(ignore) and device_id(e) not in weather -%}
+{%- for e in area_entities(area) if e not in skip and device_id(e) not in label_devices(ignore) + label_devices('espet_outside') and device_id(e) not in weather -%}
 {%- set kind = state_attr(e, 'device_class') -%}
 {%- if (e.startswith('sensor.') and kind in ['temperature', 'carbon_dioxide', 'humidity', 'battery'])
     or e.startswith('climate.') or e.startswith('light.')

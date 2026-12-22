@@ -1,5 +1,6 @@
 {%- set ignore, chore, battery_min = 'espet_ignore', 'espet_chore', 10 -%}
 {%- set own = [] -%}
+{%- set outdoor = 'espet_outside' -%}
 {%- set types = ['temperature', 'carbon_dioxide', 'humidity', 'battery', 'door', 'window', 'garage_door', 'opening', 'smoke', 'gas', 'carbon_monoxide', 'moisture'] -%}
 {%- set weather_devices = states.weather | map(attribute='entity_id') | map('device_id') | select('string') | list -%}
 {%- set ns = namespace(used=[], unused=[]) -%}
@@ -17,6 +18,7 @@
 {%- set why = 'no type, set its device class' if untyped
   else 'no room' if not area
   else 'label ' ~ ignore if e in label_entities(ignore) or device_id(e) in label_devices(ignore) or area in label_areas(ignore)
+  else 'label ' ~ outdoor if e in label_entities(outdoor) or device_id(e) in label_devices(outdoor)
   else 'this is me' if device_attr(e, 'name') in own
   else 'soil, not air' if soil and kind == 'temperature'
   else 'belongs to the weather' if device_id(e) in weather_devices
@@ -33,4 +35,5 @@ USED: {{ ns.used | count }}
 {% for l in (ns.unused | sort)[:100] %}{{ l }}
 {% endfor %}People: {% for p in states.person %}{{ p.name }} {{ p.state }}{{ ', ' if not loop.last }}{% endfor %}
 Weather: {{ states.weather | map(attribute='entity_id') | join(', ') or 'none' }}
+Outside: {% for e in label_entities(outdoor) %}{{ e }} {% endfor %}{% for d in label_devices(outdoor) %}{{ device_attr(d, 'name') }} {% endfor %}{{ '' if label_entities(outdoor) or label_devices(outdoor) else 'from the weather' }}
 Chores: {{ label_entities(chore) | join(', ') or 'none' }}
