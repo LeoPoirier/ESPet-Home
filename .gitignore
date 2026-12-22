@@ -2,3 +2,5 @@
 secrets.yaml
 __pycache__/
 examples/.gitignore
+web/site/
+web/pet.wasm

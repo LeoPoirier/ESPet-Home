@@ -26,6 +26,9 @@ Everything stays on your local network. No cloud and no AI.
 
 ## Install
 
+The easy way: [try the pet and install it from your browser](https://leopoirier.github.io/ESPet-Home/), with Chrome
+or Edge on a computer. Or do it yourself:
+
 ### 1. Flash it
 
 You need an ESP32-C3 and one of these screens. The wiring is at the top of each board file:
@@ -281,6 +284,10 @@ Try your changes on a computer, in a window. This needs SDL2:
 esphome run examples/host.yaml
 ```
 
+The web page is in [`web`](web). `web/build.sh` makes `pet.wasm` from the same code with clang, so new hats,
+backgrounds and sentences show up there by themselves. If the pet starts using a new function of the C++
+library, `web/std` may need it too. To see the page, run `web/build.sh`, then `python3 -m http.server -d web`.
+
 Run the tests:
 
 ```sh
@@ -302,7 +309,7 @@ The text font is the public domain 6x10 "misc-fixed" from
 - [x] Chores, such as finished laundry
 - [x] Install from GitHub with one short file
 - [ ] Accept a request with a button, such as turning off a light
-- [ ] Ready-made firmware to flash from the browser, without the Device Builder
+- [x] Ready-made firmware to flash from the browser, without the Device Builder
 - [x] Good news, and sentences that don't repeat
 - [x] Thirsty plants
 - [ ] More notifications: energy use, a forgotten oven or iron, freezer too warm
