@@ -163,6 +163,48 @@ class Lights(unittest.TestCase):
             self.assertFalse(self.home(*people).report().notifications, people)
 
 
+class Appliances(unittest.TestCase):
+    def oven(self, state="on", minutes=5, person="home", **more):
+        home = Home().add("person.leo", person)
+        return home.add("switch.oven", state, minutes=minutes, labels=["espet_appliance"], friendly_name="Oven", **more)
+
+    def test_after_an_hour(self):
+        self.assertFalse(self.oven(minutes=59).report().notifications)
+        self.assertEqual(self.oven(minutes=75).report().notifications["left_on", "Oven"], (75, 2))
+        self.assertFalse(self.oven("off", minutes=75).report().notifications)
+        self.assertFalse(self.oven("unavailable", minutes=75).report().notifications)
+
+    def test_at_once_when_nobody_is_home(self):
+        self.assertEqual(self.oven(person="not_home").report().notifications["left_on", "Oven"], (5, 4))
+
+    def test_power(self):
+        def iron(watts, person, unit="W"):
+            home = Home().add("person.leo", person)
+            home.add("sensor.iron", watts, minutes=90, labels=["espet_appliance"], friendly_name="Iron",
+                     device_class="power", unit_of_measurement=unit)
+            return bool(home.report().notifications)
+
+        self.assertTrue(iron(900, "not_home"))
+        self.assertTrue(iron(0.9, "not_home", "kW"))
+        self.assertFalse(iron(2, "not_home"))
+        self.assertFalse(iron(900, "home"))
+        self.assertFalse(iron("unavailable", "not_home"))
+
+
+class Cold(unittest.TestCase):
+    def test_limits(self):
+        for label, value, unit, warm in (("espet_freezer", -18, None, False), ("espet_freezer", -8, None, True),
+                                         ("espet_freezer", 0, "°F", False), ("espet_fridge", 5, None, False),
+                                         ("espet_fridge", 12, None, True), ("espet_fridge", "unknown", None, False)):
+            with self.subTest(f"{label} {value}"):
+                home = sensor(Home(), "Kitchen", "temperature", value, device="Big one", unit=unit)
+                home.label(label, "device:Big one")
+                answer = home.report()
+                self.assertEqual(set(answer.notifications), {("too_warm_inside", "Big one")} if warm else set())
+                self.assertEqual(answer.rooms, 0)          # not the temperature of the kitchen
+                self.assertIn("fridge or freezer", home.details())
+
+
 class Plants(unittest.TestCase):
     def test_soil_moisture_and_air_humidity_apart(self):
         home = Home()

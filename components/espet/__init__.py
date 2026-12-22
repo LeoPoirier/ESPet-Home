@@ -50,6 +50,7 @@ CONF_WEATHER = "weather"
 CONF_HUMIDITY = "humidity"
 CONF_BATTERY = "battery"
 CONF_PLANTS = "plants"
+CONF_APPLIANCES = "appliances"
 CONF_CHORE_LABEL = "chore_label"
 CONF_SEASONS = "seasons"
 CONF_BIRTHDAYS = "birthdays"
@@ -194,6 +195,9 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_PLANTS, default={}): cv.Schema(
             {cv.Optional(CONF_MIN, default=25): cv.int_range(min=0, max=100)}
         ),
+        cv.Optional(CONF_APPLIANCES, default={}): cv.Schema(
+            {cv.Optional(CONF_AFTER, default="60min"): cv.positive_time_period_seconds}
+        ),
         cv.Optional(CONF_WEATHER, default="auto"): _weather,
         cv.Optional(CONF_CHORE_LABEL, default="espet_chore"): _label,
         cv.Optional(CONF_IGNORE_LABEL, default="espet_ignore"): _label,
@@ -270,7 +274,10 @@ def build_template(config):
         f"'{config[CONF_WEATHER]}' -%}}"
     )
     lines[1] = _own_names()
-    lines[2] = f"{{%- set plant_min = {config[CONF_PLANTS][CONF_MIN]} -%}}"
+    lines[2] = (
+        "{%- set plant_min, appliance_after = "
+        f"{config[CONF_PLANTS][CONF_MIN]}, {config[CONF_APPLIANCES][CONF_AFTER].total_seconds // 60} -%}}"
+    )
     return "".join(lines)
 
 

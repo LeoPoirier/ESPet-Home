@@ -8,6 +8,12 @@
 {%- set outdoors.temps = outdoors.temps + [(states(e) | float - 32) / 1.8 if state_attr(e, 'unit_of_measurement') == '°F' else states(e) | float] -%}
 {%- endfor -%}
 {%- set skip = label_entities(ignore) + outdoors.entities | reject('in', label_entities(ignore)) | list -%}
+{%- set plant_min, appliance_after = 25, 60 -%}
+{%- set ignored = label_entities(ignore) -%}
+{%- set cold = namespace(freezer=label_entities('espet_freezer'), fridge=label_entities('espet_fridge')) -%}
+{%- for d in label_devices('espet_freezer') -%}{%- set cold.freezer = cold.freezer + device_entities(d) -%}{%- endfor -%}
+{%- for d in label_devices('espet_fridge') -%}{%- set cold.fridge = cold.fridge + device_entities(d) -%}{%- endfor -%}
+{%- set skip = ignored + cold.freezer + cold.fridge -%}
 {%- set skip_devices = label_devices(ignore) -%}
 {%- set outside = states.weather | map(attribute='entity_id') | reject('in', skip) | list -%}
 {%- set w = (outside + [''])[0] if weather == 'auto' else weather -%}
@@ -92,6 +98,20 @@
 {%- endfor -%}
 {%- for e in label_entities(chore) if states(e) | lower in ['on', 'finished', 'finish', 'complete', 'completed', 'done', 'end', 'full'] -%}
 {%- set ns.list = ns.list + [{'p': 'chore', 'r': state_attr(e, 'friendly_name') or e, 'v': 0, 's': 1}] -%}
+{%- endfor -%}
+{%- for e in (cold.freezer + cold.fridge) | unique if e not in ignored and state_attr(e, 'device_class') == 'temperature' and is_number(states(e)) -%}
+{%- set c = (states(e) | float - 32) / 1.8 if state_attr(e, 'unit_of_measurement') == '°F' else states(e) | float -%}
+{%- set limit = -12 if e in cold.freezer else 9 -%}
+{%- set name = device_attr(e, 'name_by_user') or device_attr(e, 'name') or state_attr(e, 'friendly_name') or 'Freezer' -%}
+{%- set ns.list = ns.list + [{'p': 'too_warm_inside', 'r': name, 'v': c | round(0) | int, 's': [2 + (c - limit) / 5, 5] | min if c > limit else 0}] -%}
+{%- endfor -%}
+{%- for e in label_entities('espet_appliance') if e not in ignored -%}
+{%- set power = state_attr(e, 'device_class') == 'power' and is_number(states(e)) -%}
+{%- set on = states(e) | float > (0.01 if state_attr(e, 'unit_of_measurement') == 'kW' else 10) if power else states(e) | lower in ['on', 'heat', 'heating', 'cooking', 'running', 'open'] -%}
+{%- set minutes = 0 if power else ((now() - states[e].last_changed).total_seconds() / 60) | int -%}
+{%- if on and (away or minutes >= appliance_after) -%}
+{%- set ns.list = ns.list + [{'p': 'left_on', 'r': state_attr(e, 'friendly_name') or e, 'v': minutes, 's': 4 if away else 2}] -%}
+{%- endif -%}
 {%- endfor -%}
 {%- if ns.openings and not ns.open -%}{%- set ns.good = ns.good + [{'p': 'all_closed', 'r': '', 'v': ns.openings}] -%}{%- endif -%}
 {%- if battery_min * 2 <= ns.battery <= 100 -%}{%- set ns.good = ns.good + [{'p': 'good_batteries', 'r': '', 'v': ns.battery | round(0) | int}] -%}{%- endif -%}
