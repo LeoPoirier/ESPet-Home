@@ -17,6 +17,7 @@
 {%- set why = 'no type, set its device class' if untyped
   else 'no room' if not area
   else 'label ' ~ ignore if e in label_entities(ignore) or device_id(e) in label_devices(ignore) or area in label_areas(ignore)
+  else 'fridge or freezer' if e in label_entities('espet_freezer') + label_entities('espet_fridge') or device_id(e) in label_devices('espet_freezer') + label_devices('espet_fridge')
   else 'this is me' if device_attr(e, 'name') in own
   else 'soil, not air' if soil and kind == 'temperature'
   else 'belongs to the weather' if device_id(e) in weather_devices
@@ -33,4 +34,5 @@ USED: {{ ns.used | count }}
 {% for l in (ns.unused | sort)[:100] %}{{ l }}
 {% endfor %}People: {% for p in states.person %}{{ p.name }} {{ p.state }}{{ ', ' if not loop.last }}{% endfor %}
 Weather: {{ states.weather | map(attribute='entity_id') | join(', ') or 'none' }}
+Appliances: {{ label_entities('espet_appliance') | join(', ') or 'none' }}
 Chores: {{ label_entities(chore) | join(', ') or 'none' }}

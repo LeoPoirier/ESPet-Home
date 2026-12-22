@@ -26,6 +26,7 @@ const NotificationInfo NOTIFICATION_INFO[NOTIFICATIONS] = {
   {"too_humid", STALE_AIR, "%.0f%%"},     {"too_dry", FAINT, "%.0f%%"},      {"left_open", DOOR_OPEN, "%.0f min"},
   {"rain_in", RAIN, "%.0f min"},        {"light_on", DISCO, "%.0f"},       {"low_battery", YAWN, "%.0f%%"},
   {"chore", BIN_DAY, "%.0f"},           {"thirsty_plant", MELT, "%.0f%%"},
+  {"left_on", STARTLED, "%.0f min"},    {"too_warm_inside", MELT, "%.0f\xC2\xB0"},
             {"water_leak", STARTLED, "%.0f"},  {"smoke", STARTLED, "%.0f"},
   {"gas", STARTLED, "%.0f"},            {"carbon_monoxide", STARTLED, "%.0f"},
   // Good news
@@ -345,10 +346,10 @@ class Brain {
     said_[topic] |= 1 << pick;
     std::string s = lines[pick];
     char value[24];
-    if (topic == LEFT_OPEN && p.value >= 120) snprintf(value, sizeof value, "%.0f hours", p.value / 60);
+    if ((topic == LEFT_OPEN || topic == LEFT_ON) && p.value >= 120) snprintf(value, sizeof value, "%.0f hours", p.value / 60);
     else if (topic < NOTIFICATIONS) snprintf(value, sizeof value, NOTIFICATION_INFO[topic].value, p.value);
     else snprintf(value, sizeof value, "%.0f\xC2\xB0", p.value);
-    if (topic <= TOO_HOT || topic == GOOD_TEMP || topic >= NOTIFICATIONS) {      // 21.0 reads better as 21
+    if (topic <= TOO_HOT || topic == WARM_INSIDE || topic == GOOD_TEMP || topic >= NOTIFICATIONS) {      // 21.0 reads better as 21
       std::string v = value;
       replace_(v, ".0", "");
       snprintf(value, sizeof value, "%s%s", v.c_str(), "C");
