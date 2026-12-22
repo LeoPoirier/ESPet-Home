@@ -27,7 +27,7 @@ template = (root / "components/espet/detect.jinja").read_text()
 ok = True
 for kind, names in wanted.items():
     simple = [n.lower().replace(" ", "_") for n in names]
-    if kind == "PROBLEMS":
+    if kind == "NOTIFICATIONS":
         for name in names:
             # gas, smoke and carbon_monoxide are Home Assistant's own names
             if f"'{name}'" not in template:

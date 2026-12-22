@@ -7,17 +7,18 @@
 
 namespace esphome::espet {
 
-struct Problem {
-  std::string kind;   // too_cold, stale_air... see PROBLEM_INFO in pet_brain.h
+struct Notification {
+  std::string kind;   // too_cold, stale_air... see NOTIFICATION_INFO in pet_brain.h
   std::string room;   // or the name of the chore or device
   float value{0};     // degrees C, ppm, %, minutes left open...
-  float severity{0};  // 1 = annoying, 2 and up = bad, 9 and up = an emergency
+  float severity{0};  // 0 = good news, 1 = annoying, 2 and up = bad, 9 and up = an emergency
 };
 
 // What Home Assistant answered
 struct Report {
-  static constexpr size_t MAX_PROBLEMS = 8;  // the template sends no more than this
-  std::vector<Problem> problems;             // worst first, empty when all is well
+  static constexpr size_t MAX_NOTIFICATIONS = 8;  // the template sends no more than this
+  std::vector<Notification> notifications;             // worst first, empty when all is well
+  std::vector<Notification> goodNews;        // what is fine, in any order
   int rooms{0};                              // rooms that have at least one usable sensor
   float hour{-1};                            // local time, 13.5 = 13:30. -1 = unknown
   std::string weather;                       // a Home Assistant weather condition, or empty
@@ -50,8 +51,8 @@ inline bool parse_report(const std::string &text, Report &out) {
     auto field = split(parts[i], ';');
     if (field.size() != 4 || field[0].empty())
       return false;
-    report.problems.push_back(
-        {field[0], field[1], strtof(field[2].c_str(), nullptr), strtof(field[3].c_str(), nullptr)});
+    Notification n{field[0], field[1], strtof(field[2].c_str(), nullptr), strtof(field[3].c_str(), nullptr)};
+    (n.severity > 0 ? report.notifications : report.goodNews).push_back(n);
   }
   out = report;
   return true;

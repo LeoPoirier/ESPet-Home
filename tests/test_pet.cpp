@@ -39,9 +39,9 @@ struct World {
   }
 };
 
-static Report report(std::vector<Problem> problems = {}, float hour = 15, const char *weather = "") {
+static Report report(std::vector<Notification> notifications = {}, float hour = 15, const char *weather = "") {
   Report r;
-  r.problems = problems;
+  r.notifications = notifications;
   r.rooms = 3;
   r.hour = hour;
   r.weather = weather;
@@ -52,23 +52,23 @@ static Report report(std::vector<Problem> problems = {}, float hour = 15, const 
 static void test_parse() {
   Report r;
   CHECK(esphome::espet::parse_report("3|13.5|sunny|21.4|too_cold;Kitchen;14.5;1.17|chore;Laundry;0;1", r));
-  CHECK(r.rooms == 3 && r.hour == 13.5f && r.weather == "sunny" && r.problems.size() == 2);
-  CHECK(r.problems[0].room == "Kitchen" && r.problems[0].value == 14.5f && r.problems[1].kind == "chore");
+  CHECK(r.rooms == 3 && r.hour == 13.5f && r.weather == "sunny" && r.notifications.size() == 2);
+  CHECK(r.notifications[0].room == "Kitchen" && r.notifications[0].value == 14.5f && r.notifications[1].kind == "chore");
   CHECK(esphome::espet::parse_report("0|0.0||", r));
-  CHECK(r.problems.empty() && r.weather.empty() && std::isnan(r.outside));
+  CHECK(r.notifications.empty() && r.weather.empty() && std::isnan(r.outside));
   for (const char *bad : {"", "3", "3|1|x", "3|1|x|2|", "3|1|x|2|too_cold;Kitchen", "Error: oops"})
     CHECK(!esphome::espet::parse_report(bad, r));
 }
 
-static void test_problems() {
+static void test_notifications() {
   World w;
   w.brain.setLinked(true);
   w.brain.setReport(report(), w.now);
   w.run(5);
   CHECK(w.brain.player.current() == IDLE && w.spoken == 0);
 
-  // A new problem is announced at once
-  const Problem cold{"too_cold", "Kitchen", 14.5f, 1.2f}, open{"left_open", "Hall", 12, 1.2f};
+  // A new notification is announced at once
+  const Notification cold{"too_cold", "Kitchen", 14.5f, 1.2f}, open{"left_open", "Hall", 12, 1.2f};
   w.brain.setReport(report({cold}), w.now);
   w.run(2);
   CHECK(w.brain.player.current() == SHIVER && w.spoken == 1);
@@ -106,6 +106,57 @@ static void test_problems() {
     w.run(1);
   }
   CHECK(w.spoken - before <= 3);
+}
+
+static void test_good_news() {
+  World w;
+  w.brain.setLinked(true);
+  Report r = report();
+  r.goodNews = {{"good_temperature", "Kitchen", 21, 0}, {"all_closed", "", 4, 0}};
+  w.brain.setReport(r, w.now);
+  w.run(5);
+  CHECK(w.spoken == 0);                          // good news can wait
+  w.run(1800);
+  CHECK(w.spoken > 5 && w.seen.count(RELIEVED) == 1 && w.seen.count(CELEBRATE) == 0);
+  CHECK(w.last.rfind("\xF0\x9F\x98\x8C ", 0) == 0);
+  w.brain.goodNews = false;
+  int before = w.spoken;
+  w.run(1800);
+  CHECK(w.spoken == before);
+}
+
+// Every sentence fits in the bubble, and none comes back before the others had their turn
+static void test_sentences() {
+  Bubble square(120, false), round(120, true);
+  for (int b = 0; b < BEHAVIOURS; b++)
+    for (int i = 0; i < NOTIFICATIONS; i++) {
+      World w;
+      w.brain.behaviour = b;
+      w.brain.setLinked(true);
+      int count = 0;
+      while (count < MAX_LINES && SAYINGS[b][i][count] != nullptr) count++;
+      CHECK(count > 0);
+      Report r = report();
+      (i >= GOOD_TEMP ? r.goodNews : r.notifications).push_back({NOTIFICATION_INFO[i].name, "living room", 14.5f, 2});
+      Report shorter = r;                        // a round screen has less room for text
+      for (auto *list : {&shorter.notifications, &shorter.goodNews})
+        for (auto &n : *list) n.room = "bedroom";
+      std::set<std::string> said;
+      for (int n = 0; n < count * 2; n++) {
+        if (n == count) CHECK((int)said.size() >= count - 2);     // cute things in between may use one up
+        w.brain.simulate(report(), w.now);
+        w.run(20);
+        w.last = "";
+        bool small = n % 2;
+        w.brain.simulate(small ? shorter : r, w.now);
+        w.run(0.1f);
+        said.insert(w.last);
+        Bubble &bubble = small ? round : square;
+        bubble.say(w.last, 0, 1);
+        if (bubble.truncated()) printf("Too long: %s\n", w.last.c_str());
+        CHECK(!bubble.truncated());
+      }
+    }
 }
 
 static void test_emergency() {
@@ -227,10 +278,10 @@ static void test_manual() {
   w.run(300);
   CHECK(w.seen.count(MELT) == 1);
 
-  // Every problem, weather and behaviour has something to show
+  // Every notification, weather and behaviour has something to show
   for (int b = 0; b < BEHAVIOURS; b++) {
     w.brain.behaviour = b;
-    for (auto &info : PROBLEM_INFO) {
+    for (auto &info : NOTIFICATION_INFO) {
       w.brain.simulate(report({{info.name, "Office", 21, 2}}), w.now);
       w.seen.clear();
       w.run(12);
@@ -250,7 +301,7 @@ static void test_zen() {
   w.brain.setLinked(true);
   w.brain.setReport(report({{"too_cold", "Kitchen", 14, 1}}), w.now);
   w.run(3);
-  CHECK(w.last == "Kitchen");
+  CHECK(w.last.find("Kitchen") == 0 || w.last.find("14") == 0);
   w.run(8);
   int before = w.spoken;
   w.brain.setReport(report(), w.now);
@@ -265,7 +316,7 @@ static void test_drawing() {
     Renderer r(size[0], size[1]);
     std::vector<uint8_t> background(size[0] * size[1]);
     Bubble bubble(size[0] * 2, size[0] == size[1]);
-    bubble.say("Supercalifragilisticexpialidocious \xC3\xA9t\xC3\xA9 \xF0\x9F\x98\x80 14.5\xC2\xB0 and more than three lines of text", 0, 1e6f);
+    bubble.say("Supercalifragilisticexpialidocious \xC3\xA9t\xC3\xA9 \xF0\x9F\x98\x80 14.5\xC2\xB0 and more than four lines of text, which is quite a lot for a pet to say in one go", 0, 1e6f);
     for (int a = 0; a < ANIMS; a++) {
       Scene::setPalette(a % SCENES, r);
       Player player;
@@ -294,11 +345,13 @@ int main(int argc, char **) {
     for (auto &h : HATS) printf("HATS %s\n", h.name);
     for (auto &s : SCENE_INFO) printf("BACKGROUNDS %s\n", s.name);
     for (auto &c : CHARACTERS) printf("BEHAVIOURS %s\n", c.name);
-    for (auto &p : PROBLEM_INFO) printf("PROBLEMS %s\n", p.name);
+    for (auto &p : NOTIFICATION_INFO) printf("NOTIFICATIONS %s\n", p.name);
     return 0;
   }
   test_parse();
-  test_problems();
+  test_notifications();
+  test_good_news();
+  test_sentences();
   test_emergency();
   test_lost_link();
   test_day();

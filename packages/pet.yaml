@@ -29,9 +29,9 @@ script:
 
 text_sensor:
   - platform: espet
-    problem:
-      id: espet_problem
-      name: Problem
+    notification:
+      id: espet_notification
+      name: Notification
       icon: mdi:home-alert
       disabled_by_default: true
     room:
@@ -209,3 +209,17 @@ number:
     set_action:
       - lambda: id(pet)->set_animation_interval(x);
       - script.execute: espet_show_settings
+
+switch:
+  - platform: template
+    id: espet_good_news
+    name: Good news
+    icon: mdi:emoticon-happy-outline
+    entity_category: config
+    disabled_by_default: true
+    restore_mode: DISABLED        # the pet remembers it
+    lambda: return id(pet)->get_good_news();
+    turn_on_action:
+      - lambda: id(pet)->set_good_news(true);
+    turn_off_action:
+      - lambda: id(pet)->set_good_news(false);

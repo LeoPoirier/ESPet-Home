@@ -37,6 +37,7 @@ CONF_ROUND = "round"
 CONF_SCALE = "scale"
 CONF_ANIMATION_INTERVAL = "animation_interval"
 CONF_PET_SIZE = "pet_size"
+CONF_GOOD_NEWS = "good_news"
 CONF_BACKGROUND_SIZE = "background_size"
 CONF_SLEEP = "sleep"
 CONF_FROM = "from"
@@ -57,7 +58,7 @@ ANIMATIONS = [
     "startled", "sulk", "shiver", "melt", "stale_air", "door_open", "faint", "dance",
     "sneeze", "roll", "sunbathe", "laundry", "bin_day", "doorbell", "umbrella", "lost",
     "welcome_home", "bubble_gum", "chase_a_fly", "snack", "hiccups", "peekaboo",
-    "press_the_glass", "split", "ghost", "balloon", "disco", "birthday",
+    "press_the_glass", "split", "ghost", "balloon", "disco", "birthday", "relieved",
 ]  # fmt: skip
 
 espet_ns = cg.esphome_ns.namespace("espet")
@@ -114,6 +115,7 @@ def _weather(value):
 
 
 SCREEN_OPTIONS = (
+    CONF_GOOD_NEWS,
     CONF_ANIMATION_INTERVAL,
     CONF_PET_SIZE,
     CONF_BACKGROUND_SIZE,
@@ -179,6 +181,7 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_COLOR): _color,
         cv.Optional(CONF_EYES): _name(EYES),
         cv.Optional(CONF_HAT): _name(HATS),
+        cv.Optional(CONF_GOOD_NEWS): cv.boolean,
         cv.Optional(CONF_PET_SIZE): _percent(50, 150),
         cv.Optional(CONF_BACKGROUND_SIZE): _percent(100, 200),
         cv.Optional(CONF_ANIMATION_INTERVAL): cv.All(
@@ -248,7 +251,7 @@ async def to_code(config):
     if CONF_ON_REPORT in config:
         await automation.build_automation(
             var.get_report_trigger(),
-            [(cg.std_string, "problem"), (cg.std_string, "room"), (cg.float_, "value")],
+            [(cg.std_string, "notification"), (cg.std_string, "room"), (cg.float_, "value")],
             config[CONF_ON_REPORT],
         )
 
@@ -263,7 +266,7 @@ async def to_code(config):
         for key in (CONF_BEHAVIOUR, CONF_COLOR, CONF_EYES, CONF_HAT, CONF_BACKGROUND):
             if key in config:
                 cg.add(getattr(var, f"set_{key}")(config[key]))
-        for key in (CONF_PET_SIZE, CONF_BACKGROUND_SIZE):
+        for key in (CONF_PET_SIZE, CONF_BACKGROUND_SIZE, CONF_GOOD_NEWS):
             if key in config:
                 cg.add(getattr(var, f"set_{key}")(config[key]))
         if CONF_ANIMATION_INTERVAL in config:
@@ -275,6 +278,7 @@ async def to_code(config):
             for key in (
                 CONF_BEHAVIOUR, CONF_COLOR, CONF_EYES, CONF_HAT, CONF_BACKGROUND,
                 CONF_PET_SIZE, CONF_BACKGROUND_SIZE, CONF_ANIMATION_INTERVAL,
+                CONF_GOOD_NEWS,
             )
         ]  # fmt: skip
         cg.add(var.set_settings_version(zlib.crc32("|".join(look).encode())))

@@ -9,16 +9,17 @@ namespace pet_core {
 
 class Bubble {
  public:
-  enum : uint8_t { CLEAR, EDGE, PAPER, INK };
-  static constexpr int MAX_LINES = 3, PAD_X = 5, PAD_Y = 3, TAIL = 5, MARGIN = 2;
-  static constexpr int MAX_H = MAX_LINES * GLYPH_H + 2 * PAD_Y + TAIL + MARGIN;
+  enum : uint8_t { CLEAR, EDGE, PAPER, INK, FACE, INKS };
+  static constexpr char RELIEVED_FACE = 1;   // stands for the emoji inside a line
+  static constexpr int BUBBLE_LINES = 4, PAD_X = 5, PAD_Y = 3, TAIL = 5, MARGIN = 2;
+  static constexpr int MAX_H = BUBBLE_LINES * GLYPH_H + 2 * PAD_Y + TAIL + MARGIN;
 
   const int w;                       // width of the screen in text pixels
   ~Bubble() { delete[] px_; }
   Bubble(const Bubble &) = delete;
   // `round` keeps the bubble inside a round screen
   Bubble(int width, bool round)
-      : w(width), top_(round ? width / 8 : MARGIN), h_(MAX_H - MARGIN + top_), px_(new uint8_t[width * h_]) {
+      : w(width), top_(round ? width / 7 : MARGIN), h_(MAX_H - MARGIN + top_), px_(new uint8_t[width * h_]) {
     float r = width / 2.0f, up = r - top_ - 2;
     room_ = round ? (int)(2 * sqrtf(r * r - up * up)) : width - 2 * MARGIN;
   }
@@ -36,6 +37,7 @@ class Bubble {
     if (active_ && end_ > now) end_ = now;
   }
 
+  bool truncated() const { return truncated_; }
   bool visible() const { return active_; }
   // Rows covered while it is open, from the top of the screen
   int height() const { return top_ + (int)lines_.size() * GLYPH_H + 2 * PAD_Y + TAIL; }
@@ -79,6 +81,15 @@ class Bubble {
       int x = (w - width_(l)) / 2;
       for (uint8_t c : l) {
         if (left-- <= 0) return;
+        if (c == RELIEVED_FACE) {
+          static const char *const ROWS[] = {"..eeeee..", ".efffffe.", "efffffffe", "ekfkfkfke", "efkfffkfe",
+                                             "efffffffe", "efkfffkfe", ".efkkkfe.", "..eeeee.."};
+          for (int r = 0; r < 9; r++)
+            for (int b = 0; b < 9; b++)
+              if (ROWS[r][b] != '.') plot_(x + b, y + r, ROWS[r][b] == 'f' ? FACE : INK);
+          x += 10;
+          continue;
+        }
         const Glyph &g = glyph_(c);
         for (int r = 0; r < GLYPH_H; r++)
           for (int b = 0; b < g.w; b++)
@@ -97,7 +108,7 @@ class Bubble {
   uint8_t *px_;
   std::vector<std::string> lines_;    // Latin-1
   float start_ = 0, end_ = 0;
-  bool active_ = false;
+  bool active_ = false, truncated_ = false;
 
   void plot_(int x, int y, uint8_t v) {
     if (x >= 0 && x < w && y >= 0 && y < h_) px_[y * w + x] = v;
@@ -108,7 +119,7 @@ class Bubble {
   }
   static int width_(const std::string &l) {
     int n = 0;
-    for (uint8_t c : l) n += glyph_(c).w + 1;
+    for (uint8_t c : l) n += c == RELIEVED_FACE ? 10 : glyph_(c).w + 1;
     return n ? n - 1 : 0;
   }
 
@@ -130,6 +141,7 @@ class Bubble {
       else if (code == 0x2013 || code == 0x2014) out += '-';
       else if (code == 0x2026) out += "...";
       else if (code == 0x153) out += "oe";
+      else if (code == 0x1F60C) out += RELIEVED_FACE;
       else if (code != 0xFE0F) out += '?';
     }
     return out;
@@ -153,8 +165,9 @@ class Bubble {
       i += word.size();
     }
     if (!line.empty()) push_(line);
-    if (lines_.size() > MAX_LINES) {
-      lines_.resize(MAX_LINES);
+    truncated_ = lines_.size() > BUBBLE_LINES;
+    if (truncated_) {
+      lines_.resize(BUBBLE_LINES);
       std::string &last = lines_.back();
       while (!last.empty() && width_(last + "...") > room) last.pop_back();
       last += "...";

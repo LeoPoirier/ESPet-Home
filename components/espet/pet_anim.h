@@ -9,7 +9,7 @@ enum Anim {
   IDLE, LOOK_AROUND, WANDER, SLEEP, YAWN, JUMP, PETTING, CELEBRATE, STARTLED, SULK,
   SHIVER, MELT, STALE_AIR, DOOR_OPEN, FAINT, DANCE, SNEEZE, ROLL,
   SUNBATHE, LAUNDRY, BIN_DAY, DOORBELL, RAIN, LOST, WELCOME, BUBBLE_GUM, CHASE_FLY, SNACK,
-  HICCUPS, PEEKABOO, GLASS, SPLIT, SPOOKY, BALLOON, DISCO, BIRTHDAY, ANIMS
+  HICCUPS, PEEKABOO, GLASS, SPLIT, SPOOKY, BALLOON, DISCO, BIRTHDAY, RELIEVED, ANIMS
 };
 
 struct AnimInfo {
@@ -31,6 +31,7 @@ const AnimInfo ANIM_INFO[ANIMS] = {
   {"Snack", 0, 4.6f, 0},      {"Hiccups", 0, 4.6f, 0},     {"Peekaboo", 0, 6.0f, 0},
   {"Press the glass", 0, 5.0f, 0}, {"Split", 0, 6.0f, 0},  {"Ghost", 1.0f, 0, 0.8f},
   {"Balloon", 0, 6.4f, 0},    {"Disco", 0.4f, 0, 0.5f},    {"Birthday", 0, 7.0f, 0},
+  {"Relieved", 0, 4.4f, 0},
 };
 
 constexpr float TAU = 6.2831853f;
@@ -136,6 +137,20 @@ inline void animate(Anim a, float t, float k, Pose &p) {
         p.squash(0.12f * fabsf(1 - 2 * air));
       }
       p.hatY = -5 * bump(part(t, 0.66f, 1.12f));      // the hat lands a bit after the pet
+      break;
+    }
+
+    case RELIEVED: {                                    // a deep breath in, and a long sigh
+      float in = ramp(t, 0.2f, 1.1f) - ramp(t, 1.3f, 2.3f), out = ramp(t, 1.3f, 2.0f) - ramp(t, 3.7f, 4.2f);
+      p.squash(0.12f * in - 0.10f * out);
+      p.lookY = out;
+      p.lean = 0.04f * out * sinf(t * TAU / 2.2f);
+      if (t > 0.3f && t < 4.0f) p.eyes = SLEEPY_EYES;
+      if (t > 1.3f && t < 2.2f) p.mouthW = p.mouthH = 1.3f;
+      for (int i = 0; i < 2; i++) {
+        float f = part(t, 1.4f + i * 0.35f, 2.6f + i * 0.35f);
+        if (f > 0 && f < 1) p.sprite(PUFF, 8 + 20 * f, -16 - 7 * f, 0, 0.6f + 0.5f * f);
+      }
       break;
     }
 

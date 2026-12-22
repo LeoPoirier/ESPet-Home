@@ -12,12 +12,13 @@ Everything stays on your local network. No cloud and no AI.
 
 ## What it does
 
-- **Finds problems by itself.** You don't list your sensors: Home Assistant looks through
+- **Finds what to tell you by itself.** You don't list your sensors: Home Assistant looks through
   its areas and tells the pet which rooms need attention.
-- **36 animations**, calculated rather than stored, so they work with every colour, eyes and hat.
+- **37 animations**, calculated rather than stored, so they work with every colour, eyes and hat.
 - **Three behaviours**: `companion`, `drama_queen` and `zen_plant`. Each has its own
   look, patience and phrases.
-- **A speech bubble**, with accents and a typing effect.
+- **A speech bubble**, with accents and a typing effect, and hundreds of sentences that
+  take turns.
 - **Backgrounds** that adapt to the screen: `plain`, `room`, `meadow`, `beach`, `space`, `winter`,
   `cyberpunk`, `sakura`. The pet and the background can be resized.
 - **A day of its own**: it sleeps at night, snacks at mealtimes and talks about the weather.
@@ -51,7 +52,7 @@ your `wifi_ssid` and `wifi_password` in a `secrets.yaml` next to it.
 
 Open **http://espet.local**. The **Settings** drawer has the behaviour, background, colour, eyes, hat,
 sizes and rhythm. They are remembered. The **Debug** drawer, closed at first, plays any animation,
-problem, weather or hour of the day.
+notification, weather or hour of the day.
 
 The same controls exist in Home Assistant but are **disabled by default** to keep it tidy: enable
 the ones you want on the device's page. If you had an older version, delete the device there and
@@ -95,11 +96,13 @@ behaviour; these are the companion's:
 
 | | Chance |
 |---|---|
-| **Talk about a problem**, if there is one. They take turns, so you hear about all of them. | 50% |
+| **Give a notification**, if there is one. They take turns, so you hear about all of them. | 45% |
+| **Share good news** 😌: "The kitchen is 21°C, the perfect temperature" | 20% |
 | **Talk about the weather**, if Home Assistant has a weather entity | 15% |
 | **Something cute**: wander, roll, blow a bubble, chase a fly... | the rest |
 
-- **New problems** don't wait for their turn: it tells you at once, and cheers when one is fixed.
+- **New notifications** don't wait for their turn: it tells you at once, and cheers when it's fixed.
+- **Good news** can be switched off in the settings.
 - **From 22:00 to 8:00 it sleeps**, and only gets up for about one turn in four.
 - **At mealtimes** (8 to 9, 12 to 14 and 20 to 21) it often has a snack.
 - **"Ask Home Assistant now"** makes it look around, then always answer, even when nothing changed.
@@ -126,6 +129,7 @@ espet:
   scale: 4                 # screen pixels per art pixel; chosen for you if left out
   round: false             # true keeps the speech bubble inside a round screen
 
+  good_news: true          # also say when things are fine
   animation_interval: 15s
   sleep: {from: 22, to: 8} # hours. The same twice = never sleeps
 
@@ -138,10 +142,10 @@ espet:
   weather: auto            # the first weather entity it finds, one of yours, or none
   ignore_label: espet_ignore
   chore_label: espet_chore
-  on_report:               # runs after every answer, with the worst problem: problem, room, value
+  on_report:               # runs after every answer, with the worst notification, room and value
     - logger.log:
         format: "%s in %s (%.1f)"
-        args: [problem.c_str(), room.c_str(), value]
+        args: [notification.c_str(), room.c_str(), value]
 ```
 
 What you change on the web page wins over the look in your YAML, until you change the YAML.
@@ -162,21 +166,21 @@ Animations: `idle`, `look_around`, `wander`, `sleep`, `yawn`, `jump`, `petting`,
 `startled`, `sulk`, `shiver`, `melt`, `stale_air`, `door_open`, `faint`, `dance`, `sneeze`, `roll`,
 `sunbathe`, `laundry`, `bin_day`, `doorbell`, `umbrella`, `lost`, `welcome_home`, `bubble_gum`,
 `chase_a_fly`, `snack`, `hiccups`, `peekaboo`, `press_the_glass`, `split`, `ghost`, `balloon`,
-`disco`, `birthday`.
+`disco`, `birthday`, `relieved`.
 
 ### Sensors
 
 ```yaml
 text_sensor:
   - platform: espet
-    problem:               # the worst one, or ok
-      name: Problem
+    notification:          # the worst one, or ok
+      name: Notification
     room:
       name: Room
 
 sensor:
   - platform: espet
-    value:                 # °C, %, ppm or minutes, depending on the problem
+    value:                 # °C, %, ppm or minutes, depending on the notification
       name: Value
     severity:              # 0 is fine, 1 is annoying, 2 and up is bad
       name: Severity
@@ -184,9 +188,9 @@ sensor:
       name: Rooms watched
 ```
 
-## How it finds problems
+## Notifications
 
-| Problem | Looks at | Default limit | Severity |
+| Notification | Looks at | Default limit | Severity |
 |---|---|---|---|
 | `too_cold`, `too_hot` | `temperature`, or the thermostat if there is none | below 18 °C, above 25 °C | 1 per 3 °C, up to 5 |
 | `stale_air` | `carbon_dioxide` | above 1000 ppm | 1 per 500 ppm, up to 5 |
@@ -199,7 +203,11 @@ sensor:
 | `water_leak` | `moisture` | at once | 9 |
 | `smoke`, `gas`, `carbon_monoxide` | the sensors of that name | at once | 10 |
 
-Home Assistant sends up to 8 problems, worst first.
+Home Assistant sends up to 8 of them, worst first.
+
+When all is well there is good news instead: `good_temperature`, `good_air`, `good_humidity`,
+`all_closed` and `good_batteries`. They use the same sensors and limits. If your rooms are cooler than
+most, lower `temperature: min`, or it will call them cold.
 
 Paste [`tools/preview.jinja`](tools/preview.jinja) into **Developer Tools > Template** to see
 which sensors it would use. It changes nothing.
@@ -217,7 +225,8 @@ The pet's code is plain C++ in [`components/espet`](components/espet):
 | `pet_art.h` | hats, eyes, colours and props, drawn with letters |
 | `pet_anim.h` | the animations, with their speeds in the table at the top |
 | `pet_scene.h` | the backgrounds |
-| `pet_brain.h` | the behaviours, what they say, and when |
+| `pet_sayings.h` | everything it says, up to 12 sentences for each occasion |
+| `pet_brain.h` | the behaviours, and when they do what |
 | `detect.jinja` | the questions it asks Home Assistant |
 
 Try your changes on a computer, in a window. This needs SDL2:
@@ -242,10 +251,11 @@ The text font is the public domain 6x10 "misc-fixed" from
 - [x] Moods and a face, for square and round screens
 - [x] Three behaviours, speech bubble and backgrounds
 - [x] Sleep at night, snack at mealtimes, talk about the weather
-- [x] All problems in turn, not only the worst one
+- [x] All notifications in turn, not only the worst one
 - [x] Settings and debug drawers on the web page
 - [x] Chores, such as finished laundry
 - [x] Install from GitHub with one short file
 - [ ] Accept a request with a button, such as turning off a light
 - [ ] Ready-made firmware to flash from the browser, without the Device Builder
-- [ ] More problems: energy use, a forgotten oven or iron, freezer too warm, plants to water
+- [x] Good news, and sentences that don't repeat
+- [ ] More notifications: energy use, a forgotten oven or iron, freezer too warm, plants to water

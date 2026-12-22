@@ -22,7 +22,7 @@ select:
     web_server: {sorting_group_id: espet_group_settings, sorting_weight: 4}
   - id: !extend espet_debug_animation
     web_server: {sorting_group_id: espet_group_debug, sorting_weight: 0}
-  - id: !extend espet_debug_problem
+  - id: !extend espet_debug_notification
     web_server: {sorting_group_id: espet_group_debug, sorting_weight: 1}
   - id: !extend espet_debug_weather
     web_server: {sorting_group_id: espet_group_debug, sorting_weight: 2}
@@ -45,3 +45,7 @@ button:
   - id: !extend next_animation
     web_server: {sorting_group_id: espet_group_debug, sorting_weight: 6}
 
+
+switch:
+  - id: !extend espet_good_news
+    web_server: {sorting_group_id: espet_group_settings, sorting_weight: 20}

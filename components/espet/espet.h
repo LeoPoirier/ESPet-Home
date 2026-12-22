@@ -28,7 +28,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   SUB_SENSOR(rooms)
 #endif
 #ifdef USE_TEXT_SENSOR
-  SUB_TEXT_SENSOR(problem)
+  SUB_TEXT_SENSOR(notification)
   SUB_TEXT_SENSOR(room)
 #endif
 
@@ -74,6 +74,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   void set_pet_size(float percent);         // 50 to 150
   void set_background_size(float percent);  // 100 to 200
   void set_animation_interval(float seconds);
+  void set_good_news(bool on);              // also say when things are fine
   // The current settings, for the controls in packages/settings.yaml
   std::string get_color() const;            // a name, or "#RRGGBB"
   std::string get_eyes() const { return pet_core::EYES[this->settings_.eyes].name; }
@@ -82,11 +83,12 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   std::string get_behaviour() const { return pet_core::CHARACTERS[this->settings_.behaviour].name; }
   float get_pet_size() const { return this->settings_.pet_size; }
   float get_background_size() const { return this->settings_.background_size; }
+  bool get_good_news() const { return this->settings_.good_news; }
   float get_animation_interval() const { return this->settings_.interval; }
   /// "How is the house?" Asks Home Assistant and always shows the answer.
   void check();
-  /// Pretend there is a problem, such as too_cold, or none with "ok". "" stops pretending.
-  void simulate(const std::string &problem, const std::string &room, float value);
+  /// Pretend there is a notification, such as too_cold, or none with "ok". "" stops pretending.
+  void simulate(const std::string &notification, const std::string &room, float value);
   /// Pretend a weather condition and an hour of the day (13.5 = 13:30). "" and -1 use the real ones.
   void simulate_day(const std::string &weather, float hour);
 #endif
@@ -107,17 +109,17 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   // Everything that can be changed on the device. Kept in flash.
   struct Settings {
     int32_t rgb;
-    uint8_t behaviour, eyes, hat, background;
+    uint8_t behaviour, eyes, hat, background, good_news;
     float pet_size, background_size, interval;
   };
   void apply_(bool save);
   void pretend_();
-  Settings settings_{(int32_t) pet_core::COLORS[0].rgb, 0, 0, 3, 0, 100, 100, 15};
+  Settings settings_{(int32_t) pet_core::COLORS[0].rgb, 0, 0, 3, 0, 1, 100, 100, 15};
   ESPPreferenceObject saved_;
   uint32_t settings_version_{0};
   float sleep_from_{22}, sleep_to_{8};
   int held_{-1};
-  std::string fake_problem_, fake_room_, fake_weather_;
+  std::string fake_notification_, fake_room_, fake_weather_;
   float fake_value_{0}, fake_hour_{-1};
   uint32_t last_frame_{0};
   uint32_t frames_{0}, busy_us_{0}, stats_from_{0};

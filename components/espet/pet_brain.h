@@ -1,42 +1,35 @@
 // Decides what the pet does and says. Plain C++ with no library, so it can be tested on a PC.
 //
-// Every `interval` seconds it does one thing: talk about a problem, talk about the weather, or
-// something cute. In between it rests: it sleeps at night and just stands there by day.
+// Every `interval` seconds it does one thing: give a notification, some good news, talk about
+// the weather, or something cute. In between it rests: it sleeps at night and just stands there by day.
 #pragma once
 #include <stdio.h>
+#include <string.h>
 #include <string>
 #include <vector>
 #include "pet_anim.h"
+#include "pet_sayings.h"
 #include "report.h"
 
 namespace pet_core {
 
-using esphome::espet::Problem;
+using esphome::espet::Notification;
 using esphome::espet::Report;
 
-enum Behaviour { COMPANION, DRAMA_QUEEN, ZEN_PLANT, BEHAVIOURS };
-
-enum Topic {
-  // Problems, in the same order as PROBLEM_INFO
-  TOO_COLD, TOO_HOT, STALE, TOO_HUMID, TOO_DRY, LEFT_OPEN, RAIN_IN, LIGHT_ON, LOW_BATTERY, CHORE,
-  LEAK, SMOKE, GAS, MONOXIDE, PROBLEMS,
-  // Weather, in the same order as WEATHER_INFO
-  SUNNY = PROBLEMS, CLEAR_NIGHT, CLOUDY, RAINY, STORMY, SNOWY, FOGGY, WINDY, WEATHER_END,
-  // The rest
-  FIXED = WEATHER_END, NO_LINK, CHECKING, ALL_GOOD, TOPICS
-};
-
-struct ProblemInfo {
+struct NotificationInfo {
   const char *name;           // as sent by detect.jinja
   Anim show;
   const char *value;          // how to write {value}
 };
-const ProblemInfo PROBLEM_INFO[PROBLEMS] = {
+const NotificationInfo NOTIFICATION_INFO[NOTIFICATIONS] = {
   {"too_cold", SHIVER, "%.1f\xC2\xB0"}, {"too_hot", MELT, "%.1f\xC2\xB0"}, {"stale_air", STALE_AIR, "%.0f ppm"},
   {"too_humid", STALE_AIR, "%.0f%%"},     {"too_dry", FAINT, "%.0f%%"},      {"left_open", DOOR_OPEN, "%.0f min"},
   {"rain_in", RAIN, "%.0f min"},        {"light_on", DISCO, "%.0f"},       {"low_battery", YAWN, "%.0f%%"},
   {"chore", BIN_DAY, "%.0f"},           {"water_leak", STARTLED, "%.0f"},  {"smoke", STARTLED, "%.0f"},
   {"gas", STARTLED, "%.0f"},            {"carbon_monoxide", STARTLED, "%.0f"},
+  // Good news
+  {"good_temperature", RELIEVED, "%.1f\xC2\xB0"}, {"good_air", RELIEVED, "%.0f ppm"},
+  {"good_humidity", RELIEVED, "%.0f%%"}, {"all_closed", RELIEVED, "%.0f"}, {"good_batteries", RELIEVED, "%.0f%%"},
 };
 
 struct WeatherInfo {
@@ -50,94 +43,22 @@ const WeatherInfo WEATHER_INFO[] = {
 };
 const Anim WEATHER_SHOWS[] = {SUNBATHE, LOOK_AROUND, WANDER, RAIN, STARTLED, SHIVER, LOOK_AROUND, DOOR_OPEN};
 
-// What it says. {room} and {value} are filled in; for the weather, {value} is the temperature
-// outside. Edit freely.
-constexpr int LINES = 3;
-const char *const SAYINGS[BEHAVIOURS][TOPICS][LINES] = {
-  { // Companion
-   {"Brr, the {room} is a bit cold.", "{value} in the {room}. Blanket time?", "Could we warm up the {room}?"},
-   {"Phew, the {room} is warm.", "{value} in the {room}. Some shade?", "The {room} could use a breeze."},
-   {"The {room} feels stuffy.", "Shall we open a window in the {room}?", "{value} in the {room}. Fresh air?"},
-   {"The {room} is a bit damp.", "{value} humidity in the {room}.", "Shall we air out the {room}?"},
-   {"The air in the {room} is dry.", "Only {value} humidity in the {room}.", "The plants in the {room} are thirsty."},
-   {"Something is open in the {room}.", "The {room} has been open for {value}.", "Is someone coming in? {room}!"},
-   {"It's raining in! {room}!", "Quick, close up the {room}!", "Rain, and the {room} is open!"},
-   {"We left a light on in the {room}.", "Nobody's home, but the {room} is lit.", "Shall we turn off the {room}?"},
-   {"{room} is getting tired: {value}.", "New battery for {room}?", "{room} needs a battery soon."},
-   {"{room}!", "Don't forget: {room}", "Shall we do this? {room}"},
-   {"WATER LEAK: {room}!", "WATER LEAK: {room}!", "WATER LEAK: {room}!"},
-   {"SMOKE: {room}!", "SMOKE: {room}!", "SMOKE: {room}!"},
-   {"GAS: {room}!", "GAS: {room}!", "GAS: {room}!"},
-   {"CARBON MONOXIDE: {room}!", "CARBON MONOXIDE: {room}!", "CARBON MONOXIDE: {room}!"},
-   {"{value} and sunny. Let's go out!", "What a lovely sun!", "Sunny outside, {value}."},
-   {"So many stars tonight.", "A clear night, {value}.", "Can you see the moon?"},
-   {"A few clouds, {value}.", "That cloud looks like me!", "{value} outside, cloudy."},
-   {"Take an umbrella!", "It's raining, {value}.", "Cosy rainy day, isn't it?"},
-   {"Was that thunder?", "Stay in with me, it's stormy.", "Eek, lightning!"},
-   {"It's snowing!", "Snowman? {value} outside!", "Everything is white!"},
-   {"I can't see far, it's foggy.", "Foggy, {value}. Careful out there.", "Where did the street go?"},
-   {"Hold on to your hat!", "It's windy, {value}.", "Whoosh! Listen to that wind."},
-   {"Much better, thank you!", "Aww, thanks!", "You're the best!"},
-   {"I can't feel the house...", "Hello? Is anyone there?", "I think I'm lost."},
-   {"Let me check...", "Having a look around...", "One moment..."},
-   {"All good at home!", "Everything is fine!", "The house is happy, so am I."}},
-  { // Drama queen
-   {"The {room} is SOOO cold! I'm DYING!", "{value}?! Tell my story.", "I've seen warmer glaciers than the {room}!"},
-   {"I'm MELTING! The {room} is lava!", "{value} in the {room}! Fetch my fan!", "Is the {room} on the SUN?!"},
-   {"Air! I need AIR! {room}!", "The {room}... so stuffy... goodbye...", "{value}! Who breathed it all?!"},
-   {"The {room} is a SWAMP!", "{value}! My hair is RUINED!", "I'm growing MOSS in the {room}!"},
-   {"The {room} is a DESERT!", "{value}! I'm turning to DUST!", "Water... {room}... water..."},
-   {"The {room} is open! We'll be ROBBED!", "Open for {value}! The SCANDAL!", "Are we heating the whole street?!"},
-   {"It's raining IN the {room}!", "The {room}! We're SINKING!", "Fetch the lifeboats! {room}!"},
-   {"The {room} is lit for NOBODY!", "Do we OWN the power plant?! {room}!", "A light! In the {room}! ALONE!"},
-   {"{room} is DYING! {value} left!", "Farewell, sweet {room}...", "A battery! For {room}! Hurry!"},
-   {"{room}! Must I do EVERYTHING?", "{room}! NOW! Please!", "I can't live like this! {room}!"},
-   {"WATER LEAK: {room}!", "WATER LEAK: {room}!", "WATER LEAK: {room}!"},
-   {"SMOKE: {room}!", "SMOKE: {room}!", "SMOKE: {room}!"},
-   {"GAS: {room}!", "GAS: {room}!", "GAS: {room}!"},
-   {"CARBON MONOXIDE: {room}!", "CARBON MONOXIDE: {room}!", "CARBON MONOXIDE: {room}!"},
-   {"Finally, a SPOTLIGHT worthy of me!", "{value}! My sunglasses! NOW!", "The sun came out to see ME."},
-   {"The stars are jealous of me.", "{value}, and the moon is MY moon.", "I shall sing to the night!"},
-   {"Clouds. How DARE they.", "{value} and grey, like my SOUL.", "Who dimmed the sky?!"},
-   {"The sky weeps for ME.", "Rain! My crown will RUST!", "{value} and soaking. Tragic."},
-   {"The heavens are FURIOUS!", "Thunder! Hold me!", "Was that lightning for ME?!"},
-   {"SNOW! We're trapped FOREVER!", "{value}! Fetch my furs!", "White is SO my colour."},
-   {"I've gone BLIND! Oh, it's fog.", "The world has VANISHED!", "How mysterious I look in fog."},
-   {"The wind! My CROWN!", "I'm being blown AWAY!", "{value} and a HURRICANE!"},
-   {"You SAVED me!", "My hero! *swoons*", "I shall live another day!"},
-   {"I can't feel my legs!", "ABANDONED! Again!", "Is this... the end?"},
-   {"Silence! I'm investigating.", "I sense... something...", "Let me consult my instincts!"},
-   {"Nothing wrong?! How BORING.", "Perfection. Like me.", "All is well. Applause, please."}},
-  { // Zen plant
-   {"{room}", "{room}", "{room}"}, {"{room}", "{room}", "{room}"}, {"{room}", "{room}", "{room}"},
-   {"{room}", "{room}", "{room}"}, {"{room}", "{room}", "{room}"}, {"{room}", "{room}", "{room}"},
-   {"{room}", "{room}", "{room}"}, {"{room}", "{room}", "{room}"}, {"{room}", "{room}", "{room}"},
-   {"{room}", "{room}", "{room}"},
-   {"WATER LEAK: {room}!", "WATER LEAK: {room}!", "WATER LEAK: {room}!"},
-   {"SMOKE: {room}!", "SMOKE: {room}!", "SMOKE: {room}!"},
-   {"GAS: {room}!", "GAS: {room}!", "GAS: {room}!"},
-   {"CARBON MONOXIDE: {room}!", "CARBON MONOXIDE: {room}!", "CARBON MONOXIDE: {room}!"},
-   {"{value}", "{value}", "{value}"}, {"{value}", "{value}", "{value}"}, {"{value}", "{value}", "{value}"},
-   {"{value}", "{value}", "{value}"}, {"{value}", "{value}", "{value}"}, {"{value}", "{value}", "{value}"},
-   {"{value}", "{value}", "{value}"}, {"{value}", "{value}", "{value}"},
-   {"", "", ""}, {"...", "...", "..."}, {"...", "...", "..."}, {"Om.", "Om.", "Om."}},
-};
-
 struct Character {
   const char *name;
   int color, eyes, hat;       // default look
-  int complains, weather;     // chances in 100 to talk about a problem, or about the weather
+  int complains, goodNews, weather;   // chances in 100 to talk about each
 };
 const Character CHARACTERS[BEHAVIOURS] = {
-  {"companion", 0, ROUND_EYES, 3, 50, 15},
-  {"drama_queen", 3, SPARKLY_EYES, 2, 65, 15},
-  {"zen_plant", 0, ROUND_EYES, 1, 25, 10},
+  {"companion", 0, ROUND_EYES, 3, 45, 20, 15},
+  {"drama_queen", 3, SPARKLY_EYES, 2, 60, 15, 15},
+  {"zen_plant", 0, ROUND_EYES, 1, 25, 10, 10},
 };
 
 class Brain {
  public:
   Player player;
   int behaviour = COMPANION;
+  bool goodNews = true;                  // also say when things are fine
   float interval = 15;                   // seconds between two things it does
   float sleepFrom = 22, sleepTo = 8;     // hours. The same twice = never sleeps
 
@@ -158,7 +79,7 @@ class Brain {
   }
   void stopSimulating() {
     faking_ = false;
-    known_ = real_.problems;             // no cheering for a problem that never was
+    known_ = real_.notifications;             // no cheering for a notification that never was
     news_.clear();
     solved_ = false;
   }
@@ -225,14 +146,14 @@ class Brain {
       news_.clear();
       solved_ = false;
       if (!answered_) return show_(LOST, NO_LINK, {}, now, say);
-      if (active_().problems.empty()) return show_(JUMP, ALL_GOOD, {}, now, say);
+      if (active_().notifications.empty()) return show_(JUMP, ALL_GOOD, {}, now, say);
       turn_ = 0;
       return complain_(now, say);
     }
 
     // News interrupts whatever it was doing, even its sleep
     if (!news_.empty() && now >= newsUntil_) {
-      Problem p = news_.front();
+      Notification p = news_.front();
       news_.erase(news_.begin());
       newsUntil_ = now + 8;
       return tell_(p, now, say);
@@ -268,13 +189,13 @@ class Brain {
   bool linked_ = false, faking_ = false, holding_ = false, playing_ = false;
   bool checking_ = false, askCheck_ = false, answered_ = false, wasLost_ = false;
   Anim held_ = IDLE;
-  std::vector<Problem> known_, news_;     // what it already told you about, and what it still has to
+  std::vector<Notification> known_, news_;     // what it already told you about, and what it still has to
   bool solved_ = false;
   size_t turn_ = 0;
   float busyUntil_ = 0, nextAct_ = -1, unlinkedAt_ = 0, checkedAt_ = 0, newsUntil_ = 0;
   uint32_t seed_ = 2463534242u;
 
-  // When it last announced each problem, so a value that hovers around a limit isn't news every minute
+  // When it last announced each notification, so a value that hovers around a limit isn't news every minute
   struct Told { std::string kind, room; float at; };
   std::vector<Told> told_;
 
@@ -284,7 +205,7 @@ class Brain {
     if (hour < 0 || from == to) return false;
     return from < to ? hour >= from && hour < to : hour >= from || hour < to;
   }
-  static bool has_(const std::vector<Problem> &list, const Problem &p) {
+  static bool has_(const std::vector<Notification> &list, const Notification &p) {
     for (auto &q : list)
       if (q.kind == p.kind && q.room == p.room) return true;
     return false;
@@ -292,9 +213,9 @@ class Brain {
 
   // Compares the new report with what it knew
   void learn_(float now) {
-    const std::vector<Problem> &problems = active_().problems;
+    const std::vector<Notification> &notifications = active_().notifications;
     news_.clear();
-    for (auto &p : problems) {
+    for (auto &p : notifications) {
       if (topicOf_(p.kind) < 0 || has_(known_, p)) continue;
       Told *told = nullptr;
       for (auto &t : told_)
@@ -308,29 +229,41 @@ class Brain {
       }
       if (news_.size() < 2) news_.push_back(p);     // the rest gets its turn later
     }
-    // A full list may have pushed a problem out, which doesn't mean it is fixed
-    if (problems.size() < Report::MAX_PROBLEMS)
+    // A full list may have pushed a notification out, which doesn't mean it is fixed
+    if (notifications.size() < Report::MAX_NOTIFICATIONS)
       for (auto &p : known_)
-        if (topicOf_(p.kind) >= 0 && !has_(problems, p) && (faking_ || now - cheeredAt_ > 60)) {
+        if (topicOf_(p.kind) >= 0 && !has_(notifications, p) && (faking_ || now - cheeredAt_ > 60)) {
           solved_ = true;
           cheeredAt_ = now;
         }
-    known_ = problems;
+    known_ = notifications;
+    if (faking_)
+      for (auto &p : fake_.goodNews) news_.push_back(p);
   }
   float cheeredAt_ = -1000;
+  uint16_t said_[TOPICS] = {};           // one bit per sentence
+  int saidBy_ = -1;
 
-  // One turn: a problem, the weather, or something cute
+  std::string lastGood_;
+
+  // One turn: a notification, the weather, or something cute
   bool act_(float now, std::string &say) {
     const Report &r = active_();
     const Character &me = CHARACTERS[behaviour];
-    if (!r.problems.empty() && r.problems[0].severity >= 9) {      // an emergency
+    if (!r.notifications.empty() && r.notifications[0].severity >= 9) {      // an emergency
       turn_ = 0;
       return complain_(now, say);
     }
     if (night(now) && random_(now) % 4 != 0) return false;         // mostly sleeps through
     int dice = random_(now) % 100;
-    if (!r.problems.empty() && dice < me.complains) return complain_(now, say);
+    if (!r.notifications.empty() && dice < me.complains) return complain_(now, say);
     int sky = weatherOf_(r.weather);
+    if (goodNews && !r.goodNews.empty() && dice >= me.complains && dice < me.complains + me.goodNews) {
+      const Notification *p = &r.goodNews[random_(now) % r.goodNews.size()];
+      if (p->kind + p->room == lastGood_) p = &r.goodNews[random_(now) % r.goodNews.size()];
+      lastGood_ = p->kind + p->room;
+      return tell_(*p, now, say);
+    }
     if (sky >= 0 && dice >= 100 - me.weather) return show_(WEATHER_SHOWS[sky - SUNNY], sky, {"", "", r.outside, 0}, now, say);
     play(cute_(now), now);
     return false;
@@ -347,20 +280,21 @@ class Brain {
     return OFTEN[random_(now) % 14];
   }
 
-  // The problems take turns, worst first
+  // The notifications take turns, worst first
   bool complain_(float now, std::string &say) {
-    const std::vector<Problem> &problems = active_().problems;
-    for (size_t i = 0; i < problems.size(); i++) {
-      const Problem &p = problems[turn_++ % problems.size()];
+    const std::vector<Notification> &notifications = active_().notifications;
+    for (size_t i = 0; i < notifications.size(); i++) {
+      const Notification &p = notifications[turn_++ % notifications.size()];
       if (topicOf_(p.kind) >= 0) return tell_(p, now, say);
     }
     return false;
   }
-  bool tell_(const Problem &p, float now, std::string &say) {
+  bool tell_(const Notification &p, float now, std::string &say) {
     int topic = topicOf_(p.kind);
-    return show_(PROBLEM_INFO[topic].show, topic, p, now, say);
+    if (topic < 0) return false;
+    return show_(NOTIFICATION_INFO[topic].show, topic, p, now, say);
   }
-  bool show_(Anim a, int topic, const Problem &p, float now, std::string &say) {
+  bool show_(Anim a, int topic, const Notification &p, float now, std::string &say) {
     play(a, now);
     nextAct_ = now + interval;
     say = line_(topic, p, now);
@@ -380,8 +314,8 @@ class Brain {
     return seed_ >> 3;
   }
   static int topicOf_(const std::string &kind) {
-    for (int i = 0; i < PROBLEMS; i++)
-      if (kind == PROBLEM_INFO[i].name) return i;
+    for (int i = 0; i < NOTIFICATIONS; i++)
+      if (kind == NOTIFICATION_INFO[i].name) return i;
     return -1;
   }
   static int weatherOf_(const std::string &name) {
@@ -389,20 +323,38 @@ class Brain {
       if (name == w.name) return w.topic;
     return -1;
   }
-  std::string line_(int topic, const Problem &p, float now) {
-    int pick = random_(now) % LINES;
-    // Weather without a temperature: choose a line that doesn't need one
-    if (topic >= PROBLEMS && std::isnan(p.value))
-      for (int i = 0; i < LINES && std::string(SAYINGS[behaviour][topic][pick]).find("{value}") != std::string::npos; i++)
-        pick = (pick + 1) % LINES;
-    std::string s = SAYINGS[behaviour][topic][pick];
-    if (topic >= PROBLEMS && std::isnan(p.value) && s.find("{value}") != std::string::npos) return "";
+  std::string line_(int topic, const Notification &p, float now) {
+    // Every sentence gets its turn before one comes back
+    if (saidBy_ != behaviour) {
+      saidBy_ = behaviour;
+      for (uint16_t &said : said_) said = 0;
+    }
+    const char *const *lines = SAYINGS[behaviour][topic];
+    int fits[MAX_LINES], count = 0;
+    for (int round = 0; round < 2 && count == 0; round++) {
+      for (int i = 0; i < MAX_LINES && lines[i] != nullptr; i++) {
+        bool needsValue = strstr(lines[i], "{value}") != nullptr;      // the weather may have none
+        if (!(said_[topic] >> i & 1) && !(needsValue && std::isnan(p.value))) fits[count++] = i;
+      }
+      if (count == 0) said_[topic] = 0;
+    }
+    if (count == 0) return "";
+    int pick = fits[random_(now) % count];
+    said_[topic] |= 1 << pick;
+    std::string s = lines[pick];
     char value[24];
     if (topic == LEFT_OPEN && p.value >= 120) snprintf(value, sizeof value, "%.0f hours", p.value / 60);
-    else if (topic < PROBLEMS) snprintf(value, sizeof value, PROBLEM_INFO[topic].value, p.value);
+    else if (topic < NOTIFICATIONS) snprintf(value, sizeof value, NOTIFICATION_INFO[topic].value, p.value);
     else snprintf(value, sizeof value, "%.0f\xC2\xB0", p.value);
+    if (topic <= TOO_HOT || topic == GOOD_TEMP || topic >= NOTIFICATIONS) {      // 21.0 reads better as 21
+      std::string v = value;
+      replace_(v, ".0", "");
+      snprintf(value, sizeof value, "%s%s", v.c_str(), "C");
+    }
     replace_(s, "{room}", p.room);
     replace_(s, "{value}", value);
+    if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] -= 32;
+    if (topic >= GOOD_TEMP && topic < NOTIFICATIONS) s = "\xF0\x9F\x98\x8C " + s;   // relieved face
     return s;
   }
   static void replace_(std::string &s, const std::string &from, const std::string &to) {

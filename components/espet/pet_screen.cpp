@@ -76,7 +76,8 @@ void PetScreen::send_() {
   uint16_t colors[pet_core::INKS];
   for (int i = 0; i < pet_core::INKS; i++)
     colors[i] = to_565(r.palette[i]);
-  const uint16_t bubble_colors[] = {0, to_565(0x2B2540), to_565(0xFFFDF5), to_565(0x2B2540)};
+  const uint16_t bubble_colors[] = {0, to_565(0x2B2540), to_565(0xFFFDF5), to_565(0x2B2540),
+                                    to_565(0xFFCB4C)};
 
   const int w = this->width_, s = this->scale_, ts = this->text_scale_;
   for (int gy = 0; gy < r.h; gy++) {

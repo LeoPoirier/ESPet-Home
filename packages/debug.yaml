@@ -1,4 +1,4 @@
-# Debug controls: try every animation, problem, weather and hour by hand.
+# Debug controls: try every animation, notification, weather and hour by hand.
 # On the web page they are in the closed "Debug" drawer. In Home Assistant they are disabled
 # by default.
 
@@ -48,12 +48,13 @@ select:
       - Balloon
       - Disco
       - Birthday
+      - Relieved
     initial_option: Auto
     set_action:
       - lambda: id(pet)->hold(x);
   - platform: template
-    id: espet_debug_problem
-    name: Pretend problem
+    id: espet_debug_notification
+    name: Pretend notification
     icon: mdi:home-alert
     entity_category: diagnostic
     disabled_by_default: true
@@ -75,15 +76,21 @@ select:
       - smoke
       - gas
       - carbon_monoxide
+      - good_temperature
+      - good_air
+      - good_humidity
+      - all_closed
+      - good_batteries
     initial_option: "Off"
     set_action:
       - lambda: |-
           static const std::map<std::string, float> VALUES = {
               {"too_cold", 14.5f}, {"too_hot", 29}, {"stale_air", 1600}, {"too_humid", 82},
-              {"too_dry", 21}, {"left_open", 25}, {"rain_in", 5}, {"light_on", 2}, {"low_battery", 6}};
-          std::string problem = x == "Off" ? std::string() : x.str();
-          auto value = VALUES.find(problem);
-          id(pet)->simulate(problem, problem == "chore" ? "Laundry" : problem == "low_battery" ? "Door sensor" : "Kitchen",
+              {"too_dry", 21}, {"left_open", 25}, {"rain_in", 5}, {"light_on", 2}, {"low_battery", 6},
+              {"good_temperature", 21}, {"good_air", 560}, {"good_humidity", 48}, {"good_batteries", 64}};
+          std::string notification = x == "Off" ? std::string() : x.str();
+          auto value = VALUES.find(notification);
+          id(pet)->simulate(notification, notification == "chore" ? "Laundry" : notification == "low_battery" ? "Door sensor" : "Kitchen",
                             value == VALUES.end() ? 0 : value->second);
   - platform: template
     id: espet_debug_weather

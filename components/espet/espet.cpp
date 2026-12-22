@@ -187,6 +187,11 @@ void ESPet::set_animation_interval(float seconds) {
   this->apply_(true);
 }
 
+void ESPet::set_good_news(bool on) {
+  this->settings_.good_news = on;
+  this->apply_(true);
+}
+
 // Before setup() there is no screen yet: setup() applies the settings
 void ESPet::apply_(bool save) {
   if (this->screen_ == nullptr)
@@ -195,6 +200,7 @@ void ESPet::apply_(bool save) {
   this->screen_->look = {(uint32_t) s.rgb, s.eyes, s.hat};
   this->screen_->brain.behaviour = s.behaviour;
   this->screen_->brain.interval = s.interval;
+  this->screen_->brain.goodNews = s.good_news;
   this->screen_->pet_size = s.pet_size / 100;
   this->screen_->set_scene(s.background, s.background_size / 100);
   if (save)
@@ -209,8 +215,8 @@ void ESPet::check() {
   this->update();
 }
 
-void ESPet::simulate(const std::string &problem, const std::string &room, float value) {
-  this->fake_problem_ = problem;
+void ESPet::simulate(const std::string &notification, const std::string &room, float value) {
+  this->fake_notification_ = notification;
   this->fake_room_ = room;
   this->fake_value_ = value;
   this->pretend_();
@@ -226,15 +232,20 @@ void ESPet::simulate_day(const std::string &weather, float hour) {
 void ESPet::pretend_() {
   if (this->screen_ == nullptr)
     return;
-  if (this->fake_problem_.empty() && this->fake_weather_.empty() && this->fake_hour_ < 0) {
+  if (this->fake_notification_.empty() && this->fake_weather_.empty() && this->fake_hour_ < 0) {
     this->screen_->brain.stopSimulating();
     return;
   }
   Report report = this->report_;
-  if (!this->fake_problem_.empty())
-    report.problems.clear();
-  if (!this->fake_problem_.empty() && this->fake_problem_ != "ok")
-    report.problems.push_back({this->fake_problem_, this->fake_room_, this->fake_value_, 2});
+  if (!this->fake_notification_.empty()) {
+    report.notifications.clear();
+    report.goodNews.clear();
+  }
+  if (!this->fake_notification_.empty() && this->fake_notification_ != "ok") {
+    bool good = this->fake_notification_.rfind("good_", 0) == 0 || this->fake_notification_ == "all_closed";
+    (good ? report.goodNews : report.notifications)
+        .push_back({this->fake_notification_, this->fake_room_, this->fake_value_, good ? 0.0f : 2.0f});
+  }
   if (!this->fake_weather_.empty()) {
     report.weather = this->fake_weather_;
     if (std::isnan(report.outside))
@@ -297,11 +308,11 @@ void ESPet::on_answer_(std::string data) {
   this->has_report_ = true;
   this->unanswered_ = 0;
   this->status_clear_warning();
-  static const Problem NOTHING{"ok", "", NAN, 0};
-  const Problem &worst = report.problems.empty() ? NOTHING : report.problems[0];
-  ESP_LOGD(TAG, "%d rooms watched, %.1f h, weather '%s' %.1f, %d problems", report.rooms, report.hour,
-           report.weather.c_str(), report.outside, (int) report.problems.size());
-  for (auto &p : report.problems)
+  static const Notification NOTHING{"ok", "", NAN, 0};
+  const Notification &worst = report.notifications.empty() ? NOTHING : report.notifications[0];
+  ESP_LOGD(TAG, "%d rooms watched, %.1f h, weather '%s' %.1f, %d notifications, %d good news", report.rooms, report.hour,
+           report.weather.c_str(), report.outside, (int) report.notifications.size(), (int) report.goodNews.size());
+  for (auto &p : report.notifications)
     ESP_LOGD(TAG, "  %s, '%s', value %.1f, severity %.2f", p.kind.c_str(), p.room.c_str(), p.value, p.severity);
 #ifdef USE_DISPLAY
   if (this->screen_ != nullptr)
@@ -311,8 +322,8 @@ void ESPet::on_answer_(std::string data) {
     ESP_LOGW(TAG, "No usable sensors found. Are they assigned to areas in Home Assistant?");
 
 #ifdef USE_TEXT_SENSOR
-  if (this->problem_text_sensor_ != nullptr)
-    this->problem_text_sensor_->publish_state(worst.kind);
+  if (this->notification_text_sensor_ != nullptr)
+    this->notification_text_sensor_->publish_state(worst.kind);
   if (this->room_text_sensor_ != nullptr)
     this->room_text_sensor_->publish_state(worst.room);
 #endif
@@ -324,7 +335,7 @@ void ESPet::on_answer_(std::string data) {
   if (this->rooms_sensor_ != nullptr)
     this->rooms_sensor_->publish_state(report.rooms);
 #endif
-  this->report_trigger_.trigger(worst.kind, worst.room, report.problems.empty() ? 0 : worst.value);
+  this->report_trigger_.trigger(worst.kind, worst.room, report.notifications.empty() ? 0 : worst.value);
 }
 
 void ESPet::dump_config() {
