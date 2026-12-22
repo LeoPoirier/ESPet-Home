@@ -1,0 +1,168 @@
+# Debug controls for ESPet: try every animation, look, background and problem by hand.
+# They show up in Home Assistant, and on the pet's own web page if you add `web_server:`.
+# Remove this package once you are happy with your pet.
+#
+# Your espet: needs `id: pet`.
+
+select:
+  - platform: template
+    id: espet_debug_animation
+    name: "1 Animation"
+    icon: mdi:animation-play
+    optimistic: true
+    options:
+      - Auto
+      - Idle
+      - Look around
+      - Wander
+      - Sleep
+      - Yawn
+      - Jump
+      - Petting
+      - Celebrate
+      - Startled
+      - Sulk
+      - Shiver
+      - Melt
+      - Stale air
+      - Door open
+      - Faint
+      - Dance
+      - Sneeze
+      - Roll
+      - Sunbathe
+      - Laundry
+      - Bin day
+      - Doorbell
+      - Umbrella
+      - Lost
+      - Welcome home
+      - Bubble gum
+      - Chase a fly
+      - Snack
+      - Hiccups
+      - Peekaboo
+      - Press the glass
+      - Split
+      - Ghost
+      - Balloon
+      - Disco
+      - Birthday
+    initial_option: Auto
+    set_action:
+      - lambda: id(pet)->hold(x);
+  - platform: template
+    id: espet_debug_problem
+    name: "2 Pretend problem"
+    icon: mdi:home-alert
+    optimistic: true
+    options:
+      - "Off"
+      - ok
+      - too_cold
+      - too_hot
+      - stale_air
+      - left_open
+    initial_option: "Off"
+    set_action:
+      - lambda: |-
+          float value = x == "too_cold" ? 14.5f : x == "too_hot" ? 29.0f : x == "stale_air" ? 1600.0f : 25.0f;
+          id(pet)->simulate(x == "Off" ? std::string() : x.str(), "Kitchen", value);
+  - platform: template
+    id: espet_debug_behaviour
+    name: "3 Behaviour"
+    icon: mdi:drama-masks
+    optimistic: true
+    options:
+      - companion
+      - drama_queen
+      - zen_plant
+    initial_option: companion
+    set_action:
+      - lambda: id(pet)->set_behaviour(x);
+  - platform: template
+    id: espet_debug_background
+    name: "4 Background"
+    icon: mdi:image
+    optimistic: true
+    options:
+      - Plain
+      - Room
+      - Meadow
+      - Beach
+      - Space
+      - Winter
+    initial_option: Plain
+    set_action:
+      - lambda: id(pet)->set_background(x);
+  - platform: template
+    id: espet_debug_color
+    name: "5 Color"
+    icon: mdi:palette
+    optimistic: true
+    options:
+      - Mint
+      - Sky
+      - Lilac
+      - Pink
+      - Coral
+      - Sun
+      - Snow
+      - Night
+    initial_option: Mint
+    set_action:
+      - lambda: id(pet)->set_color(x);
+  - platform: template
+    id: espet_debug_eyes
+    name: "6 Eyes"
+    icon: mdi:eye
+    optimistic: true
+    options:
+      - Round
+      - Sparkly
+      - Happy
+      - Sleepy
+      - Grumpy
+      - Surprised
+    initial_option: Round
+    set_action:
+      - lambda: id(pet)->set_eyes(x);
+  - platform: template
+    id: espet_debug_hat
+    name: "7 Hat"
+    icon: mdi:hat-fedora
+    optimistic: true
+    options:
+      - "None"
+      - Leaf
+      - Crown
+      - Beanie
+      - Top hat
+      - Party
+    initial_option: "None"
+    set_action:
+      - lambda: id(pet)->set_hat(x);
+
+text:
+  - platform: template
+    id: espet_debug_say
+    name: "8 Say"
+    icon: mdi:chat
+    optimistic: true
+    mode: text
+    max_length: 120
+    set_action:
+      - lambda: id(pet)->say(x);
+
+button:
+  - platform: template
+    id: next_animation
+    name: "9 Next animation"
+    icon: mdi:skip-next
+    on_press:
+      - lambda: id(pet)->hold_next();
+  - platform: template
+    name: "9 Ask Home Assistant now"
+    icon: mdi:home-search
+    on_press:
+      - component.update: pet

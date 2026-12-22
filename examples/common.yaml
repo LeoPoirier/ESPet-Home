@@ -1,22 +1,14 @@
-# The pet itself, shared by both examples
+# The pet itself, shared by the examples
 external_components:
   - source:
       type: local
       path: ../components
 
 espet:
-  update_interval: 60s
-  temperature:
-    min: 18
-    max: 25
-  co2:
-    max: 1000
-  openings:
-    after: 10min
-  on_report:
-    - logger.log:
-        format: "Pet feels: %s in '%s' (%.1f)"
-        args: [problem.c_str(), room.c_str(), value]
+  id: pet
+  display_id: screen
+  behaviour: companion
+  background: room
 
 text_sensor:
   - platform: espet
