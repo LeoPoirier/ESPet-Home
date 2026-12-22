@@ -1,0 +1,168 @@
+# Debug controls: try every animation, notification, weather and hour by hand.
+# On the web page they are in the closed "Debug" drawer. In Home Assistant they are disabled
+# by default.
+
+select:
+  - platform: template
+    id: espet_debug_animation
+    name: Animation
+    icon: mdi:animation-play
+    entity_category: diagnostic
+    disabled_by_default: true
+    optimistic: true
+    options:
+      - Auto
+      - Idle
+      - Look around
+      - Wander
+      - Sleep
+      - Yawn
+      - Jump
+      - Petting
+      - Celebrate
+      - Startled
+      - Sulk
+      - Shiver
+      - Melt
+      - Stale air
+      - Door open
+      - Faint
+      - Dance
+      - Sneeze
+      - Roll
+      - Sunbathe
+      - Laundry
+      - Bin day
+      - Doorbell
+      - Umbrella
+      - Lost
+      - Welcome home
+      - Bubble gum
+      - Chase a fly
+      - Snack
+      - Hiccups
+      - Peekaboo
+      - Press the glass
+      - Split
+      - Ghost
+      - Balloon
+      - Disco
+      - Birthday
+      - Relieved
+    initial_option: Auto
+    set_action:
+      - lambda: id(pet)->hold(x);
+  - platform: template
+    id: espet_debug_notification
+    name: Pretend notification
+    icon: mdi:home-alert
+    entity_category: diagnostic
+    disabled_by_default: true
+    optimistic: true
+    options:
+      - "Off"
+      - ok
+      - too_cold
+      - too_hot
+      - stale_air
+      - too_humid
+      - too_dry
+      - left_open
+      - rain_in
+      - light_on
+      - low_battery
+      - chore
+      - thirsty_plant
+      - water_leak
+      - smoke
+      - gas
+      - carbon_monoxide
+      - good_temperature
+      - good_air
+      - good_humidity
+      - all_closed
+      - good_batteries
+      - good_plant
+    initial_option: "Off"
+    set_action:
+      - lambda: |-
+          static const std::map<std::string, float> VALUES = {
+              {"too_cold", 14.5f}, {"too_hot", 29}, {"stale_air", 1600}, {"too_humid", 82},
+              {"too_dry", 21}, {"left_open", 25}, {"rain_in", 5}, {"light_on", 2}, {"low_battery", 6},
+              {"good_temperature", 21}, {"good_air", 560}, {"good_humidity", 48}, {"good_batteries", 64},
+              {"thirsty_plant", 14}, {"good_plant", 58}};
+          std::string notification = x == "Off" ? std::string() : x.str();
+          auto value = VALUES.find(notification);
+          id(pet)->simulate(notification, notification == "chore" ? "Laundry" : notification.find("plant") != std::string::npos ? "Monstera" : notification == "low_battery" ? "Door sensor" : "Kitchen",
+                            value == VALUES.end() ? 0 : value->second);
+  - platform: template
+    id: espet_debug_weather
+    name: Pretend weather
+    icon: mdi:weather-partly-cloudy
+    entity_category: diagnostic
+    disabled_by_default: true
+    optimistic: true
+    options:
+      - "Off"
+      - sunny
+      - clear-night
+      - partlycloudy
+      - cloudy
+      - rainy
+      - lightning
+      - snowy
+      - fog
+      - windy
+    initial_option: "Off"
+    set_action:
+      - lambda: |-
+          id(pet)->simulate_day(x == "Off" ? std::string() : x.str(), id(espet_debug_hour).state);
+
+number:
+  - platform: template
+    id: espet_debug_hour
+    name: Pretend hour (-1 = off)
+    icon: mdi:clock-outline
+    entity_category: diagnostic
+    disabled_by_default: true
+    optimistic: true
+    mode: slider
+    min_value: -1
+    max_value: 23
+    step: 1
+    initial_value: -1
+    set_action:
+      - lambda: |-
+          std::string weather = id(espet_debug_weather).current_option().str();
+          id(pet)->simulate_day(weather == "Off" ? std::string() : weather, x);
+
+text:
+  - platform: template
+    id: espet_debug_say
+    name: Say
+    icon: mdi:chat
+    entity_category: diagnostic
+    disabled_by_default: true
+    optimistic: true
+    mode: text
+    max_length: 120
+    set_action:
+      - lambda: id(pet)->say(x);
+
+button:
+  - platform: template
+    id: next_animation
+    name: Next animation
+    icon: mdi:skip-next
+    entity_category: diagnostic
+    disabled_by_default: true
+    on_press:
+      - lambda: id(pet)->hold_next();
+  - platform: template
+    id: espet_debug_list
+    name: List all sensors (see the log)
+    icon: mdi:clipboard-list
+    entity_category: diagnostic
+    disabled_by_default: true
+    on_press:
+      - lambda: id(pet)->list_sensors();

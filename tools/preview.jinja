@@ -2,13 +2,15 @@
     Lists every sensor ESPet would look at, room by room. -#}
 {%- set ignore = 'espet_ignore' -%}
 {%- set skip = label_entities(ignore) -%}
+{%- set weather = states.weather | map(attribute='entity_id') | map('device_id') | select('string') | list -%}
 {%- for area in areas() if area not in label_areas(ignore) %}
 {%- set ns = namespace(lines=[]) -%}
-{%- for e in area_entities(area) if e not in skip and device_id(e) not in label_devices(ignore) -%}
+{%- for e in area_entities(area) if e not in skip and device_id(e) not in label_devices(ignore) and device_id(e) not in weather -%}
 {%- set kind = state_attr(e, 'device_class') -%}
-{%- if (e.startswith('sensor.') and kind in ['temperature', 'carbon_dioxide'])
-    or (e.startswith('binary_sensor.') and kind in ['door', 'window', 'garage_door', 'opening']) -%}
-{%- set ns.lines = ns.lines + ['  ' ~ kind ~ ': ' ~ states(e, with_unit=true) ~ '  (' ~ e ~ ')'] -%}
+{%- if (e.startswith('sensor.') and kind in ['temperature', 'carbon_dioxide', 'humidity', 'battery'])
+    or e.startswith('climate.') or e.startswith('light.')
+    or (e.startswith('binary_sensor.') and kind in ['door', 'window', 'garage_door', 'opening', 'smoke', 'gas', 'carbon_monoxide', 'moisture']) -%}
+{%- set ns.lines = ns.lines + ['  ' ~ (kind or e.split('.')[0]) ~ ': ' ~ states(e, with_unit=true) ~ '  (' ~ e ~ ')'] -%}
 {%- endif -%}
 {%- endfor -%}
 {%- if ns.lines %}
@@ -16,3 +18,6 @@
 {{ ns.lines | join('\n') }}
 {% endif -%}
 {%- endfor %}
+
+Weather: {{ states.weather | map(attribute='entity_id') | reject('in', skip) | first | default('none') }}
+Chores: {{ label_entities('espet_chore') | join(', ') or 'none, give something the label espet_chore' }}

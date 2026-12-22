@@ -1,11 +1,23 @@
 """ESPet: a pet that lives on a small screen and feels how your home is doing."""
 
 from pathlib import Path
+import zlib
 
 from esphome import automation
 import esphome.codegen as cg
+from esphome.components import display
 import esphome.config_validation as cv
-from esphome.const import CONF_ID, CONF_TEMPERATURE
+from esphome.core import CORE
+from esphome.const import (
+    CONF_COLOR,
+    CONF_DISPLAY_ID,
+    CONF_DURATION,
+    CONF_ID,
+    CONF_MESSAGE,
+    CONF_TEMPERATURE,
+    CONF_UPDATE_INTERVAL,
+)
+import esphome.final_validate as fv
 
 DEPENDENCIES = ["api"]
 
@@ -17,9 +29,45 @@ CONF_OPENINGS = "openings"
 CONF_AFTER = "after"
 CONF_IGNORE_LABEL = "ignore_label"
 CONF_ON_REPORT = "on_report"
+CONF_ANIMATION = "animation"
+CONF_BACKGROUND = "background"
+CONF_BEHAVIOUR = "behaviour"
+CONF_EYES = "eyes"
+CONF_HAT = "hat"
+CONF_ROUND = "round"
+CONF_SCALE = "scale"
+CONF_ANIMATION_INTERVAL = "animation_interval"
+CONF_PET_SIZE = "pet_size"
+CONF_GOOD_NEWS = "good_news"
+CONF_BACKGROUND_SIZE = "background_size"
+CONF_SLEEP = "sleep"
+CONF_FROM = "from"
+CONF_TO = "to"
+CONF_WEATHER = "weather"
+CONF_HUMIDITY = "humidity"
+CONF_BATTERY = "battery"
+CONF_PLANTS = "plants"
+CONF_CHORE_LABEL = "chore_label"
+
+# Same names and order as in the pet_*.h files
+BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
+COLORS = ["mint", "sky", "lilac", "pink", "coral", "sun", "snow", "night"]
+EYES = ["round", "sparkly", "happy", "sleepy", "grumpy", "surprised"]
+HATS = ["none", "leaf", "crown", "beanie", "top_hat", "party"]
+BACKGROUNDS = ["plain", "room", "meadow", "beach", "space", "winter", "cyberpunk", "sakura"]
+ANIMATIONS = [
+    "idle", "look_around", "wander", "sleep", "yawn", "jump", "petting", "celebrate",
+    "startled", "sulk", "shiver", "melt", "stale_air", "door_open", "faint", "dance",
+    "sneeze", "roll", "sunbathe", "laundry", "bin_day", "doorbell", "umbrella", "lost",
+    "welcome_home", "bubble_gum", "chase_a_fly", "snack", "hiccups", "peekaboo",
+    "press_the_glass", "split", "ghost", "balloon", "disco", "birthday", "relieved",
+]  # fmt: skip
 
 espet_ns = cg.esphome_ns.namespace("espet")
 ESPet = espet_ns.class_("ESPet", cg.PollingComponent)
+PlayAction = espet_ns.class_("PlayAction", automation.Action)
+CheckAction = espet_ns.class_("CheckAction", automation.Action)
+SayAction = espet_ns.class_("SayAction", automation.Action)
 
 
 def _min_below_max(config):
@@ -35,7 +83,63 @@ def _label(value):
     return value
 
 
-CONFIG_SCHEMA = cv.Schema(
+def _name(names):
+    return cv.one_of(*names, lower=True, space="_")
+
+
+def _color(value):
+    value = cv.string_strict(value)
+    if value.startswith("#"):
+        if len(value) != 7 or any(c not in "0123456789abcdefABCDEF" for c in value[1:]):
+            raise cv.Invalid('Write a colour as "#RRGGBB", in quotes')
+        return value
+    return _name(COLORS)(value)
+
+
+def _percent(low, high):
+    def validator(value):
+        if isinstance(value, str) and value.endswith("%"):
+            value = value[:-1].strip()
+        return cv.int_range(min=low, max=high)(value)
+
+    return validator
+
+
+def _weather(value):
+    if value is False or (isinstance(value, str) and value.lower() in ("none", "off")):
+        return ""
+    if isinstance(value, str) and value.lower() == "auto":
+        return "auto"
+    value = cv.entity_id(value)
+    if not value.startswith("weather."):
+        raise cv.Invalid("Use a weather entity such as weather.home, 'auto' or 'none'")
+    return value
+
+
+SCREEN_OPTIONS = (
+    CONF_GOOD_NEWS,
+    CONF_ANIMATION_INTERVAL,
+    CONF_PET_SIZE,
+    CONF_BACKGROUND_SIZE,
+    CONF_SLEEP,
+    CONF_BEHAVIOUR,
+    CONF_BACKGROUND,
+    CONF_COLOR,
+    CONF_EYES,
+    CONF_HAT,
+    CONF_ROUND,
+    CONF_SCALE,
+)
+
+
+def _screen_options_need_a_screen(config):
+    for key in SCREEN_OPTIONS:
+        if key in config and CONF_DISPLAY_ID not in config:
+            raise cv.Invalid(f"'{key}' needs '{CONF_DISPLAY_ID}'", path=[key])
+    return config
+
+
+CONFIG_SCHEMA = cv.All(cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(ESPet),
         cv.Optional(CONF_TEMPERATURE, default={}): cv.All(
@@ -57,24 +161,107 @@ CONFIG_SCHEMA = cv.Schema(
                 ): cv.positive_time_period_seconds
             }
         ),
+        cv.Optional(CONF_HUMIDITY, default={}): cv.All(
+            cv.Schema(
+                {
+                    cv.Optional(CONF_MIN, default=30): cv.int_range(min=0, max=100),
+                    cv.Optional(CONF_MAX, default=70): cv.int_range(min=0, max=100),
+                }
+            ),
+            _min_below_max,
+        ),
+        cv.Optional(CONF_BATTERY, default={}): cv.Schema(
+            {cv.Optional(CONF_MIN, default=10): cv.int_range(min=0, max=100)}
+        ),
+        cv.Optional(CONF_PLANTS, default={}): cv.Schema(
+            {cv.Optional(CONF_MIN, default=25): cv.int_range(min=0, max=100)}
+        ),
+        cv.Optional(CONF_WEATHER, default="auto"): _weather,
+        cv.Optional(CONF_CHORE_LABEL, default="espet_chore"): _label,
         cv.Optional(CONF_IGNORE_LABEL, default="espet_ignore"): _label,
         cv.Optional(CONF_ON_REPORT): automation.validate_automation(single=True),
+        cv.Optional(CONF_DISPLAY_ID): cv.use_id(display.Display),
+        cv.Optional(CONF_BEHAVIOUR): _name(BEHAVIOURS),
+        cv.Optional(CONF_BACKGROUND): _name(BACKGROUNDS),
+        cv.Optional(CONF_COLOR): _color,
+        cv.Optional(CONF_EYES): _name(EYES),
+        cv.Optional(CONF_HAT): _name(HATS),
+        cv.Optional(CONF_GOOD_NEWS): cv.boolean,
+        cv.Optional(CONF_PET_SIZE): _percent(50, 150),
+        cv.Optional(CONF_BACKGROUND_SIZE): _percent(100, 200),
+        cv.Optional(CONF_ANIMATION_INTERVAL): cv.All(
+            cv.positive_time_period_seconds,
+            cv.Range(min=cv.TimePeriod(seconds=3), max=cv.TimePeriod(hours=1)),
+        ),
+        cv.Optional(CONF_SLEEP): cv.Schema(
+            {
+                cv.Required(CONF_FROM): cv.int_range(min=0, max=23),
+                cv.Required(CONF_TO): cv.int_range(min=0, max=23),
+            }
+        ),
+        cv.Optional(CONF_ROUND): cv.boolean,
+        cv.Optional(CONF_SCALE): cv.int_range(min=1, max=20),
     }
-).extend(cv.polling_component_schema("60s"))
+).extend(cv.polling_component_schema("60s")), _screen_options_need_a_screen)
+
+
+def _final_validate(config):
+    full = fv.full_config.get()
+    web = full.get("web_server")
+    if web is not None and web.get("version") == 3 and "js_include" not in web:
+        web["js_include"] = str(Path(__file__).parent / "drawers.js")
+    if CONF_DISPLAY_ID not in config:
+        return
+    path = full.get_path_for_id(config[CONF_DISPLAY_ID])[:-1]
+    screen = full.get_config_for_path(path)
+    interval = screen.get(CONF_UPDATE_INTERVAL)
+    if interval is not None and interval.total_milliseconds != cv.update_interval("never").total_milliseconds:
+        raise cv.Invalid(
+            "The pet draws on this display by itself: add 'update_interval: never' to the display",
+            path=[CONF_DISPLAY_ID],
+        )
+
+
+FINAL_VALIDATE_SCHEMA = _final_validate
+
+
+def _own_names():
+    """Line 2 of the templates: this device, so the pet doesn't talk about its own backlight."""
+    names = {CORE.name, CORE.friendly_name or CORE.name}
+    quoted = ", ".join("'" + n.replace("\\", "").replace("'", "\\'") + "'" for n in sorted(names))
+    return f"{{%- set own = [{quoted}] -%}}"
 
 
 def build_template(config):
-    """Return detect.jinja with its first line (the default limits) replaced."""
+    """Return detect.jinja with its first line (the default options) replaced."""
     text = (Path(__file__).parent / "detect.jinja").read_text(encoding="utf-8")
     lines = [line for line in text.splitlines() if line]
     temp = config[CONF_TEMPERATURE]
     lines[0] = (
-        "{%- set temp_min, temp_max, co2_max, open_after, ignore = "
+        "{%- set temp_min, temp_max, co2_max, hum_min, hum_max, battery_min, open_after, "
+        "ignore, chore, weather = "
         f"{temp[CONF_MIN]}, {temp[CONF_MAX]}, {config[CONF_CO2][CONF_MAX]}, "
+        f"{config[CONF_HUMIDITY][CONF_MIN]}, {config[CONF_HUMIDITY][CONF_MAX]}, "
+        f"{config[CONF_BATTERY][CONF_MIN]}, "
         f"{config[CONF_OPENINGS][CONF_AFTER].total_seconds}, "
-        f"'{config[CONF_IGNORE_LABEL]}' -%}}"
+        f"'{config[CONF_IGNORE_LABEL]}', '{config[CONF_CHORE_LABEL]}', "
+        f"'{config[CONF_WEATHER]}' -%}}"
     )
+    lines[1] = _own_names()
+    lines[2] = f"{{%- set plant_min = {config[CONF_PLANTS][CONF_MIN]} -%}}"
     return "".join(lines)
+
+
+def build_details_template(config):
+    """The same for details.jinja. This one keeps its line breaks."""
+    text = (Path(__file__).parent / "details.jinja").read_text(encoding="utf-8")
+    first = (
+        "{%- set ignore, chore, battery_min = "
+        f"'{config[CONF_IGNORE_LABEL]}', '{config[CONF_CHORE_LABEL]}', "
+        f"{config[CONF_BATTERY][CONF_MIN]} -%}}"
+    )
+    rest = text.split("\n", 2)[2]
+    return f"{first}\n{_own_names()}\n{rest}"
 
 
 async def to_code(config):
@@ -86,10 +273,98 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_template(build_template(config)))
+    cg.add(var.set_details_template(build_details_template(config)))
 
     if CONF_ON_REPORT in config:
         await automation.build_automation(
             var.get_report_trigger(),
-            [(cg.std_string, "problem"), (cg.std_string, "room"), (cg.float_, "value")],
+            [(cg.std_string, "notification"), (cg.std_string, "room"), (cg.float_, "value")],
             config[CONF_ON_REPORT],
         )
+
+    if CONF_DISPLAY_ID in config:
+        screen = await cg.get_variable(config[CONF_DISPLAY_ID])
+        cg.add(
+            var.set_display(
+                screen, config.get(CONF_SCALE, 0), config.get(CONF_ROUND, False)
+            )
+        )
+        # The behaviour goes first: it brings a look, which the others then change
+        for key in (CONF_BEHAVIOUR, CONF_COLOR, CONF_EYES, CONF_HAT, CONF_BACKGROUND):
+            if key in config:
+                cg.add(getattr(var, f"set_{key}")(config[key]))
+        for key in (CONF_PET_SIZE, CONF_BACKGROUND_SIZE, CONF_GOOD_NEWS):
+            if key in config:
+                cg.add(getattr(var, f"set_{key}")(config[key]))
+        if CONF_ANIMATION_INTERVAL in config:
+            cg.add(var.set_animation_interval(config[CONF_ANIMATION_INTERVAL].total_seconds))
+        if CONF_SLEEP in config:
+            cg.add(var.set_sleep(config[CONF_SLEEP][CONF_FROM], config[CONF_SLEEP][CONF_TO]))
+        look = [
+            str(config.get(key))
+            for key in (
+                CONF_BEHAVIOUR, CONF_COLOR, CONF_EYES, CONF_HAT, CONF_BACKGROUND,
+                CONF_PET_SIZE, CONF_BACKGROUND_SIZE, CONF_ANIMATION_INTERVAL,
+                CONF_GOOD_NEWS,
+            )
+        ]  # fmt: skip
+        cg.add(var.set_settings_version(zlib.crc32("|".join(look).encode())))
+
+
+@automation.register_action(
+    "espet.play",
+    PlayAction,
+    cv.maybe_simple_value(
+        {
+            cv.GenerateID(): cv.use_id(ESPet),
+            cv.Required(CONF_ANIMATION): cv.templatable(_name(ANIMATIONS)),
+        },
+        key=CONF_ANIMATION,
+    ),
+    synchronous=True,
+)
+async def play_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    cg.add(
+        var.set_animation(
+            await cg.templatable(config[CONF_ANIMATION], args, cg.std_string)
+        )
+    )
+    return var
+
+
+@automation.register_action(
+    "espet.say",
+    SayAction,
+    cv.maybe_simple_value(
+        {
+            cv.GenerateID(): cv.use_id(ESPet),
+            cv.Required(CONF_MESSAGE): cv.templatable(cv.string),
+            cv.Optional(CONF_DURATION): cv.positive_time_period_seconds,
+        },
+        key=CONF_MESSAGE,
+    ),
+    synchronous=True,
+)
+async def say_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    cg.add(
+        var.set_message(await cg.templatable(config[CONF_MESSAGE], args, cg.std_string))
+    )
+    if CONF_DURATION in config:
+        cg.add(var.set_duration(float(config[CONF_DURATION].total_seconds)))
+    return var
+
+
+@automation.register_action(
+    "espet.check",
+    CheckAction,
+    automation.maybe_simple_id({cv.GenerateID(): cv.use_id(ESPet)}),
+    synchronous=True,
+)
+async def check_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    return var

@@ -1,44 +1,100 @@
-{%- set temp_min, temp_max, co2_max, open_after, ignore = 18, 25, 1000, 600, 'espet_ignore' -%}
-{%- set ns = namespace(problem='ok', room='', value=0, severity=0, rooms=0) -%}
+{%- set temp_min, temp_max, co2_max, hum_min, hum_max, battery_min, open_after, ignore, chore, weather = 18, 25, 1000, 30, 70, 10, 600, 'espet_ignore', 'espet_chore', 'auto' -%}
+{%- set own = [] -%}
+{%- set plant_min = 25 -%}
 {%- set skip = label_entities(ignore) -%}
+{%- set skip_devices = label_devices(ignore) -%}
+{%- set outside = states.weather | map(attribute='entity_id') | reject('in', skip) | list -%}
+{%- set w = (outside + [''])[0] if weather == 'auto' else weather -%}
+{%- set sky = states(w) if w and states(w) not in ['unknown', 'unavailable'] else '' -%}
+{%- set raining = sky in ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy', 'hail'] -%}
+{%- set weather_devices = states.weather | map(attribute='entity_id') | map('device_id') | select('string') | list -%}
+{%- set people = states.person | rejectattr('state', 'in', ['unknown', 'unavailable']) | list -%}
+{%- set away = people | count > 0 and people | selectattr('state', 'eq', 'home') | list | count == 0 -%}
+{%- set ns = namespace(list=[], good=[], rooms=0, openings=0, open=0, battery=101) -%}
 {%- for area in areas() if area not in label_areas(ignore) -%}
-{%- set found = namespace(temps=[], co2=[], open=0, any=false) -%}
-{%- for e in area_entities(area) if e not in skip and device_id(e) not in label_devices(ignore) -%}
+{%- set found = namespace(temps=[], climate=[], co2=[], hum=[], open=0, any=false, lights=0) -%}
+{%- set room = area_name(area) -%}
+{%- for e in area_entities(area) if e not in skip and device_id(e) not in skip_devices and device_id(e) not in weather_devices and device_attr(e, 'name') not in own -%}
 {%- set kind = state_attr(e, 'device_class') -%}
+{%- set soil = 'soil' in e and (device_entities(device_id(e)) if device_id(e) else []) | select('match', 'sensor[.]') | map('state_attr', 'device_class') | select('eq', 'moisture') | list | count == 0 -%}
+{%- set on = is_state(e, 'on') -%}
 {%- if e.startswith('sensor.') and is_number(states(e)) -%}
 {%- set v = states(e) | float -%}
-{%- if kind == 'temperature' -%}
+{%- if kind == 'moisture' or (soil and kind == 'humidity') -%}
+{%- set name = (device_attr(e, 'name_by_user') or device_attr(e, 'name') or state_attr(e, 'friendly_name') or '') | regex_replace('(?i)[ _-]*(soil|moisture|humidity).*', '') or room -%}
+{%- set ns.list = ns.list + [{'p': 'thirsty_plant', 'r': name, 'v': v | round(0) | int, 's': (plant_min - v) / 10 + 0.5 if v < plant_min else 0}] -%}
+{%- if v >= plant_min -%}{%- set ns.good = ns.good + [{'p': 'good_plant', 'r': name, 'v': v | round(0) | int}] -%}{%- endif -%}
+{%- elif soil and kind != 'battery' -%}
+{%- elif kind == 'temperature' -%}
 {%- set c = (v - 32) / 1.8 if state_attr(e, 'unit_of_measurement') == '°F' else v -%}
 {%- if 5 <= c <= 45 -%}{%- set found.temps = found.temps + [c] -%}{%- endif -%}
 {%- elif kind == 'carbon_dioxide' and v >= 300 -%}
 {%- set found.co2 = found.co2 + [v] -%}
+{%- elif kind == 'humidity' and 0 < v <= 100 -%}
+{%- set found.hum = found.hum + [v] -%}
+{%- elif kind == 'battery' -%}
+{%- set ns.battery = [ns.battery, v] | min -%}
+{%- if v < battery_min -%}
+{%- set ns.list = ns.list + [{'p': 'low_battery', 'r': device_attr(e, 'name_by_user') or device_attr(e, 'name') or state_attr(e, 'friendly_name') or room, 'v': v | round(0) | int, 's': 0.5}] -%}
 {%- endif -%}
-{%- elif e.startswith('binary_sensor.') and kind in ['door', 'window', 'garage_door', 'opening'] and states(e) in ['on', 'off'] -%}
+{%- endif -%}
+{%- elif e.startswith('climate.') and is_number(state_attr(e, 'current_temperature')) -%}
+{%- set v = state_attr(e, 'current_temperature') | float -%}
+{%- set c = (v - 32) / 1.8 if v > 45 else v -%}
+{%- if 5 <= c <= 45 -%}{%- set found.climate = found.climate + [c] -%}{%- endif -%}
+{%- elif e.startswith('light.') and on -%}
+{%- set found.lights = found.lights + 1 -%}
+{%- elif e.startswith('binary_sensor.') and states(e) in ['on', 'off'] -%}
+{%- if kind in ['door', 'window', 'garage_door', 'opening'] -%}
 {%- set found.any = true -%}
-{%- if is_state(e, 'on') -%}
-{%- set found.open = [found.open, (now() - states[e].last_changed).total_seconds()] | max -%}
+{%- set ns.openings = ns.openings + 1 -%}
+{%- if on -%}{%- set ns.open = ns.open + 1 -%}{%- set found.open = [found.open, (now() - states[e].last_changed).total_seconds(), 1] | max -%}{%- endif -%}
+{%- elif kind in ['smoke', 'gas', 'carbon_monoxide', 'moisture'] -%}
+{%- set found.any = true -%}
+{%- if on -%}
+{%- set ns.list = ns.list + [{'p': 'water_leak' if kind == 'moisture' else kind, 'r': room, 'v': 0, 's': 9 if kind == 'moisture' else 10}] -%}
+{%- endif -%}
 {%- endif -%}
 {%- endif -%}
 {%- endfor -%}
-{%- if found.any or found.temps or found.co2 -%}{%- set ns.rooms = ns.rooms + 1 -%}{%- endif -%}
-{%- set checks = namespace(list=[]) -%}
-{%- if found.temps -%}
-{%- set t = found.temps | median -%}
-{%- set checks.list = checks.list + [('too_cold', t | round(1), (temp_min - t) / 3), ('too_hot', t | round(1), (t - temp_max) / 3)] -%}
+{%- set temps = found.temps or found.climate -%}
+{%- if found.any or temps or found.co2 or found.hum -%}{%- set ns.rooms = ns.rooms + 1 -%}{%- endif -%}
+{%- if temps -%}
+{%- set t = temps | median -%}
+{%- set ns.list = ns.list + [{'p': 'too_cold', 'r': room, 'v': t | round(1), 's': [(temp_min - t) / 3, 5] | min}, {'p': 'too_hot', 'r': room, 'v': t | round(1), 's': [(t - temp_max) / 3, 5] | min}] -%}
+{%- if temp_min <= t <= temp_max -%}{%- set ns.good = ns.good + [{'p': 'good_temperature', 'r': room, 'v': t | round(1)}] -%}{%- endif -%}
 {%- endif -%}
 {%- if found.co2 -%}
 {%- set c = found.co2 | median -%}
-{%- set checks.list = checks.list + [('stale_air', c | round(0) | int, (c - co2_max) / 500)] -%}
+{%- set ns.list = ns.list + [{'p': 'stale_air', 'r': room, 'v': c | round(0) | int, 's': [(c - co2_max) / 500, 5] | min}] -%}
+{%- if c <= co2_max * 0.8 -%}{%- set ns.good = ns.good + [{'p': 'good_air', 'r': room, 'v': c | round(0) | int}] -%}{%- endif -%}
 {%- endif -%}
-{%- if found.open and found.open >= open_after -%}
+{%- if found.hum -%}
+{%- set h = found.hum | median -%}
+{%- set ns.list = ns.list + [{'p': 'too_humid', 'r': room, 'v': h | round(0) | int, 's': (h - hum_max) / 10}, {'p': 'too_dry', 'r': room, 'v': h | round(0) | int, 's': (hum_min - h) / 10}] -%}
+{%- if hum_min <= h <= hum_max -%}{%- set ns.good = ns.good + [{'p': 'good_humidity', 'r': room, 'v': h | round(0) | int}] -%}{%- endif -%}
+{%- endif -%}
+{%- if found.open and raining -%}
+{%- set ns.list = ns.list + [{'p': 'rain_in', 'r': room, 'v': (found.open / 60) | int, 's': 4}] -%}
+{%- elif found.open and found.open >= open_after -%}
 {%- set minutes = (found.open / 60) | int -%}
-{%- set checks.list = checks.list + [('left_open', minutes, [1 + minutes / 60, 3] | min)] -%}
+{%- set ns.list = ns.list + [{'p': 'left_open', 'r': room, 'v': minutes, 's': [1 + minutes / 60, 3] | min}] -%}
 {%- endif -%}
-{%- for problem, value, severity in checks.list if severity > ns.severity -%}
-{%- set ns.problem = problem -%}
-{%- set ns.room = area_name(area) | replace('|', '/') -%}
-{%- set ns.value = value -%}
-{%- set ns.severity = severity -%}
+{%- if away and found.lights -%}
+{%- set ns.list = ns.list + [{'p': 'light_on', 'r': room, 'v': found.lights, 's': 0.8}] -%}
+{%- endif -%}
 {%- endfor -%}
+{%- for e in label_entities(chore) if states(e) | lower in ['on', 'finished', 'finish', 'complete', 'completed', 'done', 'end', 'full'] -%}
+{%- set ns.list = ns.list + [{'p': 'chore', 'r': state_attr(e, 'friendly_name') or e, 'v': 0, 's': 1}] -%}
 {%- endfor -%}
-{{ ns.problem }}|{{ ns.room }}|{{ ns.value }}|{{ ns.severity | round(2) }}|{{ ns.rooms }}
+{%- if ns.openings and not ns.open -%}{%- set ns.good = ns.good + [{'p': 'all_closed', 'r': '', 'v': ns.openings}] -%}{%- endif -%}
+{%- if battery_min * 2 <= ns.battery <= 100 -%}{%- set ns.good = ns.good + [{'p': 'good_batteries', 'r': '', 'v': ns.battery | round(0) | int}] -%}{%- endif -%}
+{%- set temp = state_attr(w, 'temperature') if w else none -%}
+{%- if is_number(temp) and state_attr(w, 'temperature_unit') == '°F' -%}{%- set temp = (temp - 32) / 1.8 -%}{%- endif -%}
+{{ ns.rooms }}|{{ (now().hour + now().minute / 60) | round(2) }}|{{ sky }}|{{ temp | round(1) if is_number(temp) else '' }}
+{%- for x in (ns.list | selectattr('s', 'gt', 0) | sort(attribute='s', reverse=true) | list)[:20] -%}
+|{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};{{ x.s | round(2) }}
+{%- endfor -%}
+{%- for x in (ns.good | shuffle)[:30] -%}
+|{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};0
+{%- endfor -%}

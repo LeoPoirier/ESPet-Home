@@ -1,0 +1,66 @@
+# ESP32-C3 with a 240x240 ST7789 screen that has no CS pin
+#
+#   Screen  SCL  SDA  RES  DC  BLK  VCC  GND
+#   ESP     3    2    1    0   21   3V3  GND
+#
+# Your own file only needs your Wi-Fi, see the README. Anything you write there wins over this.
+substitutions:
+  name: espet
+  friendly_name: ESPet
+
+packages:
+  pet: !include ../packages/pet.yaml
+  web: !include ../packages/web.yaml
+  button: !include ../packages/boot-button.yaml
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  variant: esp32c3
+  framework:
+    type: esp-idf
+
+logger:
+api:
+ota:
+  - platform: esphome
+wifi:
+  output_power: 8.5dB       # small C3 boards often fail to connect at full power
+  ap:                       # opens its own network if yours can't be reached
+    ssid: ${friendly_name}
+captive_portal:
+improv_serial:              # lets web.esphome.io set the Wi-Fi over USB
+
+spi:
+  clk_pin: GPIO3
+  mosi_pin:
+    number: GPIO2
+    ignore_strapping_warning: true    # only an input on the screen, so safe at boot
+
+display:
+  - platform: mipi_spi
+    id: screen
+    model: ST7789V
+    dimensions:
+      width: 240
+      height: 240
+    dc_pin: GPIO0
+    reset_pin: GPIO1
+    spi_mode: MODE3
+    data_rate: 40MHz
+    invert_colors: true
+    update_interval: never            # the pet draws by itself
+
+output:
+  - platform: ledc
+    id: backlight_pin
+    pin: GPIO21
+light:
+  - platform: monochromatic
+    id: backlight
+    output: backlight_pin
+    name: Backlight
+    disabled_by_default: true
+    restore_mode: ALWAYS_ON

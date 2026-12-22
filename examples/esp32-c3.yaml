@@ -1,19 +1,17 @@
+# For working on the pet itself: uses the code in this folder. The wiring is in the board file.
+# To just install it, use install.yaml instead.
 packages:
-  pet: !include common.yaml
+  board: !include ../boards/esp32c3-st7789.yaml
 
-esphome:
-  name: espet
-  friendly_name: ESPet
+external_components:
+  - source:
+      type: local
+      path: ../components
 
-esp32:
-  variant: esp32c3
-  framework:
-    type: esp-idf
-
-logger:
-api:
-ota:
-  - platform: esphome
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+
+espet:
+  behaviour: companion
+  background: room
