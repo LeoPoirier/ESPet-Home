@@ -22,6 +22,7 @@ void ESPet::setup() {
     this->screen_ = std::make_unique<PetScreen>(this->display_, this->scale_, this->round_);
     this->screen_->brain.seasons = this->seasons_;
     this->screen_->brain.birthdays = this->birthdays_;
+    this->screen_->brain.snooze = this->snooze_;
     this->screen_->brain.sleepFrom = this->sleep_from_;
     this->screen_->brain.sleepTo = this->sleep_to_;
     this->screen_->brain.welcome = this->welcome_;
@@ -98,6 +99,11 @@ void ESPet::play(const std::string &animation) {
   int i = find_name(pet_core::ANIM_INFO, pet_core::ANIMS, animation, "animation");
   if (i >= 0)
     this->screen_->brain.play((pet_core::Anim) i, seconds());
+}
+
+void ESPet::press() {
+  if (this->screen_ != nullptr && !this->screen_->brain.gotIt(seconds()))
+    this->play("petting");
 }
 
 void ESPet::hold(const std::string &animation) {

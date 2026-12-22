@@ -55,6 +55,7 @@ CONF_APPLIANCES = "appliances"
 CONF_CHORE_LABEL = "chore_label"
 CONF_SEASONS = "seasons"
 CONF_BIRTHDAYS = "birthdays"
+CONF_SNOOZE = "snooze"
 
 # Same names and order as in the pet_*.h files
 BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
@@ -73,6 +74,7 @@ ANIMATIONS = [
 espet_ns = cg.esphome_ns.namespace("espet")
 ESPet = espet_ns.class_("ESPet", cg.PollingComponent)
 PlayAction = espet_ns.class_("PlayAction", automation.Action)
+PressAction = espet_ns.class_("PressAction", automation.Action)
 CheckAction = espet_ns.class_("CheckAction", automation.Action)
 SayAction = espet_ns.class_("SayAction", automation.Action)
 
@@ -136,6 +138,7 @@ SCREEN_OPTIONS = (
     CONF_ON_SLEEP,
     CONF_ON_WAKE,
     CONF_WELCOME,
+    CONF_SNOOZE,
     CONF_GOOD_NEWS,
     CONF_ANIMATION_INTERVAL,
     CONF_PET_SIZE,
@@ -228,6 +231,7 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         ),
         cv.Optional(CONF_SEASONS): cv.boolean,
         cv.Optional(CONF_BIRTHDAYS): cv.Schema({cv.string_strict: _birthday}),
+        cv.Optional(CONF_SNOOZE): cv.positive_time_period_seconds,
         cv.Optional(CONF_ROUND): cv.boolean,
         cv.Optional(CONF_SCALE): cv.int_range(min=1, max=20),
     }
@@ -343,6 +347,8 @@ async def to_code(config):
             cg.add(var.set_seasons(config[CONF_SEASONS]))
         for name, date in config.get(CONF_BIRTHDAYS, {}).items():
             cg.add(var.add_birthday(name, date))
+        if CONF_SNOOZE in config:
+            cg.add(var.set_snooze(config[CONF_SNOOZE].total_seconds))
         look = [
             str(config.get(key))
             for key in (
@@ -401,6 +407,12 @@ async def say_to_code(config, action_id, template_arg, args):
     return var
 
 
+@automation.register_action(
+    "espet.press",
+    PressAction,
+    automation.maybe_simple_id({cv.GenerateID(): cv.use_id(ESPet)}),
+    synchronous=True,
+)
 @automation.register_action(
     "espet.check",
     CheckAction,

@@ -22,6 +22,8 @@ enum Topic {
   // The rest
   FIXED, NO_LINK, CHECKING, ALL_GOOD, TOPICS
   FIXED = WEATHER_END, NO_LINK, CHECKING, ALL_GOOD, HELLO, TOPICS
+  GOT_IT = WEATHER_END,           // you pressed the button during a notification
+  FIXED, NO_LINK, CHECKING, ALL_GOOD, TOPICS
 };
 
 constexpr int MAX_LINES = 12;
@@ -175,6 +177,9 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     { // Birthday
       "Happy birthday, {room}!", "It's {room}'s day!", "Cake for {room}! And for me?",
       "Make a wish, {room}!", "Three cheers for {room}!"},
+    { // Got it
+      "Okay, I'll stop asking.", "Thanks, I know you'll do it!", "Noted! No more nagging.",
+      "Phew, you're on it.", "Got it. My lips are sealed."},
     { // Fixed
       "Much better, thank you!", "Aww, thanks!", "You're the best!", "That feels so good!",
       "Teamwork!", "The house says thank you.", "Yay, all better!", "I knew I could count on you.",
@@ -337,6 +342,9 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     { // Birthday
       "{room}'s birthday?! And MINE?!", "BOW! It's {room}'s day!", "CAKE! For {room}! Fine.",
       "{room}! You don't look a day over 100!"},
+    { // Got it
+      "FINE. I shall suffer in SILENCE.", "You'd BETTER!", "I'll allow it. For NOW.",
+      "Very well. I'm watching you."},
     { // Fixed
       "You SAVED me!", "My hero! *swoons*", "I shall live another day!", "I'll put you in my will!",
       "A medal for you! A small one.", "I was THIS close to the end!", "Bravo! Encore!",
@@ -390,6 +398,7 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     {"A new ring in the wood.", "Another spring comes.", "Happy new year."},
     {"Boo. Softly.", "The pumpkin smiles.", "Spirits pass. Wave."},
     {"{room}. One more ring.", "Happy birthday, {room}.", "Grow well, {room}."},
+    {"Good.", "It is known.", "Let it go."},
     {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."}},
     {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."},
     {"{room}. Home.", "Welcome, {room}.", "{room} returns. Calm.", "Shoes off. Breathe, {room}.", "The door opens. {room}."}},
