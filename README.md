@@ -100,6 +100,7 @@ behaviour; these are the companion's:
 - **New notifications** don't wait for their turn: it tells you at once, and cheers when it's fixed.
 - **Good news** can be switched off in the settings.
 - **From 22:00 to 8:00 it sleeps**, and only gets up for about one turn in four.
+- **While it sleeps the screen is dimmed**. Change how much with `night_brightness`, see [Options](#options).
 - **At mealtimes** (8 to 9, 12 to 14 and 20 to 21) it often has a snack.
 - **"Ask Home Assistant now"** makes it look around, then always answer, even when nothing changed.
 - **Emergencies** (smoke, gas, carbon monoxide, water) wake it up and it repeats them every turn, with
@@ -146,6 +147,16 @@ espet:
 ```
 
 What you change on the web page wins over the look in your YAML, until you change the YAML.
+
+The board files dim the screen while the pet sleeps. In your own file, change how much with:
+
+```yaml
+substitutions:
+  night_brightness: 40%    # 100% = no change
+```
+
+They use `on_sleep` and `on_wake`, which you can use too, for example for a lamp. An emergency at night
+also counts as waking up.
 
 ### Actions
 

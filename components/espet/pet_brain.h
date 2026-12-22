@@ -92,6 +92,12 @@ class Brain {
   }
   bool night(float now) const { return within_(hour(now), sleepFrom, sleepTo); }
 
+  // Night, and nothing urgent: the screen can be dimmed
+  bool quiet(float now) const {
+    const Report &r = active_();
+    return night(now) && (r.notifications.empty() || r.notifications[0].severity < 9);
+  }
+
   // --- What it is asked to do ---
   // Plays once, or for a few seconds if the animation is an endless one
   void play(Anim a, float now) {

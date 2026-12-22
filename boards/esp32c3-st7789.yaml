@@ -7,6 +7,7 @@
 substitutions:
   name: espet
   friendly_name: ESPet
+  night_brightness: 40%     # while the pet sleeps. 100% = no change
 
 packages:
   pet: !include ../packages/pet.yaml
@@ -64,3 +65,18 @@ light:
     name: Backlight
     disabled_by_default: true
     restore_mode: ALWAYS_ON
+
+# Dims the screen while the pet sleeps, unless you switched it off yourself
+espet:
+  on_sleep:
+    - if:
+        condition:
+          light.is_on: backlight
+        then:
+          - light.turn_on: {id: backlight, brightness: "${night_brightness}", transition_length: 5s}
+  on_wake:
+    - if:
+        condition:
+          light.is_on: backlight
+        then:
+          - light.turn_on: {id: backlight, brightness: 100%, transition_length: 1s}

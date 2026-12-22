@@ -47,6 +47,9 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   void list_sensors();
   Trigger<std::string, std::string, float> *get_report_trigger() { return &this->report_trigger_; }
 
+  Trigger<> *get_sleep_trigger() { return &this->sleep_trigger_; }
+  Trigger<> *get_wake_trigger() { return &this->wake_trigger_; }
+
   const Report &report() const { return this->report_; }
 #ifdef USE_DISPLAY
   // --- Configuration ---
@@ -128,6 +131,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   uint32_t settings_version_{0};
   float sleep_from_{22}, sleep_to_{8};
   int held_{-1};
+  bool quiet_{false};
   std::string fake_notification_, fake_room_, fake_weather_;
   float fake_value_{0}, fake_hour_{-1};
   uint32_t last_frame_{0};
@@ -140,6 +144,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   uint8_t unanswered_{0};
   uint8_t retries_{0};  // seconds spent waiting for the first answer
   Trigger<std::string, std::string, float> report_trigger_;
+  Trigger<> sleep_trigger_, wake_trigger_;
 };
 
 #ifdef USE_DISPLAY
