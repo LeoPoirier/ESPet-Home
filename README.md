@@ -259,8 +259,8 @@ It changes nothing.
 | You want | Do this |
 |---|---|
 | **A room's temperature** | Assign the sensor, or its device, to the room's area. |
-| **The outside temperature** | It comes from your weather entity, and so does the weather itself. The first one is used; to choose, add `weather: weather.my_town` under `espet:`. A thermometer of your own can't be used for this yet. |
-| **An outdoor thermometer** | Give it the label `espet_ignore`, or the pet will think it is a cold room. |
+| **The outside temperature** | It comes from your weather entity, and so does the weather itself. The first one is used; to choose, add `weather: weather.my_town` under `espet:`. A thermometer of your own is better, see the next line. |
+| **An outdoor thermometer** | Give the device the label `espet_outside`. The pet then uses it when it talks about the weather, and no longer thinks it is a cold room. It uses the median if there are several. |
 | **The entrance door** | Assign its sensor to an area called "Entrance", and check that its type is `door`. The pet says the name of the area: "Something is open in the Entrance." |
 | **An inside door that may stay open** | Give it the label `espet_ignore`. |
 | **More or less time before an open door counts** | `openings: {after: 5min}` under `espet:`. It applies to all doors and windows. |
