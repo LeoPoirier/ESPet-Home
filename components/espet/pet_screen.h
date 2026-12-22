@@ -25,6 +25,7 @@ class PetScreen {
   pet_core::Brain brain;
   pet_core::Look look;
   float pet_size{1};
+  uint32_t background_us{0}, draw_us{0}, send_us{0};   // time spent, for the log
 
   int get_scale() const { return this->scale_; }
 
@@ -41,6 +42,11 @@ class PetScreen {
   std::unique_ptr<pet_core::Bubble> bubble_;
   std::vector<uint8_t> background_;
   std::vector<uint16_t> block_;
+  // What is on the display now, to send only what changed
+  std::vector<uint8_t> sent_;
+  std::vector<uint32_t> sent_text_;
+  uint16_t sent_colors_[pet_core::INKS]{};
+  bool all_{true};
 };
 
 }  // namespace esphome::espet

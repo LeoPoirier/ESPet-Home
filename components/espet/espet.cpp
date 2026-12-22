@@ -58,7 +58,7 @@ void ESPet::loop() {
   const uint32_t now = millis();
   if (now - this->last_frame_ < 33)  // 30 frames per second
     return;
-  this->last_frame_ = now;
+  this->last_frame_ = now - this->last_frame_ < 66 ? this->last_frame_ + 33 : now;  // keeps the pace even
 
   pet_core::Brain &brain = this->screen_->brain;
   brain.setLinked(this->has_report_);
@@ -72,9 +72,12 @@ void ESPet::loop() {
   if (this->stats_from_ == 0) {
     this->stats_from_ = now;
     this->frames_ = this->busy_us_ = 0;
-  } else if (now - this->stats_from_ >= 30000) {
-    ESP_LOGD(TAG, "%.1f frames per second, %.1f ms each", this->frames_ * 1000.0f / (now - this->stats_from_),
-             this->busy_us_ / 1000.0f / this->frames_);
+  } else if (now - this->stats_from_ >= 10000) {
+    ESP_LOGD(TAG, "%.1f frames per second, %.1f ms each: draw %.1f, send %.1f. Background %.1f ms",
+             this->frames_ * 1000.0f / (now - this->stats_from_), this->busy_us_ / 1000.0f / this->frames_,
+             this->screen_->draw_us / 1000.0f / this->frames_, this->screen_->send_us / 1000.0f / this->frames_,
+             this->screen_->background_us / 1000.0f);
+    this->screen_->draw_us = this->screen_->send_us = 0;
     this->stats_from_ = now;
     this->frames_ = this->busy_us_ = 0;
   }
@@ -264,8 +267,10 @@ void ESPet::loop() {}
 void ESPet::check_link_() {
   bool linked = api::global_api_server->is_connected(true);
   if (linked && !this->linked_) {
-    // Home Assistant needs a moment to register our action after connecting
-    this->set_timeout("first", 3000, [this]() { this->update(); });
+    this->retries_ = 0;
+  } else if (linked && !this->has_report_ && ++this->retries_ <= 30) {
+    if (this->retries_ % 5 == 3)  // the first question often comes before Home Assistant is ready
+      this->update();
   } else if (!linked && this->linked_) {
     this->has_report_ = false;
     this->unanswered_ = 0;
@@ -277,7 +282,7 @@ void ESPet::update() {
   if (!this->linked_)
     return;
 
-  if (this->unanswered_ >= 2) {
+  if (this->unanswered_ >= (this->has_report_ ? 2 : 4)) {
     this->has_report_ = false;
     this->status_set_warning();
     ESP_LOGW(TAG, "Home Assistant is not answering. In its ESPHome integration, open this device's options and "

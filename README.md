@@ -211,7 +211,7 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 | `left_open` | `door`, `window`, `garage_door`, `opening` | open for 10 minutes | `all_closed` |
 | `rain_in` | the same ones | open while it rains | |
 | `light_on` | any light | on while every person is away | |
-| `low_battery` | `battery` | below 10% | `good_batteries` |
+| `low_battery` | `battery` | below 10% | `good_batteries`, all above 20% |
 | `chore` | anything labelled `espet_chore` | see below | |
 | `water_leak` | `moisture` | at once | |
 | `smoke`, `gas`, `carbon_monoxide` | the type of that name | at once | |
@@ -241,7 +241,7 @@ It changes nothing.
 | **More or less time before an open door counts** | `openings: {after: 5min}` under `espet:`. It applies to all doors and windows. |
 | **Other limits** | `temperature: {min: 16, max: 24}` and so on, see [Options](#options). They apply to all rooms. |
 | **Laundry, dishwasher, bin day** | Give the entity the label `espet_chore`. The pet reminds you, by the entity's name, while its state is `on`, `done`, `finished`, `complete`, `end` or `full`. A calendar is `on` during an event, so it works for bin day. |
-| **Lights left on** | Assign the lights to areas, and set up at least one person with a tracked phone. |
+| **Lights left on** | Assign the lights to areas, and link a phone to your person in **Settings > People**. While its state is `unknown`, the pet assumes someone is home. |
 | **Anything it should not mention** | The label `espet_ignore`, on an entity, a device or a whole area. |
 
 Create a label in **Settings > Areas, labels & zones > Labels**, then add it in the settings of the entity or
@@ -252,7 +252,8 @@ over Wi-Fi.
 
 - When a room has several sensors of one kind, it uses the median.
 - Temperatures outside 5 to 45 °C are ignored, so a fridge or freezer won't worry the pet.
-- Sensors that belong to a weather service are skipped, even if it is assigned to a room.
+- Sensors that belong to a weather service are skipped, even if it is assigned to a room. So is the
+  pet's own backlight, and what soil sensors measure (those with "soil" in their entity name).
 - The order depends on severity: 1 per 3 °C or 500 ppm over the limit (5 at most), 1 per 10% humidity,
   1 to 3 for an open door, 4 for rain coming in, 1 for a chore, 0.8 for a light, 0.5 for a battery,
   9 for a leak, 10 for smoke, gas and carbon monoxide.

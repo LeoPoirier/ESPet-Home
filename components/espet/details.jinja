@@ -1,4 +1,5 @@
 {%- set ignore, chore, battery_min = 'espet_ignore', 'espet_chore', 10 -%}
+{%- set own = [] -%}
 {%- set types = ['temperature', 'carbon_dioxide', 'humidity', 'battery', 'door', 'window', 'garage_door', 'opening', 'smoke', 'gas', 'carbon_monoxide', 'moisture'] -%}
 {%- set weather_devices = states.weather | map(attribute='entity_id') | map('device_id') | select('string') | list -%}
 {%- set ns = namespace(used=[], unused=[]) -%}
@@ -15,6 +16,8 @@
 {%- set why = 'no type, set its device class' if untyped
   else 'no room' if not area
   else 'label ' ~ ignore if e in label_entities(ignore) or device_id(e) in label_devices(ignore) or area in label_areas(ignore)
+  else 'this is me' if device_attr(e, 'name') in own
+  else 'soil, not air' if 'soil' in e and kind != 'battery'
   else 'belongs to the weather' if device_id(e) in weather_devices
   else 'state is ' ~ value if value in ['unknown', 'unavailable', none] or (s.domain == 'sensor' and not is_number(value))
   else 'not a room temperature' if (kind == 'temperature' and not binary or s.domain == 'climate') and is_number(c) and not 5 <= c | float <= 45 and not (s.domain == 'climate' and 41 <= c | float <= 113)

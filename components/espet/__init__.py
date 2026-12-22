@@ -7,6 +7,7 @@ from esphome import automation
 import esphome.codegen as cg
 from esphome.components import display
 import esphome.config_validation as cv
+from esphome.core import CORE
 from esphome.const import (
     CONF_COLOR,
     CONF_DISPLAY_ID,
@@ -220,6 +221,13 @@ def _final_validate(config):
 FINAL_VALIDATE_SCHEMA = _final_validate
 
 
+def _own_names():
+    """Line 2 of the templates: this device, so the pet doesn't talk about its own backlight."""
+    names = {CORE.name, CORE.friendly_name or CORE.name}
+    quoted = ", ".join("'" + n.replace("\\", "").replace("'", "\\'") + "'" for n in sorted(names))
+    return f"{{%- set own = [{quoted}] -%}}"
+
+
 def build_template(config):
     """Return detect.jinja with its first line (the default options) replaced."""
     text = (Path(__file__).parent / "detect.jinja").read_text(encoding="utf-8")
@@ -235,6 +243,7 @@ def build_template(config):
         f"'{config[CONF_IGNORE_LABEL]}', '{config[CONF_CHORE_LABEL]}', "
         f"'{config[CONF_WEATHER]}' -%}}"
     )
+    lines[1] = _own_names()
     return "".join(lines)
 
 
@@ -246,7 +255,8 @@ def build_details_template(config):
         f"'{config[CONF_IGNORE_LABEL]}', '{config[CONF_CHORE_LABEL]}', "
         f"{config[CONF_BATTERY][CONF_MIN]} -%}}"
     )
-    return first + text[text.index("\n") :]
+    rest = text.split("\n", 2)[2]
+    return f"{first}\n{_own_names()}\n{rest}"
 
 
 async def to_code(config):

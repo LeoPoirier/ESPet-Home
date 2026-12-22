@@ -138,6 +138,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   bool has_report_{false};
   bool linked_{false};
   uint8_t unanswered_{0};
+  uint8_t retries_{0};  // seconds spent waiting for the first answer
   Trigger<std::string, std::string, float> report_trigger_;
 };
 

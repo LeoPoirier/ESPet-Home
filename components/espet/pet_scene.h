@@ -67,24 +67,43 @@ class Scene {
 
  private:
   static uint8_t ink_(int i) { return SCENE + i; }
+  // Chips like the ESP32-C3 have no hardware for float maths, so this keeps it to a minimum
   static float rnd_(int seed) {
-    float v = sinf(seed * 12.9898f) * 43758.547f;
-    return v - floorf(v);
+    uint32_t v = (uint32_t)seed * 2654435761u;
+    v = (v ^ v >> 15) * 2246822519u;
+    return (v >> 16) * (1 / 65536.0f);
   }
+  static float sine_(float a) {
+    static int8_t table[256];
+    static bool ready = false;
+    if (!ready)
+      for (int i = 0; i < 256; i++) table[i] = (int8_t)iround(127 * sinf(i * TAU_ / 256));
+    ready = true;
+    return table[(int)(a * (256 / TAU_)) & 255] * (1 / 127.0f);
+  }
+  static constexpr float TAU_ = 6.2831853f;
+
   void plot_(int x, int y, uint8_t ink) {
     x -= ox;
     y -= oy;
     if (x >= 0 && x < cw && y >= 0 && y < ch) px[y * cw + x] = ink;
   }
   void rect_(int x, int y, int rw, int rh, uint8_t ink) {
-    for (int yy = y; yy < y + rh; yy++)
-      for (int xx = x; xx < x + rw; xx++) plot_(xx, yy, ink);
+    int x0 = x - ox, x1 = x0 + rw, y0 = y - oy, y1 = y0 + rh;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > cw) x1 = cw;
+    if (y1 > ch) y1 = ch;
+    for (; y0 < y1 && x0 < x1; y0++) memset(px + y0 * cw + x0, ink, x1 - x0);
   }
   void fill_(int y0, int y1, uint8_t ink) { rect_(0, y0, w, y1 - y0, ink); }
   void disc_(int cx, int cy, float r, uint8_t ink) {
-    for (int y = (int)-r; y <= (int)r; y++)
-      for (int x = (int)-r; x <= (int)r; x++)
-        if (x * x + y * y <= r * r + 0.5f) plot_(cx + x, cy + y, ink);
+    const int n = (int)r, limit = (int)(r * r + 0.5f);
+    for (int y = -n; y <= n; y++) {
+      int half = n;
+      while (half >= 0 && half * half + y * y > limit) half--;
+      rect_(cx - half, cy + y, half * 2 + 1, 1, ink);
+    }
   }
   // The sky, from colour 0 to colour 1 in small steps, softened with a dot pattern
   void sky_(int y0, int y1) {
@@ -92,14 +111,17 @@ class Scene {
     static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
     for (int y = y0; y < y1; y++) {
       int level = (y - y0) * 48 / (y1 - y0), tone = level / 16;
-      for (int x = 0; x < w; x++) plot_(x, y, tones[tone + (BAYER[y & 3][x & 3] < level % 16)]);
+      if (y < oy || y >= oy + ch) continue;
+      uint8_t four[4], *row = px + (y - oy) * cw;
+      for (int i = 0; i < 4; i++) four[i] = tones[tone + (BAYER[y & 3][(ox + i) & 3] < level % 16)];
+      for (int x = 0; x < cw; x++) row[x] = four[x & 3];
     }
   }
   void hills_(float base, float height, float stretch, float shift, uint8_t ink) {
-    for (int x = 0; x < w; x++) {
+    for (int x = ox; x < ox + cw; x++) {
       float a = x * stretch / w + shift;
-      int top = iround(base - height * (0.5f + 0.32f * sinf(a) + 0.18f * sinf(a * 2.3f + 1)));
-      for (int y = top; y < h; y++) plot_(x, y, ink);
+      int top = iround(base - height * (0.5f + 0.32f * sine_(a) + 0.18f * sine_(a * 2.3f + 1)));
+      rect_(x, top, 1, h - top, ink);
     }
   }
   void cloud_(int x, int y, int size, uint8_t ink) {
@@ -110,7 +132,7 @@ class Scene {
   }
   void stars_(int count, int bottom, uint8_t faint, uint8_t bright) {
     for (int i = 0; i < count; i++) {
-      bool on = sinf(t * (0.8f + rnd_(i + 70)) + i * 2.4f) > -0.2f;
+      bool on = sine_(t * (0.8f + rnd_(i + 70)) + i * 2.4f) > -0.2f;
       plot_((int)(rnd_(i) * w), (int)(rnd_(i + 200) * bottom), i % 3 == 0 && on ? bright : faint);
     }
   }
@@ -131,7 +153,7 @@ class Scene {
     rect_(wx + 1, wy + 1, ww - 2, wh - 2, ink_(6));
     disc_(wx + ww * 2 / 3, wy + wh / 3, wh / 7.0f, ink_(7));
     for (int i = 0; i < 6; i++)
-      if (sinf(t + i * 2) > -0.6f) plot_(wx + 2 + (int)(rnd_(i) * (ww - 4)), wy + 2 + (int)(rnd_(i + 9) * (wh - 4)), ink_(7));
+      if (sine_(t + i * 2) > -0.6f) plot_(wx + 2 + (int)(rnd_(i) * (ww - 4)), wy + 2 + (int)(rnd_(i + 9) * (wh - 4)), ink_(7));
     rect_(wx + ww / 2, wy, 1, wh, ink_(5));
     rect_(wx, wy + wh / 2, ww, 1, ink_(5));
     rect_(wx - 1, wy + wh, ww + 2, 1, ink_(5));
@@ -165,11 +187,11 @@ class Scene {
     fill_(sea, shore, ink_(3));
     for (int i = 0; i < w / 5; i++) {                      // glitter under the sun
       int y = sea + 1 + (int)(rnd_(i) * (shore - sea - 3));
-      int x = w * 3 / 4 + (int)((rnd_(i + 30) - 0.5f) * w / 3 + 1.5f * sinf(t * 1.5f + i));
+      int x = w * 3 / 4 + (int)((rnd_(i + 30) - 0.5f) * w / 3 + 1.5f * sine_(t * 1.5f + i));
       rect_(x, y, 2, 1, i % 3 ? ink_(4) : ink_(2));
     }
     for (int x = 0; x < w; x++) {
-      int y = shore + iround(1.2f * sinf(x * 0.22f + t * 0.5f) + 1.4f * sinf(t * 0.8f));
+      int y = shore + iround(1.2f * sine_(x * 0.22f + t * 0.5f) + 1.4f * sine_(t * 0.8f));
       for (int yy = shore - 3; yy < h; yy++)
         if (yy >= y) plot_(x, yy, yy < y + 1 ? ink_(4) : yy < y + 3 ? ink_(6) : ink_(5));
         else plot_(x, yy, ink_(3));
@@ -220,9 +242,9 @@ class Scene {
       if (i % 3 == 1) rect_(x + bw / 2, top - 4, 1, 4, wall);                 // antenna
       for (int y = top + 2; y < foot - 2; y += 3)
         for (int xx = x + 1; xx < x + bw - 2; xx += 2) {
-          float r = rnd_(xx * 7 + y * 31 + seed);
-          if (r > (lit ? 0.72f : 0.86f) && !(r > 0.97f && sinf(t * 2 + r * 900) > 0.3f))
-            plot_(xx, y, ink_(r > 0.93f ? 5 : 6));
+          uint32_t v = (uint32_t)(xx * 7 + y * 31 + seed) * 2654435761u;
+          int r = (v ^ v >> 15) * 2246822519u >> 25;                            // 0 to 127
+          if (r > (lit ? 92 : 110) && !(r > 124 && ((int)t + r + x) % 3 == 0)) plot_(xx, y, ink_(r > 118 ? 5 : 6));
         }
     }
   }
@@ -234,7 +256,7 @@ class Scene {
     towers_(7, street, 0.52f, 3, ink_(2), false);
     towers_(5, street, 0.36f, 21, ink_(3), true);
     // Neon signs. One of them has a loose contact.
-    bool on = sinf(t * 1.3f) > -0.85f && !(fmodf(t, 5) > 4.2f && sinf(t * 23) > 0);
+    bool on = sine_(t * 1.3f) > -0.85f && !(fmodf(t, 5) > 4.2f && sine_(t * 23) > 0);
     int sx = ox + cw / 14, sy = street - h * 2 / 5;
     rect_(sx - 1, sy - 1, 6, h / 5 + 2, ink_(3));
     for (int y = 0; y < h / 5; y += 4) {
@@ -255,7 +277,7 @@ class Scene {
     fill_(street, street + 1, ink_(5));
     for (int i = 0; i < w / 3; i++) {
       int x = (int)(rnd_(i + 33) * w), y = street + 2 + (int)(rnd_(i + 71) * (h - street - 2));
-      if (sinf(t * 1.5f + i * 1.7f) > -0.3f) rect_(x, y, 2 + i % 3, 1, ink_(i % 3 == 0 ? 4 : i % 3 == 1 ? 5 : 2));
+      if (sine_(t * 1.5f + i * 1.7f) > -0.3f) rect_(x, y, 2 + i % 3, 1, ink_(i % 3 == 0 ? 4 : i % 3 == 1 ? 5 : 2));
     }
   }
 
@@ -271,6 +293,10 @@ class Scene {
     int peak = h / 4, mx = w * 3 / 4, tall = floor - peak;
     for (int y = 0; y < tall; y++) {
       int half = 2 + (int)(y * 0.62f + 0.008f * y * y);
+      if (y >= tall / 5 + 4) {
+        rect_(mx - half, peak + y, half * 2 + 1, 1, ink_(2));
+        continue;
+      }
       for (int x = -half; x <= half; x++)
         plot_(mx + x, peak + y, ink_(y < tall / 5 + abs((x + 300) % 8 - 4) ? 3 : 2));
     }
@@ -278,9 +304,9 @@ class Scene {
     fill_(floor - 1, h, ink_(7));
     // The tree on the left, with a branch reaching over
     int tx = ox + cw / 9, top = oy + ch / 5;
-    for (int y = top; y < floor + 1; y++) rect_(tx + iround(1.5f * sinf(y * 0.12f)) - (y > floor - 4), y, 3 + (y > floor - 4) * 2, 1, ink_(4));
+    for (int y = top; y < floor + 1; y++) rect_(tx + iround(1.5f * sine_(y * 0.12f)) - (y > floor - 4), y, 3 + (y > floor - 4) * 2, 1, ink_(4));
     for (int i = 0; i < cw / 3; i++) rect_(tx + 2 + i, top + 6 - i / 4, 1, 2, ink_(4));
-    float sway = 0.8f * sinf(t * 0.7f);
+    float sway = 0.8f * sine_(t * 0.7f);
     blossom_(tx - 1, top + 2, h / 9.0f);
     blossom_(tx + cw / 8 + iround(sway), top - 3, h / 8.0f);
     blossom_(tx + cw / 4 + iround(sway), top + 1, h / 10.0f);
@@ -290,7 +316,7 @@ class Scene {
     for (int i = 0; i < w / 5; i++) {
       float f = rnd_(i + 7) + t * (0.05f + 0.04f * rnd_(i + 27));
       f -= floorf(f);
-      float x = rnd_(i + 57) * w + 14 * f + 3 * sinf(t + i);
+      float x = rnd_(i + 57) * w + 14 * f + 3 * sine_(t + i);
       rect_((int)x % w, (int)(f * floor), 1 + i % 2, 1, ink_(i % 3 ? 6 : 3));
     }
   }
