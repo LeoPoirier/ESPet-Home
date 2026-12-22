@@ -164,10 +164,11 @@ static void test_emergency() {
   w.brain.setLinked(true);
   w.brain.setReport(report({}, 3), w.now);       // in the middle of the night
   w.run(30);
-  CHECK(w.brain.player.current() == SLEEP);
+  CHECK(w.brain.player.current() == SLEEP && w.brain.quiet(w.now));
   w.brain.setReport(report({{"smoke", "Attic", 0, 10}}, 3), w.now);
   w.run(2);
   CHECK(w.last == "SMOKE: Attic!");
+  CHECK(!w.brain.quiet(w.now));                  // the screen lights up
   int before = w.spoken;
   w.run(60);
   CHECK(w.spoken - before >= 3);                 // and it doesn't let go

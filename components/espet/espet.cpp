@@ -67,6 +67,12 @@ void ESPet::loop() {
   if (brain.update(seconds(), line))
     this->say(line);
   this->screen_->draw(seconds());
+  const bool quiet = brain.quiet(seconds());
+  if (quiet != this->quiet_) {
+    this->quiet_ = quiet;
+    ESP_LOGD(TAG, quiet ? "Good night" : "Wakes up");
+    (quiet ? this->sleep_trigger_ : this->wake_trigger_).trigger();
+  }
   this->busy_us_ += micros() - start;
   this->frames_++;
   if (this->stats_from_ == 0) {

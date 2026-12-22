@@ -29,6 +29,8 @@ CONF_OPENINGS = "openings"
 CONF_AFTER = "after"
 CONF_IGNORE_LABEL = "ignore_label"
 CONF_ON_REPORT = "on_report"
+CONF_ON_SLEEP = "on_sleep"
+CONF_ON_WAKE = "on_wake"
 CONF_ANIMATION = "animation"
 CONF_BACKGROUND = "background"
 CONF_BEHAVIOUR = "behaviour"
@@ -117,6 +119,8 @@ def _weather(value):
 
 
 SCREEN_OPTIONS = (
+    CONF_ON_SLEEP,
+    CONF_ON_WAKE,
     CONF_GOOD_NEWS,
     CONF_ANIMATION_INTERVAL,
     CONF_PET_SIZE,
@@ -180,6 +184,8 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_CHORE_LABEL, default="espet_chore"): _label,
         cv.Optional(CONF_IGNORE_LABEL, default="espet_ignore"): _label,
         cv.Optional(CONF_ON_REPORT): automation.validate_automation(single=True),
+        cv.Optional(CONF_ON_SLEEP): automation.validate_automation(single=True),
+        cv.Optional(CONF_ON_WAKE): automation.validate_automation(single=True),
         cv.Optional(CONF_DISPLAY_ID): cv.use_id(display.Display),
         cv.Optional(CONF_BEHAVIOUR): _name(BEHAVIOURS),
         cv.Optional(CONF_BACKGROUND): _name(BACKGROUNDS),
@@ -281,6 +287,11 @@ async def to_code(config):
             [(cg.std_string, "notification"), (cg.std_string, "room"), (cg.float_, "value")],
             config[CONF_ON_REPORT],
         )
+
+    if CONF_ON_SLEEP in config:
+        await automation.build_automation(var.get_sleep_trigger(), [], config[CONF_ON_SLEEP])
+    if CONF_ON_WAKE in config:
+        await automation.build_automation(var.get_wake_trigger(), [], config[CONF_ON_WAKE])
 
     if CONF_DISPLAY_ID in config:
         screen = await cg.get_variable(config[CONF_DISPLAY_ID])
