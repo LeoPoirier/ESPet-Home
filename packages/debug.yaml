@@ -155,3 +155,11 @@ button:
     disabled_by_default: true
     on_press:
       - lambda: id(pet)->hold_next();
+  - platform: template
+    id: espet_debug_list
+    name: List all sensors (see the log)
+    icon: mdi:clipboard-list
+    entity_category: diagnostic
+    disabled_by_default: true
+    on_press:
+      - lambda: id(pet)->list_sensors();

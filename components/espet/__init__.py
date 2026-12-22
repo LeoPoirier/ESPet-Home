@@ -238,6 +238,17 @@ def build_template(config):
     return "".join(lines)
 
 
+def build_details_template(config):
+    """The same for details.jinja. This one keeps its line breaks."""
+    text = (Path(__file__).parent / "details.jinja").read_text(encoding="utf-8")
+    first = (
+        "{%- set ignore, chore, battery_min = "
+        f"'{config[CONF_IGNORE_LABEL]}', '{config[CONF_CHORE_LABEL]}', "
+        f"{config[CONF_BATTERY][CONF_MIN]} -%}}"
+    )
+    return first + text[text.index("\n") :]
+
+
 async def to_code(config):
     # What `custom_services` and `homeassistant_services` under `api:` would enable
     cg.add_define("USE_API_USER_DEFINED_ACTIONS")
@@ -247,6 +258,7 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_template(build_template(config)))
+    cg.add(var.set_details_template(build_details_template(config)))
 
     if CONF_ON_REPORT in config:
         await automation.build_automation(

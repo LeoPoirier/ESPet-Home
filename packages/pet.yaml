@@ -39,6 +39,14 @@ text_sensor:
       name: Room
       icon: mdi:floor-plan
       disabled_by_default: true
+    all_notifications:
+      name: All notifications
+      icon: mdi:format-list-bulleted
+      disabled_by_default: true
+    all_good_news:
+      name: All good news
+      icon: mdi:emoticon-happy-outline
+      disabled_by_default: true
 
 sensor:
   - platform: espet

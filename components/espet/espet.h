@@ -30,6 +30,8 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
 #ifdef USE_TEXT_SENSOR
   SUB_TEXT_SENSOR(notification)
   SUB_TEXT_SENSOR(room)
+  SUB_TEXT_SENSOR(all_notifications)
+  SUB_TEXT_SENSOR(all_good_news)
 #endif
 
  public:
@@ -40,6 +42,9 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   float get_setup_priority() const override { return setup_priority::DATA; }
 
   void set_template(const char *text) { this->template_ = text; }
+  void set_details_template(const char *text) { this->details_template_ = text; }
+  /// Writes every sensor to the log: the ones it uses, and why it doesn't use the others
+  void list_sensors();
   Trigger<std::string, std::string, float> *get_report_trigger() { return &this->report_trigger_; }
 
   const Report &report() const { return this->report_; }
@@ -99,8 +104,12 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
  protected:
   void check_link_();
   void on_answer_(std::string data);
+  void on_details_(std::string data);
+  void ask_(const char *text, const char *answer_to);
 
   const char *template_{""};
+  const char *details_template_{""};
+  std::string details_;
 #ifdef USE_DISPLAY
   display::Display *display_{nullptr};
   std::unique_ptr<PetScreen> screen_;

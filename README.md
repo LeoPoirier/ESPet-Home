@@ -173,6 +173,10 @@ text_sensor:
       name: Notification
     room:
       name: Room
+    all_notifications:     # the whole list, up to 255 letters
+      name: All notifications
+    all_good_news:
+      name: All good news
 
 sensor:
   - platform: espet
@@ -217,8 +221,13 @@ It also uses the **weather** entity, the **time**, and whether **people** are ho
 It does not look at locks, covers and blinds, switches, power use, motion or cameras. For anything
 that is not in the table, use a chore.
 
-To see exactly what it finds in your home, paste [`tools/preview.jinja`](tools/preview.jinja) into
-**Developer Tools > Template**. It changes nothing.
+**Is a sensor missing?** On http://espet.local, open the Debug drawer and press **List all sensors**. The
+log on the right shows every sensor that could be used, and why the others are not: no room, no
+type, ignored, unavailable... "All notifications" and "All good news" show what the pet has to say.
+Few notifications is a good sign: only things that are wrong count.
+
+You can also paste [`tools/preview.jinja`](tools/preview.jinja) into **Developer Tools > Template**.
+It changes nothing.
 
 ### Setting up specific things
 
@@ -247,7 +256,7 @@ over Wi-Fi.
 - The order depends on severity: 1 per 3 °C or 500 ppm over the limit (5 at most), 1 per 10% humidity,
   1 to 3 for an open door, 4 for rain coming in, 1 for a chore, 0.8 for a light, 0.5 for a battery,
   9 for a leak, 10 for smoke, gas and carbon monoxide.
-- Home Assistant sends the 8 worst ones and up to 6 pieces of good news.
+- Home Assistant sends up to 20 notifications, worst first, and up to 30 pieces of good news.
 
 ## Changing the code
 

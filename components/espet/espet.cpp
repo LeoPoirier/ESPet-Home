@@ -11,9 +11,11 @@ namespace esphome::espet {
 
 static const char *const TAG = "espet";
 static const char *const ACTION = "espet_report";
+static const char *const DETAILS_ACTION = "espet_details";
 
 void ESPet::setup() {
   this->register_service(&ESPet::on_answer_, ACTION, {"data"});
+  this->register_service(&ESPet::on_details_, DETAILS_ACTION, {"data"});
 #ifdef USE_DISPLAY
   if (this->display_ != nullptr) {
     App.set_loop_interval(5);  // the usual 16 ms would make the animations uneven
@@ -284,19 +286,65 @@ void ESPet::update() {
     this->unanswered_++;
   }
 
+  this->ask_(this->template_, ACTION);
+}
+
+void ESPet::list_sensors() {
+  if (this->linked_) {
+    ESP_LOGI(TAG, "Asking Home Assistant for the list of sensors...");
+    this->ask_(this->details_template_, DETAILS_ACTION);
+  } else {
+    ESP_LOGW(TAG, "Not connected to Home Assistant");
+  }
+}
+
+// One line at a time, so none gets lost on the way to the web page
+void ESPet::on_details_(std::string data) {
+  this->details_ = std::move(data);
+  this->set_interval("details", 50, [this]() {
+    size_t end = this->details_.find('\n');
+    std::string line = this->details_.substr(0, end);
+    if (!line.empty())
+      ESP_LOGI(TAG, "%s", line.c_str());
+    this->details_.erase(0, end == std::string::npos ? end : end + 1);
+    if (this->details_.empty()) {
+      this->details_.shrink_to_fit();
+      this->cancel_interval("details");
+    }
+  });
+}
+
+// Home Assistant renders the template and calls our action with the result
+void ESPet::ask_(const char *text, const char *answer_to) {
   // Home Assistant names our action esphome.<device_name>_<action>
   std::string action = std::string(App.get_name().c_str());
   std::replace(action.begin(), action.end(), '-', '_');
-  action = "esphome." + action + "_" + ACTION;
+  action = "esphome." + action + "_" + answer_to;
 
   api::HomeassistantActionRequest request;
   request.service = ProgmemStringRef(StringRef(action));
   request.data_template.init(1);
   auto &field = request.data_template.emplace_back();
   field.key = ProgmemStringRef(StringRef("data"));
-  field.value = ProgmemStringRef(StringRef(this->template_));
+  field.value = ProgmemStringRef(StringRef(text));
   api::global_api_server->send_homeassistant_action(request);
 }
+
+#ifdef USE_TEXT_SENSOR
+// "too_cold Kitchen 14.5, light_on Office 1". Home Assistant accepts no more than 255 letters.
+static std::string summary(const std::vector<Notification> &list) {
+  std::string text;
+  for (auto &n : list) {
+    char value[16];
+    snprintf(value, sizeof(value), "%g", n.value);
+    std::string item = (text.empty() ? "" : ", ") + n.kind + " " + (n.room.empty() ? "" : n.room + " ") + value;
+    if (text.size() + item.size() > 250)
+      return text + "...";
+    text += item;
+  }
+  return text.empty() ? "none" : text;
+}
+#endif
 
 void ESPet::on_answer_(std::string data) {
   Report report;
@@ -314,6 +362,8 @@ void ESPet::on_answer_(std::string data) {
            report.weather.c_str(), report.outside, (int) report.notifications.size(), (int) report.goodNews.size());
   for (auto &p : report.notifications)
     ESP_LOGD(TAG, "  %s, '%s', value %.1f, severity %.2f", p.kind.c_str(), p.room.c_str(), p.value, p.severity);
+  for (auto &p : report.goodNews)
+    ESP_LOGV(TAG, "  %s, '%s', value %.1f", p.kind.c_str(), p.room.c_str(), p.value);
 #ifdef USE_DISPLAY
   if (this->screen_ != nullptr)
     this->screen_->brain.setReport(report, seconds());
@@ -326,6 +376,10 @@ void ESPet::on_answer_(std::string data) {
     this->notification_text_sensor_->publish_state(worst.kind);
   if (this->room_text_sensor_ != nullptr)
     this->room_text_sensor_->publish_state(worst.room);
+  if (this->all_notifications_text_sensor_ != nullptr)
+    this->all_notifications_text_sensor_->publish_state(summary(report.notifications));
+  if (this->all_good_news_text_sensor_ != nullptr)
+    this->all_good_news_text_sensor_->publish_state(summary(report.goodNews));
 #endif
 #ifdef USE_SENSOR
   if (this->value_sensor_ != nullptr)

@@ -45,6 +45,8 @@ button:
   - id: !extend next_animation
     web_server: {sorting_group_id: espet_group_debug, sorting_weight: 6}
 
+  - id: !extend espet_debug_list
+    web_server: {sorting_group_id: espet_group_debug, sorting_weight: 7}
 
 switch:
   - id: !extend espet_good_news

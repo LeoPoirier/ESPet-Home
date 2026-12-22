@@ -1,0 +1,32 @@
+{%- set ignore, chore, battery_min = 'espet_ignore', 'espet_chore', 10 -%}
+{%- set types = ['temperature', 'carbon_dioxide', 'humidity', 'battery', 'door', 'window', 'garage_door', 'opening', 'smoke', 'gas', 'carbon_monoxide', 'moisture'] -%}
+{%- set weather_devices = states.weather | map(attribute='entity_id') | map('device_id') | select('string') | list -%}
+{%- set ns = namespace(used=[], unused=[]) -%}
+{%- for s in (states.sensor | list + states.binary_sensor | list + states.climate | list + states.light | list) -%}
+{%- set e = s.entity_id -%}
+{%- set kind = s.attributes.device_class | default('') -%}
+{%- set binary = s.domain == 'binary_sensor' -%}
+{%- set wanted = s.domain in ['climate', 'light'] or (kind in types[:4] and not binary) or (kind in types[4:] and binary) -%}
+{%- set untyped = s.domain == 'sensor' and not kind and s.attributes.unit_of_measurement | default('') in ['°C', '°F', 'ppm'] -%}
+{%- if wanted or untyped -%}
+{%- set area = area_id(e) -%}
+{%- set value = state_attr(e, 'current_temperature') if s.domain == 'climate' else s.state -%}
+{%- set c = (value | float - 32) / 1.8 if is_number(value) and s.attributes.unit_of_measurement | default('') == '°F' else value -%}
+{%- set why = 'no type, set its device class' if untyped
+  else 'no room' if not area
+  else 'label ' ~ ignore if e in label_entities(ignore) or device_id(e) in label_devices(ignore) or area in label_areas(ignore)
+  else 'belongs to the weather' if device_id(e) in weather_devices
+  else 'state is ' ~ value if value in ['unknown', 'unavailable', none] or (s.domain == 'sensor' and not is_number(value))
+  else 'not a room temperature' if (kind == 'temperature' and not binary or s.domain == 'climate') and is_number(c) and not 5 <= c | float <= 45 and not (s.domain == 'climate' and 41 <= c | float <= 113)
+  else '' -%}
+{%- set line = (area_name(e) or '-') ~ ' | ' ~ (kind if kind and s.domain not in ['climate', 'light'] else s.domain) ~ ' | ' ~ value ~ ' | ' ~ s.name | truncate(40, true, '') -%}
+{%- if why -%}{%- set ns.unused = ns.unused + [line ~ ' | ' ~ why] -%}{%- else -%}{%- set ns.used = ns.used + [line] -%}{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
+USED: {{ ns.used | count }}
+{% for l in (ns.used | sort)[:100] %}{{ l }}
+{% endfor %}NOT USED: {{ ns.unused | count }}
+{% for l in (ns.unused | sort)[:100] %}{{ l }}
+{% endfor %}People: {% for p in states.person %}{{ p.name }} {{ p.state }}{{ ', ' if not loop.last }}{% endfor %}
+Weather: {{ states.weather | map(attribute='entity_id') | join(', ') or 'none' }}
+Chores: {{ label_entities(chore) | join(', ') or 'none' }}

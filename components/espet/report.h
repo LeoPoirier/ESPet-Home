@@ -16,7 +16,7 @@ struct Notification {
 
 // What Home Assistant answered
 struct Report {
-  static constexpr size_t MAX_NOTIFICATIONS = 8;  // the template sends no more than this
+  static constexpr size_t MAX_NOTIFICATIONS = 20;  // the template sends no more than this
   std::vector<Notification> notifications;             // worst first, empty when all is well
   std::vector<Notification> goodNews;        // what is fine, in any order
   int rooms{0};                              // rooms that have at least one usable sensor

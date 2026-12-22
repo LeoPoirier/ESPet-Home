@@ -84,9 +84,9 @@
 {%- set temp = state_attr(w, 'temperature') if w else none -%}
 {%- if is_number(temp) and state_attr(w, 'temperature_unit') == '°F' -%}{%- set temp = (temp - 32) / 1.8 -%}{%- endif -%}
 {{ ns.rooms }}|{{ (now().hour + now().minute / 60) | round(2) }}|{{ sky }}|{{ temp | round(1) if is_number(temp) else '' }}
-{%- for x in (ns.list | selectattr('s', 'gt', 0) | sort(attribute='s', reverse=true) | list)[:8] -%}
+{%- for x in (ns.list | selectattr('s', 'gt', 0) | sort(attribute='s', reverse=true) | list)[:20] -%}
 |{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};{{ x.s | round(2) }}
 {%- endfor -%}
-{%- for x in (ns.good | shuffle)[:6] -%}
+{%- for x in (ns.good | shuffle)[:30] -%}
 |{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};0
 {%- endfor -%}
