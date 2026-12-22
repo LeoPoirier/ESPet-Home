@@ -306,3 +306,7 @@ The text font is the public domain 6x10 "misc-fixed" from
 - [x] Good news, and sentences that don't repeat
 - [x] Thirsty plants
 - [ ] More notifications: energy use, a forgotten oven or iron, freezer too warm
+
+## Licence
+
+[MIT](LICENSE). The bubble font is in the public domain.
