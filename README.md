@@ -286,7 +286,11 @@ Run the tests:
 ```sh
 g++ -std=c++20 -Wall -Wextra -fsanitize=address,undefined tests/test_pet.cpp -o /tmp/test_pet
 /tmp/test_pet && python3 tests/test_names.py /tmp/test_pet
+python3 tests/test_detect.py     # needs jinja2
 ```
+
+The last one renders `detect.jinja` on pretend homes. GitHub runs all of them, and builds the firmware
+for both screens, on every pull request.
 
 The text font is the public domain 6x10 "misc-fixed" from
 [Markus Kuhn's collection](https://www.cl.cam.ac.uk/~mgk25/ucs-fonts.html).
