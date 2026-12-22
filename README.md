@@ -213,7 +213,7 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 | `rain_in` | the same ones | open while it rains | |
 | `light_on` | any light | on while every person is away | |
 | `low_battery` | `battery` | below 10% | `good_batteries`, all above 20% |
-| `thirsty_plant` | soil sensors: `moisture` in %, or `humidity` with "soil" in the entity name | below 25% | `good_plant` |
+| `thirsty_plant` | soil sensors: `moisture` in %, or `humidity` if there is only that and the entity name has "soil" | below 25% | `good_plant` |
 | `chore` | anything labelled `espet_chore` | see below | |
 | `water_leak` | `moisture`, wet or dry | at once | |
 | `smoke`, `gas`, `carbon_monoxide` | the type of that name | at once | |
@@ -256,7 +256,7 @@ over Wi-Fi.
 - When a room has several sensors of one kind, it uses the median.
 - Temperatures outside 5 to 45 °C are ignored, so a fridge or freezer won't worry the pet.
 - Sensors that belong to a weather service are skipped, even if it is assigned to a room. So is the
-  pet's own backlight, and the temperature of the soil.
+  pet's own backlight, and the temperature of a soil sensor, unless it measures the soil and the air separately.
 - The order depends on severity: 1 per 3 °C or 500 ppm over the limit (5 at most), 1 per 10% humidity,
   1 to 3 for an open door, 4 for rain coming in, 1 for a chore, 0.5 and up for a plant, 0.8 for a light, 0.5 for a battery,
   9 for a leak, 10 for smoke, gas and carbon monoxide.

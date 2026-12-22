@@ -16,7 +16,7 @@
 {%- set room = area_name(area) -%}
 {%- for e in area_entities(area) if e not in skip and device_id(e) not in skip_devices and device_id(e) not in weather_devices and device_attr(e, 'name') not in own -%}
 {%- set kind = state_attr(e, 'device_class') -%}
-{%- set soil = 'soil' in e -%}
+{%- set soil = 'soil' in e and (device_entities(device_id(e)) if device_id(e) else []) | select('match', 'sensor[.]') | map('state_attr', 'device_class') | select('eq', 'moisture') | list | count == 0 -%}
 {%- set on = is_state(e, 'on') -%}
 {%- if e.startswith('sensor.') and is_number(states(e)) -%}
 {%- set v = states(e) | float -%}
