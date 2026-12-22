@@ -39,76 +39,184 @@ struct World {
   }
 };
 
-static Report report(const char *problem, const char *room = "", float value = 0) {
+static Report report(std::vector<Problem> problems = {}, float hour = 15, const char *weather = "") {
   Report r;
-  r.problem = problem;
-  r.room = room;
-  r.value = value;
+  r.problems = problems;
+  r.rooms = 3;
+  r.hour = hour;
+  r.weather = weather;
+  r.outside = 12;
   return r;
 }
 
-static void test_moods() {
+static void test_parse() {
+  Report r;
+  CHECK(esphome::espet::parse_report("3|13.5|sunny|21.4|too_cold;Kitchen;14.5;1.17|chore;Laundry;0;1", r));
+  CHECK(r.rooms == 3 && r.hour == 13.5f && r.weather == "sunny" && r.problems.size() == 2);
+  CHECK(r.problems[0].room == "Kitchen" && r.problems[0].value == 14.5f && r.problems[1].kind == "chore");
+  CHECK(esphome::espet::parse_report("0|0.0||", r));
+  CHECK(r.problems.empty() && r.weather.empty() && std::isnan(r.outside));
+  for (const char *bad : {"", "3", "3|1|x", "3|1|x|2|", "3|1|x|2|too_cold;Kitchen", "Error: oops"})
+    CHECK(!esphome::espet::parse_report(bad, r));
+}
+
+static void test_problems() {
   World w;
   w.brain.setLinked(true);
-  w.brain.setReport(report("ok"));
+  w.brain.setReport(report(), w.now);
   w.run(5);
   CHECK(w.brain.player.current() == IDLE && w.spoken == 0);
 
-  w.brain.setReport(report("too_cold", "Kitchen", 14.5f));
-  w.run(3);
-  CHECK(w.brain.player.current() == SHIVER);
-  CHECK(w.spoken == 1 && w.last.find("itchen") != std::string::npos && w.last.find('{') == std::string::npos);
-  w.run(60);
-  CHECK(w.spoken == 1);  // it doesn't nag
-  w.run(60);
-  CHECK(w.spoken == 2);
+  // A new problem is announced at once
+  const Problem cold{"too_cold", "Kitchen", 14.5f, 1.2f}, open{"left_open", "Hall", 12, 1.2f};
+  w.brain.setReport(report({cold}), w.now);
+  w.run(2);
+  CHECK(w.brain.player.current() == SHIVER && w.spoken == 1);
+  CHECK(w.last.find('{') == std::string::npos);
 
-  w.brain.setReport(report("left_open", "Hall", 12));  // changes straight to another problem
-  w.run(4);
-  CHECK(w.brain.player.current() == DOOR_OPEN && w.spoken == 3);
+  // So is a second one, and then they take turns
+  w.brain.setReport(report({cold, open}), w.now);
+  w.run(12);
+  CHECK(w.spoken >= 2);
+  std::set<int> told;
+  for (int i = 0; i < 40; i++) {
+    w.seen.clear();
+    w.run(15);
+    told.insert(w.seen.begin(), w.seen.end());
+  }
+  CHECK(told.count(SHIVER) && told.count(DOOR_OPEN));
+  int cute = 0;
+  for (int a : {LOOK_AROUND, WANDER, YAWN, JUMP, ROLL, DANCE, SNEEZE, HICCUPS, CHASE_FLY, BUBBLE_GUM, PEEKABOO}) cute += told.count(a);
+  CHECK(cute >= 5);                    // it still has a life
 
-  w.brain.setReport(report("ok"));
+  // One of them is fixed
+  w.brain.setReport(report({open}), w.now);
   w.seen.clear();
-  w.run(5);
-  CHECK(w.seen.count(CELEBRATE) == 1 && w.spoken == 4);
+  w.run(9);
+  CHECK(w.seen.count(CELEBRATE) == 1);
+
+  // A value that hovers around the limit doesn't make it cry and cheer all the time
+  w.brain.setReport(report(), w.now);
+  w.run(70);
+  int before = w.spoken;
+  for (int i = 0; i < 6; i++) {
+    w.brain.setReport(report({cold}), w.now);
+    w.run(1);
+    w.brain.setReport(report(), w.now);
+    w.run(1);
+  }
+  CHECK(w.spoken - before <= 3);
+}
+
+static void test_emergency() {
+  World w;
+  w.brain.setLinked(true);
+  w.brain.setReport(report({}, 3), w.now);       // in the middle of the night
+  w.run(30);
+  CHECK(w.brain.player.current() == SLEEP);
+  w.brain.setReport(report({{"smoke", "Attic", 0, 10}}, 3), w.now);
+  w.run(2);
+  CHECK(w.last == "SMOKE: Attic!");
+  int before = w.spoken;
+  w.run(60);
+  CHECK(w.spoken - before >= 3);                 // and it doesn't let go
 }
 
 static void test_lost_link() {
   World w;
   w.brain.setLinked(true);
-  w.brain.setReport(report("ok"));
+  w.brain.setReport(report(), w.now);
   w.run(5);
   w.brain.setLinked(false);
   w.run(30);
   CHECK(w.seen.count(LOST) == 0);  // a short interruption goes unnoticed
-  w.run(20);
-  CHECK(w.seen.count(LOST) == 1);
+  w.run(30);
+  CHECK(w.seen.count(LOST) == 1 && w.spoken == 1);
+  w.run(60);
+  CHECK(w.brain.player.current() == LOST && w.spoken == 2);
   w.brain.setLinked(true);
   w.seen.clear();
   w.run(3);
   CHECK(w.brain.player.current() != LOST && w.seen.count(CELEBRATE) == 0);
 }
 
-static void test_idle_life() {
+static void test_day() {
   World w;
   w.brain.setLinked(true);
-  w.brain.setReport(report("ok"));
+  w.brain.setReport(report({}, 14.5f), w.now);
   w.run(2 * 3600);
-  CHECK(w.spoken == 0);
-  for (int a : {LOOK_AROUND, WANDER, YAWN, JUMP, ROLL, DANCE, SNEEZE, HICCUPS, CHASE_FLY, BUBBLE_GUM, SNACK, PEEKABOO})
+  CHECK(w.spoken == 0);                          // no weather, nothing to say
+  for (int a : {LOOK_AROUND, WANDER, YAWN, JUMP, ROLL, DANCE, SNEEZE, HICCUPS, CHASE_FLY, BUBBLE_GUM, PEEKABOO})
     CHECK(w.seen.count(a) == 1);
-  for (int a : {SHIVER, MELT, STALE_AIR, DOOR_OPEN, LOST, FAINT})
-    CHECK(w.seen.count(a) == 0);
+  for (int a : {SHIVER, MELT, STALE_AIR, DOOR_OPEN, LOST, FAINT, SLEEP, SNACK}) CHECK(w.seen.count(a) == 0);
+
+  w.brain.setReport(report({}, 12), w.now);      // lunch
+  w.run(3600);
+  CHECK(w.seen.count(SNACK) == 1);
+
+  w.brain.setReport(report({}, 14, "sunny"), w.now);
+  w.run(1800);
+  CHECK(w.spoken > 3 && w.seen.count(SUNBATHE) == 1);
+}
+
+static void test_night() {
+  World w;
+  w.brain.setLinked(true);
+  w.brain.setReport(report({}, 21.9f), w.now);
+  w.run(60);
+  CHECK(w.seen.count(SLEEP) == 0);
+  w.run(600);                                    // its own clock passes 22:00
+  CHECK(w.seen.count(SLEEP) == 1);
+  float asleep = 0;
+  for (int i = 0; i < 1800; i++) {
+    w.run(1);
+    asleep += w.brain.player.current() == SLEEP;
+  }
+  CHECK(asleep > 1200 && asleep < 1795);         // sleeps, but gets up now and then
+  w.brain.setReport(report({}, 7.99f), w.now);
+  w.run(120);
+  CHECK(w.brain.player.current() != SLEEP);
+  w.brain.sleepFrom = w.brain.sleepTo = 0;
+  w.brain.setReport(report({}, 2), w.now);
+  w.seen.clear();
+  w.run(300);
+  CHECK(w.seen.count(SLEEP) == 0);
+}
+
+static void test_check() {
+  World w;
+  w.brain.setLinked(true);
+  w.brain.setReport(report({{"too_hot", "Attic", 31, 2}}), w.now);
+  w.run(12);
+  int before = w.spoken;
+  CHECK(w.brain.check(w.now));
+  CHECK(!w.brain.check(w.now));
+  w.run(1);
+  CHECK(w.spoken == before + 1);
+  w.brain.setReport(report({{"too_hot", "Attic", 31, 2}}), w.now);
+  w.run(5);
+  CHECK(w.spoken == before + 2 && w.brain.player.current() == MELT);   // same answer, still shown
+  w.brain.setReport(report(), w.now);
+  w.run(10);
+  before = w.spoken;
+  w.brain.check(w.now);
+  w.run(1);
+  w.brain.setReport(report(), w.now);
+  w.run(5);
+  CHECK(w.spoken == before + 2);                 // "all good" is an answer too
+  w.run(10);
+  w.seen.clear();
+  w.brain.check(w.now);
+  w.run(10);
+  CHECK(w.seen.count(LOST) == 1);                // nobody answers
 }
 
 static void test_manual() {
   World w;
   w.brain.setLinked(true);
-  w.brain.setReport(report("too_hot", "Attic", 31));
+  w.brain.setReport(report({{"too_hot", "Attic", 31, 2}}), w.now);
   w.run(5);
   w.brain.hold(DISCO, w.now);
-  w.run(5);
-  CHECK(w.brain.player.current() == DISCO);
   w.run(300);
   CHECK(w.brain.player.current() == DISCO);
   w.brain.hold(JUMP, w.now);
@@ -116,12 +224,21 @@ static void test_manual() {
   w.run(20);
   CHECK(w.seen.count(JUMP) == 1);
   w.brain.release(w.now);
-  w.run(100);
+  w.run(300);
   CHECK(w.seen.count(MELT) == 1);
 
-  w.brain.simulate(report("stale_air", "Office", 1600));
-  w.run(3);
-  CHECK(w.last.find("Office") != std::string::npos || w.last.find("1600") != std::string::npos);
+  // Every problem, weather and behaviour has something to show
+  for (int b = 0; b < BEHAVIOURS; b++) {
+    w.brain.behaviour = b;
+    for (auto &info : PROBLEM_INFO) {
+      w.brain.simulate(report({{info.name, "Office", 21, 2}}), w.now);
+      w.seen.clear();
+      w.run(12);
+      CHECK(w.seen.count(info.show) == 1);
+      CHECK(w.last.find('{') == std::string::npos && w.last.size() < 60);
+    }
+  }
+  w.brain.stopSimulating();
   w.brain.play(PETTING, w.now);
   w.run(1);
   CHECK(w.brain.player.current() == PETTING);
@@ -131,12 +248,14 @@ static void test_zen() {
   World w;
   w.brain.behaviour = ZEN_PLANT;
   w.brain.setLinked(true);
-  w.brain.setReport(report("too_cold", "Kitchen", 14));
-  w.run(5);
+  w.brain.setReport(report({{"too_cold", "Kitchen", 14, 1}}), w.now);
+  w.run(3);
   CHECK(w.last == "Kitchen");
-  w.brain.setReport(report("ok"));
-  w.run(5);
-  CHECK(w.spoken == 1);  // says nothing when it is fixed
+  w.run(8);
+  int before = w.spoken;
+  w.brain.setReport(report(), w.now);
+  w.run(3);
+  CHECK(w.spoken == before);                     // says nothing when it is fixed
 }
 
 // Every animation, hat and background on several screens; the sanitizers find bad memory access
@@ -155,7 +274,7 @@ static void test_drawing() {
       player.play((Anim) a, 0);
       for (int f = 0; f < 80; f++) {
         float now = f * 0.1f;
-        if (f % 20 == 0) Scene::draw(a % SCENES, now, r.w, r.h, r.floor, background.data());
+        if (f % 20 == 0) Scene::draw(a % SCENES, now, r.w, r.h, r.floor, background.data(), 1 + a % 3 * 0.5f);
         Look look;
         look.hat = (a + f) % HATS_COUNT;
         r.draw(look, player.pose(now), background.data());
@@ -175,11 +294,16 @@ int main(int argc, char **) {
     for (auto &h : HATS) printf("HATS %s\n", h.name);
     for (auto &s : SCENE_INFO) printf("BACKGROUNDS %s\n", s.name);
     for (auto &c : CHARACTERS) printf("BEHAVIOURS %s\n", c.name);
+    for (auto &p : PROBLEM_INFO) printf("PROBLEMS %s\n", p.name);
     return 0;
   }
-  test_moods();
+  test_parse();
+  test_problems();
+  test_emergency();
   test_lost_link();
-  test_idle_life();
+  test_day();
+  test_night();
+  test_check();
   test_manual();
   test_zen();
   test_drawing();

@@ -1,0 +1,20 @@
+# Everything you need to install the pet from the ESPHome Device Builder: paste this, change
+# the wifi lines, install. Nothing to download, all the rest comes from GitHub.
+packages:
+  espet:
+    url: https://github.com/LeoPoirier/ESPet-Home
+    ref: main
+    files:
+      - boards/esp32c3-st7789.yaml    # or boards/esp32c3-gc9a01.yaml for the round screen
+
+external_components:
+  - source: github://LeoPoirier/ESPet-Home@main
+    components: [espet]
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+espet:
+  behaviour: companion        # companion, drama_queen, zen_plant
+  background: room            # plain, room, meadow, beach, space, winter, cyberpunk, sakura

@@ -1,9 +1,17 @@
 # Runs the pet in a window on a Linux or macOS computer. Needs SDL2.
 #   esphome run examples/host.yaml
-# Space = next animation, A = let the pet decide, P = pet it, T = talk
+# Space = next animation, A = let the pet decide, P = pet it, T = talk, C = check the house
 packages:
-  pet: !include common.yaml
+  pet: !include ../packages/pet.yaml
   debug: !include ../packages/debug.yaml
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+
+espet:
+  background: room
 
 esphome:
   name: espet-host
@@ -47,3 +55,9 @@ binary_sensor:
     on_press:
       - espet.say:
           message: "Hello! I live here now."
+  - platform: sdl
+    sdl_id: screen
+    id: key_c
+    key: SDLK_c
+    on_press:
+      - espet.check: pet

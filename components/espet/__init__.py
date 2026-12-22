@@ -1,6 +1,7 @@
 """ESPet: a pet that lives on a small screen and feels how your home is doing."""
 
 from pathlib import Path
+import zlib
 
 from esphome import automation
 import esphome.codegen as cg
@@ -34,13 +35,23 @@ CONF_EYES = "eyes"
 CONF_HAT = "hat"
 CONF_ROUND = "round"
 CONF_SCALE = "scale"
+CONF_ANIMATION_INTERVAL = "animation_interval"
+CONF_PET_SIZE = "pet_size"
+CONF_BACKGROUND_SIZE = "background_size"
+CONF_SLEEP = "sleep"
+CONF_FROM = "from"
+CONF_TO = "to"
+CONF_WEATHER = "weather"
+CONF_HUMIDITY = "humidity"
+CONF_BATTERY = "battery"
+CONF_CHORE_LABEL = "chore_label"
 
 # Same names and order as in the pet_*.h files
-BEHAVIOURS = {"companion": 0, "drama_queen": 1, "zen_plant": 2}
+BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
 COLORS = ["mint", "sky", "lilac", "pink", "coral", "sun", "snow", "night"]
 EYES = ["round", "sparkly", "happy", "sleepy", "grumpy", "surprised"]
 HATS = ["none", "leaf", "crown", "beanie", "top_hat", "party"]
-BACKGROUNDS = ["plain", "room", "meadow", "beach", "space", "winter"]
+BACKGROUNDS = ["plain", "room", "meadow", "beach", "space", "winter", "cyberpunk", "sakura"]
 ANIMATIONS = [
     "idle", "look_around", "wander", "sleep", "yawn", "jump", "petting", "celebrate",
     "startled", "sulk", "shiver", "melt", "stale_air", "door_open", "faint", "dance",
@@ -52,6 +63,7 @@ ANIMATIONS = [
 espet_ns = cg.esphome_ns.namespace("espet")
 ESPet = espet_ns.class_("ESPet", cg.PollingComponent)
 PlayAction = espet_ns.class_("PlayAction", automation.Action)
+CheckAction = espet_ns.class_("CheckAction", automation.Action)
 SayAction = espet_ns.class_("SayAction", automation.Action)
 
 
@@ -81,7 +93,31 @@ def _color(value):
     return _name(COLORS)(value)
 
 
+def _percent(low, high):
+    def validator(value):
+        if isinstance(value, str) and value.endswith("%"):
+            value = value[:-1].strip()
+        return cv.int_range(min=low, max=high)(value)
+
+    return validator
+
+
+def _weather(value):
+    if value is False or (isinstance(value, str) and value.lower() in ("none", "off")):
+        return ""
+    if isinstance(value, str) and value.lower() == "auto":
+        return "auto"
+    value = cv.entity_id(value)
+    if not value.startswith("weather."):
+        raise cv.Invalid("Use a weather entity such as weather.home, 'auto' or 'none'")
+    return value
+
+
 SCREEN_OPTIONS = (
+    CONF_ANIMATION_INTERVAL,
+    CONF_PET_SIZE,
+    CONF_BACKGROUND_SIZE,
+    CONF_SLEEP,
     CONF_BEHAVIOUR,
     CONF_BACKGROUND,
     CONF_COLOR,
@@ -121,14 +157,40 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
                 ): cv.positive_time_period_seconds
             }
         ),
+        cv.Optional(CONF_HUMIDITY, default={}): cv.All(
+            cv.Schema(
+                {
+                    cv.Optional(CONF_MIN, default=30): cv.int_range(min=0, max=100),
+                    cv.Optional(CONF_MAX, default=70): cv.int_range(min=0, max=100),
+                }
+            ),
+            _min_below_max,
+        ),
+        cv.Optional(CONF_BATTERY, default={}): cv.Schema(
+            {cv.Optional(CONF_MIN, default=10): cv.int_range(min=0, max=100)}
+        ),
+        cv.Optional(CONF_WEATHER, default="auto"): _weather,
+        cv.Optional(CONF_CHORE_LABEL, default="espet_chore"): _label,
         cv.Optional(CONF_IGNORE_LABEL, default="espet_ignore"): _label,
         cv.Optional(CONF_ON_REPORT): automation.validate_automation(single=True),
         cv.Optional(CONF_DISPLAY_ID): cv.use_id(display.Display),
-        cv.Optional(CONF_BEHAVIOUR): cv.enum(BEHAVIOURS, lower=True, space="_"),
+        cv.Optional(CONF_BEHAVIOUR): _name(BEHAVIOURS),
         cv.Optional(CONF_BACKGROUND): _name(BACKGROUNDS),
         cv.Optional(CONF_COLOR): _color,
         cv.Optional(CONF_EYES): _name(EYES),
         cv.Optional(CONF_HAT): _name(HATS),
+        cv.Optional(CONF_PET_SIZE): _percent(50, 150),
+        cv.Optional(CONF_BACKGROUND_SIZE): _percent(100, 200),
+        cv.Optional(CONF_ANIMATION_INTERVAL): cv.All(
+            cv.positive_time_period_seconds,
+            cv.Range(min=cv.TimePeriod(seconds=3), max=cv.TimePeriod(hours=1)),
+        ),
+        cv.Optional(CONF_SLEEP): cv.Schema(
+            {
+                cv.Required(CONF_FROM): cv.int_range(min=0, max=23),
+                cv.Required(CONF_TO): cv.int_range(min=0, max=23),
+            }
+        ),
         cv.Optional(CONF_ROUND): cv.boolean,
         cv.Optional(CONF_SCALE): cv.int_range(min=1, max=20),
     }
@@ -136,9 +198,12 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
 
 
 def _final_validate(config):
+    full = fv.full_config.get()
+    web = full.get("web_server")
+    if web is not None and web.get("version") == 3 and "js_include" not in web:
+        web["js_include"] = str(Path(__file__).parent / "drawers.js")
     if CONF_DISPLAY_ID not in config:
         return
-    full = fv.full_config.get()
     path = full.get_path_for_id(config[CONF_DISPLAY_ID])[:-1]
     screen = full.get_config_for_path(path)
     interval = screen.get(CONF_UPDATE_INTERVAL)
@@ -153,15 +218,19 @@ FINAL_VALIDATE_SCHEMA = _final_validate
 
 
 def build_template(config):
-    """Return detect.jinja with its first line (the default limits) replaced."""
+    """Return detect.jinja with its first line (the default options) replaced."""
     text = (Path(__file__).parent / "detect.jinja").read_text(encoding="utf-8")
     lines = [line for line in text.splitlines() if line]
     temp = config[CONF_TEMPERATURE]
     lines[0] = (
-        "{%- set temp_min, temp_max, co2_max, open_after, ignore = "
+        "{%- set temp_min, temp_max, co2_max, hum_min, hum_max, battery_min, open_after, "
+        "ignore, chore, weather = "
         f"{temp[CONF_MIN]}, {temp[CONF_MAX]}, {config[CONF_CO2][CONF_MAX]}, "
+        f"{config[CONF_HUMIDITY][CONF_MIN]}, {config[CONF_HUMIDITY][CONF_MAX]}, "
+        f"{config[CONF_BATTERY][CONF_MIN]}, "
         f"{config[CONF_OPENINGS][CONF_AFTER].total_seconds}, "
-        f"'{config[CONF_IGNORE_LABEL]}' -%}}"
+        f"'{config[CONF_IGNORE_LABEL]}', '{config[CONF_CHORE_LABEL]}', "
+        f"'{config[CONF_WEATHER]}' -%}}"
     )
     return "".join(lines)
 
@@ -190,11 +259,25 @@ async def to_code(config):
                 screen, config.get(CONF_SCALE, 0), config.get(CONF_ROUND, False)
             )
         )
-        if CONF_BEHAVIOUR in config:
-            cg.add(var.set_behaviour(BEHAVIOURS[config[CONF_BEHAVIOUR]]))
-        for key in (CONF_COLOR, CONF_EYES, CONF_HAT, CONF_BACKGROUND):
+        # The behaviour goes first: it brings a look, which the others then change
+        for key in (CONF_BEHAVIOUR, CONF_COLOR, CONF_EYES, CONF_HAT, CONF_BACKGROUND):
             if key in config:
                 cg.add(getattr(var, f"set_{key}")(config[key]))
+        for key in (CONF_PET_SIZE, CONF_BACKGROUND_SIZE):
+            if key in config:
+                cg.add(getattr(var, f"set_{key}")(config[key]))
+        if CONF_ANIMATION_INTERVAL in config:
+            cg.add(var.set_animation_interval(config[CONF_ANIMATION_INTERVAL].total_seconds))
+        if CONF_SLEEP in config:
+            cg.add(var.set_sleep(config[CONF_SLEEP][CONF_FROM], config[CONF_SLEEP][CONF_TO]))
+        look = [
+            str(config.get(key))
+            for key in (
+                CONF_BEHAVIOUR, CONF_COLOR, CONF_EYES, CONF_HAT, CONF_BACKGROUND,
+                CONF_PET_SIZE, CONF_BACKGROUND_SIZE, CONF_ANIMATION_INTERVAL,
+            )
+        ]  # fmt: skip
+        cg.add(var.set_settings_version(zlib.crc32("|".join(look).encode())))
 
 
 @automation.register_action(
@@ -241,4 +324,16 @@ async def say_to_code(config, action_id, template_arg, args):
     )
     if CONF_DURATION in config:
         cg.add(var.set_duration(float(config[CONF_DURATION].total_seconds)))
+    return var
+
+
+@automation.register_action(
+    "espet.check",
+    CheckAction,
+    automation.maybe_simple_id({cv.GenerateID(): cv.use_id(ESPet)}),
+    synchronous=True,
+)
+async def check_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
     return var

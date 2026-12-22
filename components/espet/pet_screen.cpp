@@ -25,7 +25,8 @@ PetScreen::PetScreen(display::Display *display, int scale, bool round)
   this->brain.player.tall = this->renderer_->floor / 53.0f;
 }
 
-void PetScreen::set_scene(int scene) {
+void PetScreen::set_scene(int scene, float size) {
+  this->scene_size_ = size;
   this->scene_ = scene;
   this->scene_drawn_ = -1;
 }
@@ -40,22 +41,26 @@ void PetScreen::render_(float now) {
   if (this->scene_drawn_ < 0 || now - this->scene_drawn_ > 0.25f) {  // clouds and waves are slow
     this->scene_drawn_ = now;
     pet_core::Scene::setPalette(this->scene_, r);
-    pet_core::Scene::draw(this->scene_, now, r.w, r.h, r.floor, this->background_.data());
+    pet_core::Scene::draw(this->scene_, now, r.w, r.h, r.floor, this->background_.data(), this->scene_size_);
   }
 
   pet_core::Pose pose = this->brain.player.pose(now);
+  float size = this->pet_size;
   float open = this->bubble_->openness(now);
   if (open > 0) {
     // Make room for the bubble: the pet with a hat is about 50 art pixels tall
     float needed = this->bubble_->height() * this->text_scale_ / (float) this->scale_ + 2;
-    float fits = std::min(1.0f, std::max(0.5f, (r.floor - needed) / 50));
-    float size = 1 - (1 - fits) * open;
+    float fits = std::min(size, std::max(0.5f, (r.floor - needed) / 50));
+    size += (fits - size) * open;
+  }
+  if (size != 1) {
     pose.zoom *= size;
     pose.x *= size;
     pose.y *= size;
     for (int i = 0; i < pose.nSprites; i++) {
       pose.sprites[i].x *= size;
       pose.sprites[i].y *= size;
+      pose.sprites[i].scale *= size;
     }
     for (int i = 0; i < pose.nBars; i++) {
       pose.bars[i].x *= size;

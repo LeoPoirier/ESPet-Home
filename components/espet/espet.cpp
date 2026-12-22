@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "esphome/core/application.h"
+#include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 
 namespace esphome::espet {
@@ -17,17 +18,14 @@ void ESPet::setup() {
   if (this->display_ != nullptr) {
     App.set_loop_interval(5);  // the usual 16 ms would make the animations uneven
     this->screen_ = std::make_unique<PetScreen>(this->display_, this->scale_, this->round_);
-    this->screen_->brain.behaviour = this->behaviour_;
-    const pet_core::Character &character = pet_core::CHARACTERS[this->behaviour_];
-    this->screen_->look.color = this->rgb_ >= 0 ? this->rgb_ : pet_core::COLORS[character.color].rgb;
-    this->screen_->look.eyes = character.eyes;
-    this->screen_->look.hat = character.hat;
-    if (!this->eyes_.empty())
-      this->set_eyes(this->eyes_);
-    if (!this->hat_.empty())
-      this->set_hat(this->hat_);
-    if (!this->background_.empty())
-      this->set_background(this->background_);
+    this->screen_->brain.sleepFrom = this->sleep_from_;
+    this->screen_->brain.sleepTo = this->sleep_to_;
+    this->saved_ = global_preferences->make_preference<Settings>(fnv1_hash("espet") ^ this->settings_version_, true);
+    Settings saved;
+    if (this->saved_.load(&saved) && saved.behaviour < pet_core::BEHAVIOURS && saved.eyes < pet_core::EYES_COUNT &&
+        saved.hat < pet_core::HATS_COUNT && saved.background < pet_core::SCENES)
+      this->settings_ = saved;
+    this->apply_(false);
   }
 #endif
   this->set_interval("link", 1000, [this]() { this->check_link_(); });
@@ -62,7 +60,6 @@ void ESPet::loop() {
 
   pet_core::Brain &brain = this->screen_->brain;
   brain.setLinked(this->has_report_);
-  brain.setReport(this->report_);
   std::string line;
   const uint32_t start = micros();
   if (brain.update(seconds(), line))
@@ -125,53 +122,127 @@ void ESPet::set_color(const std::string &name_or_hex) {
   }
   if (rgb < 0)
     return;
-  this->rgb_ = rgb;
-  if (this->screen_ != nullptr)
-    this->screen_->look.color = rgb;
+  this->settings_.rgb = rgb;
+  this->apply_(true);
 }
 
-// Before setup() the name is only remembered, setup() then applies it
+std::string ESPet::get_color() const {
+  for (auto &color : pet_core::COLORS)
+    if ((int32_t) color.rgb == this->settings_.rgb)
+      return color.name;
+  char hex[8];
+  snprintf(hex, sizeof(hex), "#%06X", (unsigned) this->settings_.rgb);
+  return hex;
+}
+
 void ESPet::set_eyes(const std::string &name) {
-  this->eyes_ = name;
-  int i = this->screen_ != nullptr ? find_name(pet_core::EYES, pet_core::EYES_COUNT, name, "eyes") : -1;
-  if (i >= 0)
-    this->screen_->look.eyes = i;
+  int i = find_name(pet_core::EYES, pet_core::EYES_COUNT, name, "eyes");
+  if (i < 0)
+    return;
+  this->settings_.eyes = i;
+  this->apply_(true);
 }
 
 void ESPet::set_hat(const std::string &name) {
-  this->hat_ = name;
-  int i = this->screen_ != nullptr ? find_name(pet_core::HATS, pet_core::HATS_COUNT, name, "hat") : -1;
-  if (i >= 0)
-    this->screen_->look.hat = i;
+  int i = find_name(pet_core::HATS, pet_core::HATS_COUNT, name, "hat");
+  if (i < 0)
+    return;
+  this->settings_.hat = i;
+  this->apply_(true);
 }
 
 void ESPet::set_background(const std::string &name) {
-  this->background_ = name;
-  int i = this->screen_ != nullptr ? find_name(pet_core::SCENE_INFO, pet_core::SCENES, name, "background") : -1;
-  if (i >= 0)
-    this->screen_->set_scene(i);
+  int i = find_name(pet_core::SCENE_INFO, pet_core::SCENES, name, "background");
+  if (i < 0)
+    return;
+  this->settings_.background = i;
+  this->apply_(true);
 }
 
+// A behaviour comes with its own look
 void ESPet::set_behaviour(const std::string &name) {
   int i = find_name(pet_core::CHARACTERS, pet_core::BEHAVIOURS, name, "behaviour");
   if (i < 0)
     return;
-  this->behaviour_ = i;
+  const pet_core::Character &character = pet_core::CHARACTERS[i];
+  this->settings_.behaviour = i;
+  this->settings_.rgb = pet_core::COLORS[character.color].rgb;
+  this->settings_.eyes = character.eyes;
+  this->settings_.hat = character.hat;
+  this->apply_(true);
+}
+
+void ESPet::set_pet_size(float percent) {
+  this->settings_.pet_size = clamp(percent, 50.0f, 150.0f);
+  this->apply_(true);
+}
+
+void ESPet::set_background_size(float percent) {
+  this->settings_.background_size = clamp(percent, 100.0f, 200.0f);
+  this->apply_(true);
+}
+
+void ESPet::set_animation_interval(float seconds) {
+  this->settings_.interval = clamp(seconds, 3.0f, 3600.0f);
+  this->apply_(true);
+}
+
+// Before setup() there is no screen yet: setup() applies the settings
+void ESPet::apply_(bool save) {
   if (this->screen_ == nullptr)
     return;
-  const pet_core::Character &character = pet_core::CHARACTERS[i];
-  this->screen_->brain.behaviour = i;
-  this->screen_->look = {pet_core::COLORS[character.color].rgb, character.eyes, character.hat};
+  const Settings &s = this->settings_;
+  this->screen_->look = {(uint32_t) s.rgb, s.eyes, s.hat};
+  this->screen_->brain.behaviour = s.behaviour;
+  this->screen_->brain.interval = s.interval;
+  this->screen_->pet_size = s.pet_size / 100;
+  this->screen_->set_scene(s.background, s.background_size / 100);
+  if (save)
+    this->saved_.save(&s);
+}
+
+void ESPet::check() {
+  if (this->screen_ != nullptr && !this->screen_->brain.check(seconds()))
+    return;
+  this->held_ = -1;
+  this->unanswered_ = 0;  // someone is asking, so give Home Assistant a fair chance
+  this->update();
 }
 
 void ESPet::simulate(const std::string &problem, const std::string &room, float value) {
+  this->fake_problem_ = problem;
+  this->fake_room_ = room;
+  this->fake_value_ = value;
+  this->pretend_();
+}
+
+void ESPet::simulate_day(const std::string &weather, float hour) {
+  this->fake_weather_ = weather;
+  this->fake_hour_ = hour;
+  this->pretend_();
+}
+
+// Replaces only the parts that are being pretended
+void ESPet::pretend_() {
   if (this->screen_ == nullptr)
     return;
-  Report report;
-  report.problem = problem;
-  report.room = room;
-  report.value = value;
-  this->screen_->brain.simulate(report);
+  if (this->fake_problem_.empty() && this->fake_weather_.empty() && this->fake_hour_ < 0) {
+    this->screen_->brain.stopSimulating();
+    return;
+  }
+  Report report = this->report_;
+  if (!this->fake_problem_.empty())
+    report.problems.clear();
+  if (!this->fake_problem_.empty() && this->fake_problem_ != "ok")
+    report.problems.push_back({this->fake_problem_, this->fake_room_, this->fake_value_, 2});
+  if (!this->fake_weather_.empty()) {
+    report.weather = this->fake_weather_;
+    if (std::isnan(report.outside))
+      report.outside = 12;
+  }
+  if (this->fake_hour_ >= 0)
+    report.hour = this->fake_hour_;
+  this->screen_->brain.simulate(report, seconds());
 }
 #else
 void ESPet::loop() {}
@@ -226,26 +297,34 @@ void ESPet::on_answer_(std::string data) {
   this->has_report_ = true;
   this->unanswered_ = 0;
   this->status_clear_warning();
-  ESP_LOGD(TAG, "%s, room '%s', value %.1f, severity %.2f, %d rooms watched", report.problem.c_str(),
-           report.room.c_str(), report.value, report.severity, report.rooms);
+  static const Problem NOTHING{"ok", "", NAN, 0};
+  const Problem &worst = report.problems.empty() ? NOTHING : report.problems[0];
+  ESP_LOGD(TAG, "%d rooms watched, %.1f h, weather '%s' %.1f, %d problems", report.rooms, report.hour,
+           report.weather.c_str(), report.outside, (int) report.problems.size());
+  for (auto &p : report.problems)
+    ESP_LOGD(TAG, "  %s, '%s', value %.1f, severity %.2f", p.kind.c_str(), p.room.c_str(), p.value, p.severity);
+#ifdef USE_DISPLAY
+  if (this->screen_ != nullptr)
+    this->screen_->brain.setReport(report, seconds());
+#endif
   if (report.rooms == 0)
     ESP_LOGW(TAG, "No usable sensors found. Are they assigned to areas in Home Assistant?");
 
 #ifdef USE_TEXT_SENSOR
   if (this->problem_text_sensor_ != nullptr)
-    this->problem_text_sensor_->publish_state(report.problem);
+    this->problem_text_sensor_->publish_state(worst.kind);
   if (this->room_text_sensor_ != nullptr)
-    this->room_text_sensor_->publish_state(report.room);
+    this->room_text_sensor_->publish_state(worst.room);
 #endif
 #ifdef USE_SENSOR
   if (this->value_sensor_ != nullptr)
-    this->value_sensor_->publish_state(report.problem == "ok" ? NAN : report.value);
+    this->value_sensor_->publish_state(worst.value);
   if (this->severity_sensor_ != nullptr)
-    this->severity_sensor_->publish_state(report.severity);
+    this->severity_sensor_->publish_state(worst.severity);
   if (this->rooms_sensor_ != nullptr)
     this->rooms_sensor_->publish_state(report.rooms);
 #endif
-  this->report_trigger_.trigger(report.problem, report.room, report.value);
+  this->report_trigger_.trigger(worst.kind, worst.room, report.problems.empty() ? 0 : worst.value);
 }
 
 void ESPet::dump_config() {
@@ -254,7 +333,7 @@ void ESPet::dump_config() {
 #ifdef USE_DISPLAY
   if (this->screen_ != nullptr) {
     ESP_LOGCONFIG(TAG, "  Screen: %dx%d, %d screen pixels per art pixel\n  Behaviour: %s", this->display_->get_width(),
-                  this->display_->get_height(), this->screen_->get_scale(), pet_core::CHARACTERS[this->behaviour_].name);
+                  this->display_->get_height(), this->screen_->get_scale(), pet_core::CHARACTERS[this->settings_.behaviour].name);
   }
 #endif
 }

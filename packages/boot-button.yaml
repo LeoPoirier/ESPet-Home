@@ -1,0 +1,31 @@
+# The BOOT button of most ESP32-C3 boards.
+#   press         pet it
+#   double press  "How is the house?"
+#   long press    next animation, to try them all
+binary_sensor:
+  - platform: gpio
+    id: boot_button
+    pin:
+      number: GPIO9
+      mode: INPUT_PULLUP
+      inverted: true
+      ignore_strapping_warning: true
+    filters:
+      - delayed_on_off: 15ms
+    on_multi_click:
+      - timing:
+          - ON for at most 500ms
+          - OFF for at most 300ms
+          - ON for at most 500ms
+          - OFF for at least 100ms
+        then:
+          - espet.check: pet
+      - timing:
+          - ON for at most 500ms
+          - OFF for at least 350ms
+        then:
+          - espet.play: petting
+      - timing:
+          - ON for at least 600ms
+        then:
+          - button.press: next_animation

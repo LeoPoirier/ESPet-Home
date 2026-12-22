@@ -1,0 +1,47 @@
+# The pet's own web page, http://espet.local, with its settings and debug tools in drawers.
+# It has no password by default, see https://esphome.io/components/web_server.html
+packages:
+  debug: !include debug.yaml
+
+web_server:
+  version: 3
+  sorting_groups:
+    - {id: espet_group_settings, name: Settings, sorting_weight: 2}
+    - {id: espet_group_debug, name: Debug, sorting_weight: 3}
+
+select:
+  - id: !extend espet_behaviour
+    web_server: {sorting_group_id: espet_group_settings, sorting_weight: 0}
+  - id: !extend espet_background
+    web_server: {sorting_group_id: espet_group_settings, sorting_weight: 1}
+  - id: !extend espet_color
+    web_server: {sorting_group_id: espet_group_settings, sorting_weight: 2}
+  - id: !extend espet_eyes
+    web_server: {sorting_group_id: espet_group_settings, sorting_weight: 3}
+  - id: !extend espet_hat
+    web_server: {sorting_group_id: espet_group_settings, sorting_weight: 4}
+  - id: !extend espet_debug_animation
+    web_server: {sorting_group_id: espet_group_debug, sorting_weight: 0}
+  - id: !extend espet_debug_problem
+    web_server: {sorting_group_id: espet_group_debug, sorting_weight: 1}
+  - id: !extend espet_debug_weather
+    web_server: {sorting_group_id: espet_group_debug, sorting_weight: 2}
+
+number:
+  - id: !extend espet_pet_size
+    web_server: {sorting_group_id: espet_group_settings, sorting_weight: 10}
+  - id: !extend espet_background_size
+    web_server: {sorting_group_id: espet_group_settings, sorting_weight: 11}
+  - id: !extend espet_interval
+    web_server: {sorting_group_id: espet_group_settings, sorting_weight: 12}
+  - id: !extend espet_debug_hour
+    web_server: {sorting_group_id: espet_group_debug, sorting_weight: 4}
+
+text:
+  - id: !extend espet_debug_say
+    web_server: {sorting_group_id: espet_group_debug, sorting_weight: 5}
+
+button:
+  - id: !extend next_animation
+    web_server: {sorting_group_id: espet_group_debug, sorting_weight: 6}
+

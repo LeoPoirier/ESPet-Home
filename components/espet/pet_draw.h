@@ -57,6 +57,8 @@ class Renderer {
   uint32_t  palette[INKS];
   uint32_t  backColor = 0x0B0F14, groundColor = 0x1B232C;
 
+  ~Renderer() { delete[] px_; }
+  Renderer(const Renderer &) = delete;
   Renderer(int width, int height)
       : w(width), h(height), center(width / 2), floor(height - 7), px_(new uint8_t[width * height]) {
     memset(px_, BACK, w * h);

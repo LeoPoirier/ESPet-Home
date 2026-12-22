@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks that the names in __init__.py and debug.yaml match the C++ ones.
+"""Checks that the names in __init__.py and the packages match the C++ ones.
 
     python3 tests/test_names.py /tmp/test_pet
 """
@@ -22,16 +22,23 @@ found = {
     for node in tree.body
     if isinstance(node, ast.Assign) and node.targets[0].id in wanted
 }
-debug = (root / "packages/debug.yaml").read_text()
+debug = "".join((root / "packages" / f).read_text() for f in ("debug.yaml", "pet.yaml"))
+template = (root / "components/espet/detect.jinja").read_text()
 ok = True
 for kind, names in wanted.items():
     simple = [n.lower().replace(" ", "_") for n in names]
-    if found[kind] != simple:
+    if kind == "PROBLEMS":
+        for name in names:
+            # gas, smoke and carbon_monoxide are Home Assistant's own names
+            if f"'{name}'" not in template:
+                ok = False
+                print(f"'{name}' is missing in detect.jinja")
+    elif found[kind] != simple:
         ok = False
         print(f"{kind} differ in __init__.py:", set(found[kind]) ^ set(simple))
     for name in names:
         if not re.search(rf'^ +- "?{re.escape(name)}"?$', debug, re.M):
             ok = False
-            print(f"{kind}: '{name}' is missing in debug.yaml")
+            print(f"{kind}: '{name}' is missing in the packages")
 print("Names match" if ok else "Names do not match")
 sys.exit(not ok)

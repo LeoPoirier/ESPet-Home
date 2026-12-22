@@ -1,0 +1,211 @@
+# The pet, what it knows, and its settings.
+#
+# The settings can be changed on the pet's web page or in Home Assistant and are remembered.
+# Changing the matching options under `espet:` in your YAML forgets them.
+#
+# In Home Assistant everything is disabled by default. Enable what you want to use on the
+# device's page, under "entities not shown".
+espet:
+  id: pet
+  display_id: screen
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: espet_show_settings
+
+script:
+  - id: espet_show_settings
+    then:
+      - component.update: espet_behaviour
+      - component.update: espet_background
+      - component.update: espet_color
+      - component.update: espet_eyes
+      - component.update: espet_hat
+      - component.update: espet_pet_size
+      - component.update: espet_background_size
+      - component.update: espet_interval
+
+text_sensor:
+  - platform: espet
+    problem:
+      id: espet_problem
+      name: Problem
+      icon: mdi:home-alert
+      disabled_by_default: true
+    room:
+      id: espet_room
+      name: Room
+      icon: mdi:floor-plan
+      disabled_by_default: true
+
+sensor:
+  - platform: espet
+    value:
+      id: espet_value
+      name: Value
+      disabled_by_default: true
+    severity:
+      id: espet_severity
+      name: Severity
+      disabled_by_default: true
+    rooms:
+      id: espet_rooms
+      name: Rooms watched
+      disabled_by_default: true
+
+button:
+  - platform: template
+    id: espet_check
+    name: Ask Home Assistant now
+    icon: mdi:home-search
+    disabled_by_default: true
+    on_press:
+      - espet.check: pet
+
+select:
+  - platform: template
+    id: espet_behaviour
+    name: Behaviour
+    icon: mdi:drama-masks
+    entity_category: config
+    disabled_by_default: true
+    update_interval: never
+    options:
+      - companion
+      - drama_queen
+      - zen_plant
+    lambda: return id(pet)->get_behaviour();
+    set_action:
+      - lambda: id(pet)->set_behaviour(x);
+      - script.execute: espet_show_settings
+  - platform: template
+    id: espet_background
+    name: Background
+    icon: mdi:image
+    entity_category: config
+    disabled_by_default: true
+    update_interval: never
+    options:
+      - Plain
+      - Room
+      - Meadow
+      - Beach
+      - Space
+      - Winter
+      - Cyberpunk
+      - Sakura
+    lambda: return id(pet)->get_background();
+    set_action:
+      - lambda: id(pet)->set_background(x);
+      - script.execute: espet_show_settings
+  - platform: template
+    id: espet_color
+    name: Color
+    icon: mdi:palette
+    entity_category: config
+    disabled_by_default: true
+    update_interval: never
+    options:
+      - Mint
+      - Sky
+      - Lilac
+      - Pink
+      - Coral
+      - Sun
+      - Snow
+      - Night
+    lambda: |-
+      std::string color = id(pet)->get_color();
+      if (color[0] == '#') return {};   // your own colour is not in the list
+      return color;
+    set_action:
+      - lambda: id(pet)->set_color(x);
+      - script.execute: espet_show_settings
+  - platform: template
+    id: espet_eyes
+    name: Eyes
+    icon: mdi:eye
+    entity_category: config
+    disabled_by_default: true
+    update_interval: never
+    options:
+      - Round
+      - Sparkly
+      - Happy
+      - Sleepy
+      - Grumpy
+      - Surprised
+    lambda: return id(pet)->get_eyes();
+    set_action:
+      - lambda: id(pet)->set_eyes(x);
+      - script.execute: espet_show_settings
+  - platform: template
+    id: espet_hat
+    name: Hat
+    icon: mdi:hat-fedora
+    entity_category: config
+    disabled_by_default: true
+    update_interval: never
+    options:
+      - "None"
+      - Leaf
+      - Crown
+      - Beanie
+      - Top hat
+      - Party
+    lambda: return id(pet)->get_hat();
+    set_action:
+      - lambda: id(pet)->set_hat(x);
+      - script.execute: espet_show_settings
+
+number:
+  - platform: template
+    id: espet_pet_size
+    name: Pet size
+    icon: mdi:arrow-expand-all
+    entity_category: config
+    disabled_by_default: true
+    update_interval: never
+    mode: slider
+    unit_of_measurement: "%"
+    min_value: 50
+    max_value: 150
+    step: 10
+    lambda: return id(pet)->get_pet_size();
+    set_action:
+      - lambda: id(pet)->set_pet_size(x);
+      - script.execute: espet_show_settings
+  - platform: template
+    id: espet_background_size
+    name: Background size
+    icon: mdi:magnify-plus-outline
+    entity_category: config
+    disabled_by_default: true
+    update_interval: never
+    mode: slider
+    unit_of_measurement: "%"
+    min_value: 100
+    max_value: 200
+    step: 10
+    lambda: return id(pet)->get_background_size();
+    set_action:
+      - lambda: id(pet)->set_background_size(x);
+      - script.execute: espet_show_settings
+  - platform: template
+    id: espet_interval
+    name: Animation interval
+    icon: mdi:timer-outline
+    entity_category: config
+    disabled_by_default: true
+    update_interval: never
+    mode: slider
+    unit_of_measurement: "s"
+    min_value: 5
+    max_value: 120
+    step: 5
+    lambda: return id(pet)->get_animation_interval();
+    set_action:
+      - lambda: id(pet)->set_animation_interval(x);
+      - script.execute: espet_show_settings

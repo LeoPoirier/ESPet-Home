@@ -19,10 +19,12 @@ class PetScreen {
 
   void draw(float now);
   void say(const std::string &text, float now, float seconds) { this->bubble_->say(text, now, seconds); }
-  void set_scene(int scene);
+  /// size 1 = the whole scene, 2 = twice as big, cropped around the pet
+  void set_scene(int scene, float size = 1);
 
   pet_core::Brain brain;
   pet_core::Look look;
+  float pet_size{1};
 
   int get_scale() const { return this->scale_; }
 
@@ -33,6 +35,7 @@ class PetScreen {
   display::Display *display_;
   int width_, height_, scale_, text_scale_;
   int scene_{pet_core::PLAIN};
+  float scene_size_{1};
   float scene_drawn_{-1};
   std::unique_ptr<pet_core::Renderer> renderer_;
   std::unique_ptr<pet_core::Bubble> bubble_;

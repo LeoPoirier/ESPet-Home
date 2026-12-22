@@ -14,6 +14,8 @@ class Bubble {
   static constexpr int MAX_H = MAX_LINES * GLYPH_H + 2 * PAD_Y + TAIL + MARGIN;
 
   const int w;                       // width of the screen in text pixels
+  ~Bubble() { delete[] px_; }
+  Bubble(const Bubble &) = delete;
   // `round` keeps the bubble inside a round screen
   Bubble(int width, bool round)
       : w(width), top_(round ? width / 8 : MARGIN), h_(MAX_H - MARGIN + top_), px_(new uint8_t[width * h_]) {
