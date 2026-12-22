@@ -23,6 +23,7 @@ Everything stays on your local network. No cloud and no AI.
   take turns.
 - **Backgrounds** that adapt to the screen: `plain`, `room`, `meadow`, `beach`, `space`, `winter`,
   `cyberpunk`, `sakura`. The pet and the background can be resized.
+- **A warm welcome**: it greets people by name when they come home.
 - **A day of its own**: it sleeps at night, snacks at mealtimes and talks about the weather.
 - **Any colour screen** that ESPHome supports, square, tall, wide or round.
 
@@ -105,6 +106,8 @@ behaviour; these are the companion's:
 
 - **New notifications** don't wait for their turn: it tells you at once, and cheers when it's fixed.
 - **Good news** can be switched off in the settings.
+- **Someone comes home** after five minutes or more: it runs up to say hello, within a minute. This needs a
+  person with a linked phone in **Settings > People**.
 - **From 22:00 to 8:00 it sleeps**, and only gets up for about one turn in four.
 - **While it sleeps the screen is dimmed**. Change how much with `night_brightness`, see [Options](#options).
 - **On special days** it joins in: a Santa hat from 1 to 26 December, and wishes at Christmas, New Year,
@@ -139,6 +142,7 @@ espet:
   seasons: true            # hats and wishes on special days, see below
   birthdays:               # month-day
     Alex: "03-14"
+  welcome: true            # greet people by their first name when they come home
   animation_interval: 15s
   sleep: {from: 22, to: 8} # hours. The same twice = never sleeps
 

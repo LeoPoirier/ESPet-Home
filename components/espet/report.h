@@ -14,11 +14,17 @@ struct Notification {
   float severity{0};  // 0 = good news, 1 = annoying, 2 and up = bad, 9 and up = an emergency
 };
 
+struct Person {
+  std::string name;
+  bool home{false};
+};
+
 // What Home Assistant answered
 struct Report {
   static constexpr size_t MAX_NOTIFICATIONS = 20;  // the template sends no more than this
   std::vector<Notification> notifications;             // worst first, empty when all is well
   std::vector<Notification> goodNews;        // what is fine, in any order
+  std::vector<Person> people;                // the ones it knows the place of
   int rooms{0};                              // rooms that have at least one usable sensor
   float hour{-1};                            // local time, 13.5 = 13:30. -1 = unknown
   int date{0};                               // 1224 = the 24th of December. 0 = unknown
@@ -39,6 +45,7 @@ inline std::vector<std::string> split(const std::string &text, char by) {
 
 // Parses "rooms|hour|weather|outside" followed by any number of "|kind;room;value;severity".
 // The date comes the same way: "|date;;1224;0"
+// People come the same way: "|person;Leo;1;0" is home, "|person;Leo;0;0" is away.
 inline bool parse_report(const std::string &text, Report &out) {
   auto parts = split(text, '|');
   if (parts.size() < 4 || parts[0].empty() || parts[1].empty())
@@ -55,6 +62,8 @@ inline bool parse_report(const std::string &text, Report &out) {
       return false;
     if (field[0] == "date") {
       report.date = atoi(field[2].c_str());
+    if (field[0] == "person") {
+      report.people.push_back({field[1], field[2] == "1"});
       continue;
     }
     Notification n{field[0], field[1], strtof(field[2].c_str(), nullptr), strtof(field[3].c_str(), nullptr)};

@@ -64,6 +64,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   }
   void set_seasons(bool on) { this->seasons_ = on; }  // hats and wishes on special days
   void add_birthday(const std::string &name, int date) { this->birthdays_.push_back({name, date}); }  // 1224 = 24 December
+  void set_welcome(bool on) { this->welcome_ = on; }  // greet people who come home
   /// Identifies the YAML options: changing them forgets what was saved on the device
   void set_settings_version(uint32_t version) { this->settings_version_ = version; }
 
@@ -132,6 +133,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   ESPPreferenceObject saved_;
   uint32_t settings_version_{0};
   float sleep_from_{22}, sleep_to_{8};
+  bool welcome_{true};
   int held_{-1};
   bool quiet_{false};
   bool seasons_{true};

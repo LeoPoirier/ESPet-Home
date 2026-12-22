@@ -47,6 +47,7 @@ CONF_SLEEP = "sleep"
 CONF_FROM = "from"
 CONF_TO = "to"
 CONF_WEATHER = "weather"
+CONF_WELCOME = "welcome"
 CONF_HUMIDITY = "humidity"
 CONF_BATTERY = "battery"
 CONF_PLANTS = "plants"
@@ -134,6 +135,7 @@ def _weather(value):
 SCREEN_OPTIONS = (
     CONF_ON_SLEEP,
     CONF_ON_WAKE,
+    CONF_WELCOME,
     CONF_GOOD_NEWS,
     CONF_ANIMATION_INTERVAL,
     CONF_PET_SIZE,
@@ -211,6 +213,7 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_EYES): _name(EYES),
         cv.Optional(CONF_HAT): _name(HATS),
         cv.Optional(CONF_GOOD_NEWS): cv.boolean,
+        cv.Optional(CONF_WELCOME): cv.boolean,
         cv.Optional(CONF_PET_SIZE): _percent(50, 150),
         cv.Optional(CONF_BACKGROUND_SIZE): _percent(100, 200),
         cv.Optional(CONF_ANIMATION_INTERVAL): cv.All(
@@ -332,6 +335,8 @@ async def to_code(config):
                 cg.add(getattr(var, f"set_{key}")(config[key]))
         if CONF_ANIMATION_INTERVAL in config:
             cg.add(var.set_animation_interval(config[CONF_ANIMATION_INTERVAL].total_seconds))
+        if CONF_WELCOME in config:
+            cg.add(var.set_welcome(config[CONF_WELCOME]))
         if CONF_SLEEP in config:
             cg.add(var.set_sleep(config[CONF_SLEEP][CONF_FROM], config[CONF_SLEEP][CONF_TO]))
         if CONF_SEASONS in config:
