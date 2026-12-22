@@ -1,0 +1,12 @@
+# Runs on a Linux or macOS computer instead of an ESP, handy for development:
+#   esphome run examples/host.yaml
+packages:
+  pet: !include common.yaml
+
+esphome:
+  name: espet-host
+  friendly_name: ESPet host
+
+host:
+logger:
+api:

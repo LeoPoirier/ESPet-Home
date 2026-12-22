@@ -1,0 +1,18 @@
+{#- Paste into Home Assistant: Developer Tools > Template. Read-only.
+    Lists every sensor ESPet would look at, room by room. -#}
+{%- set ignore = 'espet_ignore' -%}
+{%- set skip = label_entities(ignore) -%}
+{%- for area in areas() if area not in label_areas(ignore) %}
+{%- set ns = namespace(lines=[]) -%}
+{%- for e in area_entities(area) if e not in skip and device_id(e) not in label_devices(ignore) -%}
+{%- set kind = state_attr(e, 'device_class') -%}
+{%- if (e.startswith('sensor.') and kind in ['temperature', 'carbon_dioxide'])
+    or (e.startswith('binary_sensor.') and kind in ['door', 'window', 'garage_door', 'opening']) -%}
+{%- set ns.lines = ns.lines + ['  ' ~ kind ~ ': ' ~ states(e, with_unit=true) ~ '  (' ~ e ~ ')'] -%}
+{%- endif -%}
+{%- endfor -%}
+{%- if ns.lines %}
+{{ area_name(area) }}
+{{ ns.lines | join('\n') }}
+{% endif -%}
+{%- endfor %}

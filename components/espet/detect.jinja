@@ -1,0 +1,44 @@
+{%- set temp_min, temp_max, co2_max, open_after, ignore = 18, 25, 1000, 600, 'espet_ignore' -%}
+{%- set ns = namespace(problem='ok', room='', value=0, severity=0, rooms=0) -%}
+{%- set skip = label_entities(ignore) -%}
+{%- for area in areas() if area not in label_areas(ignore) -%}
+{%- set found = namespace(temps=[], co2=[], open=0, any=false) -%}
+{%- for e in area_entities(area) if e not in skip and device_id(e) not in label_devices(ignore) -%}
+{%- set kind = state_attr(e, 'device_class') -%}
+{%- if e.startswith('sensor.') and is_number(states(e)) -%}
+{%- set v = states(e) | float -%}
+{%- if kind == 'temperature' -%}
+{%- set c = (v - 32) / 1.8 if state_attr(e, 'unit_of_measurement') == '°F' else v -%}
+{%- if 5 <= c <= 45 -%}{%- set found.temps = found.temps + [c] -%}{%- endif -%}
+{%- elif kind == 'carbon_dioxide' and v >= 300 -%}
+{%- set found.co2 = found.co2 + [v] -%}
+{%- endif -%}
+{%- elif e.startswith('binary_sensor.') and kind in ['door', 'window', 'garage_door', 'opening'] and states(e) in ['on', 'off'] -%}
+{%- set found.any = true -%}
+{%- if is_state(e, 'on') -%}
+{%- set found.open = [found.open, (now() - states[e].last_changed).total_seconds()] | max -%}
+{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
+{%- if found.any or found.temps or found.co2 -%}{%- set ns.rooms = ns.rooms + 1 -%}{%- endif -%}
+{%- set checks = namespace(list=[]) -%}
+{%- if found.temps -%}
+{%- set t = found.temps | median -%}
+{%- set checks.list = checks.list + [('too_cold', t | round(1), (temp_min - t) / 3), ('too_hot', t | round(1), (t - temp_max) / 3)] -%}
+{%- endif -%}
+{%- if found.co2 -%}
+{%- set c = found.co2 | median -%}
+{%- set checks.list = checks.list + [('stale_air', c | round(0) | int, (c - co2_max) / 500)] -%}
+{%- endif -%}
+{%- if found.open and found.open >= open_after -%}
+{%- set minutes = (found.open / 60) | int -%}
+{%- set checks.list = checks.list + [('left_open', minutes, [1 + minutes / 60, 3] | min)] -%}
+{%- endif -%}
+{%- for problem, value, severity in checks.list if severity > ns.severity -%}
+{%- set ns.problem = problem -%}
+{%- set ns.room = area_name(area) | replace('|', '/') -%}
+{%- set ns.value = value -%}
+{%- set ns.severity = severity -%}
+{%- endfor -%}
+{%- endfor -%}
+{{ ns.problem }}|{{ ns.room }}|{{ ns.value }}|{{ ns.severity | round(2) }}|{{ ns.rooms }}
