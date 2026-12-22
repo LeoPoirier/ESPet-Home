@@ -25,6 +25,7 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  output_power: 8.5dB       # small C3 boards often fail to connect at full power
 
 web_server:
   version: 3
