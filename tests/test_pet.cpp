@@ -159,6 +159,62 @@ static void test_sentences() {
     }
 }
 
+static void test_got_it() {
+  World w;
+  w.brain.setLinked(true);
+  const Notification plant{"thirsty_plant", "Monstera", 5, 2}, cold{"too_cold", "Kitchen", 14, 1};
+  auto hears = [&](std::vector<Notification> list, const char *name, float seconds = 1800) {
+    int count = 0;
+    for (float t = 0; t < seconds; t += 10) {
+      w.brain.setReport(report(list), w.now);
+      w.last = "";
+      w.run(10);
+      count += w.last.find(name) != std::string::npos;
+    }
+    return count;
+  };
+  CHECK(!w.brain.gotIt(w.now));                  // nothing to put off
+  w.brain.setReport(report({plant}), w.now);
+  w.run(2);
+  CHECK(w.brain.gotIt(w.now));
+  w.run(1);
+  CHECK(w.brain.player.current() == PETTING && w.spoken == 2);
+  CHECK(!w.brain.gotIt(w.now));                  // only once
+  w.run(20);
+  CHECK(hears({plant, cold}, "Monstera") == 0);
+  CHECK(hears({plant, cold}, "itchen") > 5);     // the others go on
+  w.brain.check(w.now);                          // but you hear it when you ask
+  w.brain.setReport(report({plant}), w.now);
+  w.last = "";
+  w.run(5);
+  CHECK(w.last.find("Monstera") != std::string::npos);
+  CHECK(hears({plant}, "Monstera", 4 * 3600) > 0);         // four hours later
+
+  hears({}, "x", 60);                            // watered
+  hears({plant}, "x", 10);
+  w.brain.check(w.now);
+  w.brain.setReport(report({plant}), w.now);
+  w.run(5);
+  CHECK(w.brain.gotIt(w.now));
+  hears({}, "x", 700);
+  CHECK(hears({plant}, "Monstera", 600) > 0);              // dry again is news
+
+  w.brain.setReport(report({{"water_leak", "Cellar", 0, 9}}), w.now);
+  w.run(2);
+  CHECK(!w.brain.gotIt(w.now));                  // not this one
+  w.brain.setReport(report({cold}), w.now);
+  w.run(120);
+  w.brain.check(w.now);
+  w.brain.setReport(report({cold}), w.now);
+  w.run(4);
+  w.run(16);
+  Report quiet = report();
+  quiet.goodNews = {{"good_plant", "Ronron", 60, 0}};
+  w.brain.simulate(quiet, w.now);
+  w.run(1);
+  CHECK(!w.brain.gotIt(w.now));                  // good news isn't a request
+}
+
 static void test_emergency() {
   World w;
   w.brain.setLinked(true);
@@ -352,6 +408,7 @@ int main(int argc, char **) {
   test_notifications();
   test_good_news();
   test_sentences();
+  test_got_it();
   test_emergency();
   test_lost_link();
   test_day();

@@ -67,7 +67,11 @@ It finds sensors by itself, so there is no list to fill in. See
 
 ### The BOOT button
 
-Press to pet it, press twice to ask "how is the house?", hold for the next animation.
+Press while it tells you about something, and it knows you're **on it**: it won't mention that again for 4 hours,
+unless you ask how the house is. Emergencies can't be put off. "Got it" does the same on the web page and in
+Home Assistant.
+
+At other times, press to pet it. Press twice to ask "how is the house?", hold for the next animation.
 
 ### In your own configuration
 
@@ -126,6 +130,7 @@ espet:
   round: false             # true keeps the speech bubble inside a round screen
 
   good_news: true          # also say when things are fine
+  snooze: 4h               # how long "got it" lasts
   animation_interval: 15s
   sleep: {from: 22, to: 8} # hours. The same twice = never sleeps
 
@@ -152,6 +157,7 @@ What you change on the web page wins over the look in your YAML, until you chang
 ```yaml
 on_...:
   - espet.check: pet        # "how is the house?"
+  - espet.press: pet        # "got it", like the button
   - espet.play: birthday
   - espet.say: "Dinner is ready!"
   - espet.say:
@@ -301,7 +307,7 @@ The text font is the public domain 6x10 "misc-fixed" from
 - [x] Settings and debug drawers on the web page
 - [x] Chores, such as finished laundry
 - [x] Install from GitHub with one short file
-- [ ] Accept a request with a button, such as turning off a light
+- [x] Accept a request with the button
 - [ ] Ready-made firmware to flash from the browser, without the Device Builder
 - [x] Good news, and sentences that don't repeat
 - [x] Thirsty plants

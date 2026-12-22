@@ -48,6 +48,7 @@ CONF_HUMIDITY = "humidity"
 CONF_BATTERY = "battery"
 CONF_PLANTS = "plants"
 CONF_CHORE_LABEL = "chore_label"
+CONF_SNOOZE = "snooze"
 
 # Same names and order as in the pet_*.h files
 BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
@@ -66,6 +67,7 @@ ANIMATIONS = [
 espet_ns = cg.esphome_ns.namespace("espet")
 ESPet = espet_ns.class_("ESPet", cg.PollingComponent)
 PlayAction = espet_ns.class_("PlayAction", automation.Action)
+PressAction = espet_ns.class_("PressAction", automation.Action)
 CheckAction = espet_ns.class_("CheckAction", automation.Action)
 SayAction = espet_ns.class_("SayAction", automation.Action)
 
@@ -117,6 +119,7 @@ def _weather(value):
 
 
 SCREEN_OPTIONS = (
+    CONF_SNOOZE,
     CONF_GOOD_NEWS,
     CONF_ANIMATION_INTERVAL,
     CONF_PET_SIZE,
@@ -199,6 +202,7 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
                 cv.Required(CONF_TO): cv.int_range(min=0, max=23),
             }
         ),
+        cv.Optional(CONF_SNOOZE): cv.positive_time_period_seconds,
         cv.Optional(CONF_ROUND): cv.boolean,
         cv.Optional(CONF_SCALE): cv.int_range(min=1, max=20),
     }
@@ -300,6 +304,8 @@ async def to_code(config):
             cg.add(var.set_animation_interval(config[CONF_ANIMATION_INTERVAL].total_seconds))
         if CONF_SLEEP in config:
             cg.add(var.set_sleep(config[CONF_SLEEP][CONF_FROM], config[CONF_SLEEP][CONF_TO]))
+        if CONF_SNOOZE in config:
+            cg.add(var.set_snooze(config[CONF_SNOOZE].total_seconds))
         look = [
             str(config.get(key))
             for key in (
@@ -358,6 +364,12 @@ async def say_to_code(config, action_id, template_arg, args):
     return var
 
 
+@automation.register_action(
+    "espet.press",
+    PressAction,
+    automation.maybe_simple_id({cv.GenerateID(): cv.use_id(ESPet)}),
+    synchronous=True,
+)
 @automation.register_action(
     "espet.check",
     CheckAction,

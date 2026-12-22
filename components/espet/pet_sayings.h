@@ -17,7 +17,8 @@ enum Topic {
   // Weather
   SUNNY = NOTIFICATIONS, CLEAR_NIGHT, CLOUDY, RAINY, STORMY, SNOWY, FOGGY, WINDY, WEATHER_END,
   // The rest
-  FIXED = WEATHER_END, NO_LINK, CHECKING, ALL_GOOD, TOPICS
+  GOT_IT = WEATHER_END,           // you pressed the button during a notification
+  FIXED, NO_LINK, CHECKING, ALL_GOOD, TOPICS
 };
 
 constexpr int MAX_LINES = 12;
@@ -153,6 +154,9 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "Hold on to your hat!", "It's windy, {value}.", "Whoosh! Listen to that wind.",
       "A good day to fly a kite!", "The trees are dancing.", "Is anything loose on the balcony?",
       "The wind is singing at the window.", "Windy hair day! {value}."},
+    { // Got it
+      "Okay, I'll stop asking.", "Thanks, I know you'll do it!", "Noted! No more nagging.",
+      "Phew, you're on it.", "Got it. My lips are sealed."},
     { // Fixed
       "Much better, thank you!", "Aww, thanks!", "You're the best!", "That feels so good!",
       "Teamwork!", "The house says thank you.", "Yay, all better!", "I knew I could count on you.",
@@ -293,6 +297,9 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "The wind! My CROWN!", "I'm being blown AWAY!", "{value} and a HURRICANE!",
       "Tie me to the furniture!", "My hair! What hair? It's GONE!", "The wind is shouting my name!",
       "If I fly off, tell them I was GREAT.", "Even the trees are bowing to me."},
+    { // Got it
+      "FINE. I shall suffer in SILENCE.", "You'd BETTER!", "I'll allow it. For NOW.",
+      "Very well. I'm watching you."},
     { // Fixed
       "You SAVED me!", "My hero! *swoons*", "I shall live another day!", "I'll put you in my will!",
       "A medal for you! A small one.", "I was THIS close to the end!", "Bravo! Encore!",
@@ -336,6 +343,7 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     {"{value}. Snow.", "White silence.", "{value}", "Sleep, seeds."},
     {"{value}. Fog.", "Nothing to see. Good.", "{value}", "The path appears."},
     {"{value}. Wind.", "Sway.", "{value}", "The reed bends."},
+    {"Good.", "It is known.", "Let it go."},
     {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."}},
 };
 
