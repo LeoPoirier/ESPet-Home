@@ -5,6 +5,8 @@ A small pet for your home, made with [ESPHome](https://esphome.io) and
 feels how your home is doing: it shivers when the kitchen is cold, coughs when the
 office is stuffy, and gets blown about when a door is left open.
 
+![The three behaviours in a cold kitchen: the companion, the drama queen and the zen plant](pictures/behaviours.gif)
+
 Everything stays on your local network. No cloud and no AI.
 
 > **Status: early.** Developed with ESPHome 2026.12.2 and Home Assistant 2026.12.3, on an
@@ -23,6 +25,10 @@ Everything stays on your local network. No cloud and no AI.
   `cyberpunk`, `sakura`. The pet and the background can be resized.
 - **A day of its own**: it sleeps at night, snacks at mealtimes and talks about the weather.
 - **Any colour screen** that ESPHome supports, square, tall, wide or round.
+
+![Eight of the animations, with different colours, hats and backgrounds](pictures/animations.gif)
+
+![On a round screen](pictures/round.gif)
 
 ## Install
 
@@ -287,6 +293,9 @@ Run the tests:
 g++ -std=c++20 -Wall -Wextra -fsanitize=address,undefined tests/test_pet.cpp -o /tmp/test_pet
 /tmp/test_pet && python3 tests/test_names.py /tmp/test_pet
 ```
+
+The pictures on this page are drawn by the same code. After a change, make them again with
+`python3 tools/make_pictures.py` (needs g++ and Pillow).
 
 The text font is the public domain 6x10 "misc-fixed" from
 [Markus Kuhn's collection](https://www.cl.cam.ac.uk/~mgk25/ucs-fonts.html).
