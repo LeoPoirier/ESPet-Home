@@ -137,10 +137,12 @@ class Answer:
         self.rooms, self.hour = int(rooms), float(hour)
         self.outside = float(outside) if outside else None
         self.notifications, self.good = {}, {}
-        self.order = []
+        self.order, self.facts = [], {}
         for item in items:
             kind, room, value, severity = item.split(";")
-            if float(severity) > 0:
+            if kind in ("date", "person"):  # facts, not notifications
+                self.facts[kind, room] = float(value)
+            elif float(severity) > 0:
                 self.order.append(kind)
                 self.notifications[kind, room] = (float(value), float(severity))
             else:

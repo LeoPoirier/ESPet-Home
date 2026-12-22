@@ -29,7 +29,8 @@ class Rooms(unittest.TestCase):
 
     def test_empty_home(self):
         answer = self.home.report()
-        self.assertEqual(answer.text, "0|15.5||")
+        self.assertTrue(answer.text.startswith("0|15.5||"))
+        self.assertFalse(answer.notifications or answer.good)
 
     def test_temperature_limits(self):
         for value, expected in ((17.9, "too_cold"), (18, None), (25, None), (25.1, "too_hot")):
