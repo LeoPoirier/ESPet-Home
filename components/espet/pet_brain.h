@@ -45,6 +45,18 @@ const WeatherInfo WEATHER_INFO[] = {
 };
 const Anim WEATHER_SHOWS[] = {SUNBATHE, LOOK_AROUND, WANDER, RAIN, STARTLED, SHIVER, LOOK_AROUND, DOOR_OPEN};
 
+// Special days, and what the pet does then
+struct Occasion {
+  int from, to;               // 1224 = the 24th of December
+  Topic topic;
+  Anim show;
+};
+const Occasion OCCASIONS[] = {
+  {1224, 1226, XMAS, CELEBRATE}, {1231, 1231, NEW_YEAR, CELEBRATE}, {101, 101, NEW_YEAR, CELEBRATE},
+  {1031, 1031, HALLOWEEN, SPOOKY},
+};
+struct Birthday { std::string name; int date; };
+
 struct Character {
   const char *name;
   int color, eyes, hat;       // default look
@@ -61,6 +73,8 @@ class Brain {
   Player player;
   int behaviour = COMPANION;
   bool goodNews = true;                  // also say when things are fine
+  bool seasons = true;                   // hats and wishes on special days
+  std::vector<Birthday> birthdays;
   float interval = 15;                   // seconds between two things it does
   float sleepFrom = 22, sleepTo = 8;     // hours. The same twice = never sleeps
 
@@ -97,6 +111,15 @@ class Brain {
     const Report &r = active_();
     return night(now) && (r.notifications.empty() || r.notifications[0].severity < 9);
   }
+  // The hat of the day, or -1 for its own
+  int seasonHat() const {
+    const int today = active_().date;
+    if (!seasons || today == 0 || today == ownHatOn_) return -1;
+    if (birthday_() != nullptr || today == 1231 || today == 101) return PARTY_HAT;
+    return today >= 1201 && today <= 1226 ? SANTA_HAT : -1;
+  }
+  // Someone chose a hat, so it wears that one for the rest of the day
+  void keepOwnHat() { ownHatOn_ = active_().date; }
 
   // --- What it is asked to do ---
   // Plays once, or for a few seconds if the animation is an endless one
@@ -263,6 +286,7 @@ class Brain {
       return complain_(now, say);
     }
     if (night(now) && random_(now) % 4 != 0) return false;         // mostly sleeps through
+    if (celebrate_(now, say)) return true;
     int dice = random_(now) % 100;
     if (!r.notifications.empty() && dice < me.complains) return complain_(now, say);
     int sky = weatherOf_(r.weather);
@@ -286,6 +310,25 @@ class Brain {
     if (meal && random_(now) % 4 == 0) return SNACK;
     if (random_(now) % 150 == 0) return RARE[random_(now) % 5];
     return OFTEN[random_(now) % 14];
+  }
+
+  int ownHatOn_ = -1;
+  const Birthday *birthday_() const {
+    for (auto &b : birthdays)
+      if (b.date == active_().date) return &b;
+    return nullptr;
+  }
+  // Now and then on a special day
+  bool celebrate_(float now, std::string &say) {
+    const int today = active_().date;
+    if (!seasons || today == 0) return false;
+    const Birthday *birthday = birthday_();
+    const Occasion *occasion = nullptr;
+    for (auto &o : OCCASIONS)
+      if (today >= o.from && today <= o.to) occasion = &o;
+    if ((birthday == nullptr && occasion == nullptr) || random_(now) % 5 != 0) return false;
+    if (birthday != nullptr) return show_(BIRTHDAY, PARTY, {"", birthday->name, NAN, 0}, now, say);
+    return show_(occasion->show, occasion->topic, {"", "", NAN, 0}, now, say);
   }
 
   // The notifications take turns, worst first

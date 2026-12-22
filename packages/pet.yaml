@@ -163,6 +163,7 @@ select:
       - Beanie
       - Top hat
       - Party
+      - Santa
     lambda: return id(pet)->get_hat();
     set_action:
       - lambda: id(pet)->set_hat(x);

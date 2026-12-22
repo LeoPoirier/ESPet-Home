@@ -76,7 +76,11 @@ void PetScreen::render_(float now) {
       pose.bars[i].y *= size;
     }
   }
-  r.draw(this->look, pose, this->background_.data());
+  pet_core::Look look = this->look;
+  const int season_hat = this->brain.seasonHat();
+  if (season_hat >= 0)
+    look.hat = season_hat;
+  r.draw(look, pose, this->background_.data());
   this->bubble_->draw(now, (int) ((r.center + pose.x) * this->scale_ / this->text_scale_));
 }
 

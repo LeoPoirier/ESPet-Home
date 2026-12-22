@@ -107,6 +107,9 @@ behaviour; these are the companion's:
 - **Good news** can be switched off in the settings.
 - **From 22:00 to 8:00 it sleeps**, and only gets up for about one turn in four.
 - **While it sleeps the screen is dimmed**. Change how much with `night_brightness`, see [Options](#options).
+- **On special days** it joins in: a Santa hat from 1 to 26 December, and wishes at Christmas, New Year,
+  Halloween and on the `birthdays` you give it. Choose another hat and it keeps yours for the rest of
+  the day. `seasons: false` switches all of this off.
 - **At mealtimes** (8 to 9, 12 to 14 and 20 to 21) it often has a snack.
 - **"Ask Home Assistant now"** makes it look around, then always answer, even when nothing changed.
 - **Emergencies** (smoke, gas, carbon monoxide, water) wake it up and it repeats them every turn, with
@@ -125,7 +128,7 @@ espet:
   # Each behaviour has its own look. Change it with:
   color: mint              # mint, sky, lilac, pink, coral, sun, snow, night, or "#RRGGBB"
   eyes: round              # round, sparkly, happy, sleepy, grumpy, surprised
-  hat: beanie              # none, leaf, crown, beanie, top_hat, party
+  hat: beanie              # none, leaf, crown, beanie, top_hat, party, santa
 
   pet_size: 100%           # 50% to 150%. Hats may leave the screen when it is very big
   background_size: 100%    # 100% to 200%
@@ -133,6 +136,9 @@ espet:
   round: false             # true keeps the speech bubble inside a round screen
 
   good_news: true          # also say when things are fine
+  seasons: true            # hats and wishes on special days, see below
+  birthdays:               # month-day
+    Alex: "03-14"
   animation_interval: 15s
   sleep: {from: 22, to: 8} # hours. The same twice = never sleeps
 

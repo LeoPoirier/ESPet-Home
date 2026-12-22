@@ -21,6 +21,7 @@ struct Report {
   std::vector<Notification> goodNews;        // what is fine, in any order
   int rooms{0};                              // rooms that have at least one usable sensor
   float hour{-1};                            // local time, 13.5 = 13:30. -1 = unknown
+  int date{0};                               // 1224 = the 24th of December. 0 = unknown
   std::string weather;                       // a Home Assistant weather condition, or empty
   float outside{NAN};                        // degrees C
 };
@@ -36,7 +37,8 @@ inline std::vector<std::string> split(const std::string &text, char by) {
   return parts;
 }
 
-// Parses "rooms|hour|weather|outside" followed by any number of "|kind;room;value;severity"
+// Parses "rooms|hour|weather|outside" followed by any number of "|kind;room;value;severity".
+// The date comes the same way: "|date;;1224;0"
 inline bool parse_report(const std::string &text, Report &out) {
   auto parts = split(text, '|');
   if (parts.size() < 4 || parts[0].empty() || parts[1].empty())
@@ -51,6 +53,10 @@ inline bool parse_report(const std::string &text, Report &out) {
     auto field = split(parts[i], ';');
     if (field.size() != 4 || field[0].empty())
       return false;
+    if (field[0] == "date") {
+      report.date = atoi(field[2].c_str());
+      continue;
+    }
     Notification n{field[0], field[1], strtof(field[2].c_str(), nullptr), strtof(field[3].c_str(), nullptr)};
     (n.severity > 0 ? report.notifications : report.goodNews).push_back(n);
   }

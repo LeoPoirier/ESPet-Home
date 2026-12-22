@@ -1,5 +1,6 @@
 """ESPet: a pet that lives on a small screen and feels how your home is doing."""
 
+from datetime import datetime
 from pathlib import Path
 import zlib
 
@@ -50,12 +51,14 @@ CONF_HUMIDITY = "humidity"
 CONF_BATTERY = "battery"
 CONF_PLANTS = "plants"
 CONF_CHORE_LABEL = "chore_label"
+CONF_SEASONS = "seasons"
+CONF_BIRTHDAYS = "birthdays"
 
 # Same names and order as in the pet_*.h files
 BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
 COLORS = ["mint", "sky", "lilac", "pink", "coral", "sun", "snow", "night"]
 EYES = ["round", "sparkly", "happy", "sleepy", "grumpy", "surprised"]
-HATS = ["none", "leaf", "crown", "beanie", "top_hat", "party"]
+HATS = ["none", "leaf", "crown", "beanie", "top_hat", "party", "santa"]
 BACKGROUNDS = ["plain", "room", "meadow", "beach", "space", "winter", "cyberpunk", "sakura"]
 ANIMATIONS = [
     "idle", "look_around", "wander", "sleep", "yawn", "jump", "petting", "celebrate",
@@ -98,6 +101,15 @@ def _color(value):
     return _name(COLORS)(value)
 
 
+def _birthday(value):
+    """ "03-14" is the 14th of March. Returns 314."""
+    try:
+        date = datetime.strptime("2000-" + cv.string_strict(value), "%Y-%m-%d")
+    except ValueError as err:
+        raise cv.Invalid('Write a birthday as "month-day", in quotes: "03-14"') from err
+    return date.month * 100 + date.day
+
+
 def _percent(low, high):
     def validator(value):
         if isinstance(value, str) and value.endswith("%"):
@@ -133,6 +145,8 @@ SCREEN_OPTIONS = (
     CONF_HAT,
     CONF_ROUND,
     CONF_SCALE,
+    CONF_SEASONS,
+    CONF_BIRTHDAYS,
 )
 
 
@@ -205,6 +219,8 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
                 cv.Required(CONF_TO): cv.int_range(min=0, max=23),
             }
         ),
+        cv.Optional(CONF_SEASONS): cv.boolean,
+        cv.Optional(CONF_BIRTHDAYS): cv.Schema({cv.string_strict: _birthday}),
         cv.Optional(CONF_ROUND): cv.boolean,
         cv.Optional(CONF_SCALE): cv.int_range(min=1, max=20),
     }
@@ -311,6 +327,10 @@ async def to_code(config):
             cg.add(var.set_animation_interval(config[CONF_ANIMATION_INTERVAL].total_seconds))
         if CONF_SLEEP in config:
             cg.add(var.set_sleep(config[CONF_SLEEP][CONF_FROM], config[CONF_SLEEP][CONF_TO]))
+        if CONF_SEASONS in config:
+            cg.add(var.set_seasons(config[CONF_SEASONS]))
+        for name, date in config.get(CONF_BIRTHDAYS, {}).items():
+            cg.add(var.add_birthday(name, date))
         look = [
             str(config.get(key))
             for key in (
