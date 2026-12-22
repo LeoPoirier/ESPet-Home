@@ -72,6 +72,7 @@ select:
       - light_on
       - low_battery
       - chore
+      - thirsty_plant
       - water_leak
       - smoke
       - gas
@@ -81,16 +82,18 @@ select:
       - good_humidity
       - all_closed
       - good_batteries
+      - good_plant
     initial_option: "Off"
     set_action:
       - lambda: |-
           static const std::map<std::string, float> VALUES = {
               {"too_cold", 14.5f}, {"too_hot", 29}, {"stale_air", 1600}, {"too_humid", 82},
               {"too_dry", 21}, {"left_open", 25}, {"rain_in", 5}, {"light_on", 2}, {"low_battery", 6},
-              {"good_temperature", 21}, {"good_air", 560}, {"good_humidity", 48}, {"good_batteries", 64}};
+              {"good_temperature", 21}, {"good_air", 560}, {"good_humidity", 48}, {"good_batteries", 64},
+              {"thirsty_plant", 14}, {"good_plant", 58}};
           std::string notification = x == "Off" ? std::string() : x.str();
           auto value = VALUES.find(notification);
-          id(pet)->simulate(notification, notification == "chore" ? "Laundry" : notification == "low_battery" ? "Door sensor" : "Kitchen",
+          id(pet)->simulate(notification, notification == "chore" ? "Laundry" : notification.find("plant") != std::string::npos ? "Monstera" : notification == "low_battery" ? "Door sensor" : "Kitchen",
                             value == VALUES.end() ? 0 : value->second);
   - platform: template
     id: espet_debug_weather

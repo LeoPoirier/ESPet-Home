@@ -46,6 +46,7 @@ CONF_TO = "to"
 CONF_WEATHER = "weather"
 CONF_HUMIDITY = "humidity"
 CONF_BATTERY = "battery"
+CONF_PLANTS = "plants"
 CONF_CHORE_LABEL = "chore_label"
 
 # Same names and order as in the pet_*.h files
@@ -172,6 +173,9 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_BATTERY, default={}): cv.Schema(
             {cv.Optional(CONF_MIN, default=10): cv.int_range(min=0, max=100)}
         ),
+        cv.Optional(CONF_PLANTS, default={}): cv.Schema(
+            {cv.Optional(CONF_MIN, default=25): cv.int_range(min=0, max=100)}
+        ),
         cv.Optional(CONF_WEATHER, default="auto"): _weather,
         cv.Optional(CONF_CHORE_LABEL, default="espet_chore"): _label,
         cv.Optional(CONF_IGNORE_LABEL, default="espet_ignore"): _label,
@@ -244,6 +248,7 @@ def build_template(config):
         f"'{config[CONF_WEATHER]}' -%}}"
     )
     lines[1] = _own_names()
+    lines[2] = f"{{%- set plant_min = {config[CONF_PLANTS][CONF_MIN]} -%}}"
     return "".join(lines)
 
 

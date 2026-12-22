@@ -1,5 +1,6 @@
 {%- set temp_min, temp_max, co2_max, hum_min, hum_max, battery_min, open_after, ignore, chore, weather = 18, 25, 1000, 30, 70, 10, 600, 'espet_ignore', 'espet_chore', 'auto' -%}
 {%- set own = [] -%}
+{%- set plant_min = 25 -%}
 {%- set skip = label_entities(ignore) -%}
 {%- set skip_devices = label_devices(ignore) -%}
 {%- set outside = states.weather | map(attribute='entity_id') | reject('in', skip) | list -%}
@@ -19,7 +20,11 @@
 {%- set on = is_state(e, 'on') -%}
 {%- if e.startswith('sensor.') and is_number(states(e)) -%}
 {%- set v = states(e) | float -%}
-{%- if soil and kind != 'battery' -%}
+{%- if kind == 'moisture' or (soil and kind == 'humidity') -%}
+{%- set name = (device_attr(e, 'name_by_user') or device_attr(e, 'name') or state_attr(e, 'friendly_name') or '') | regex_replace('(?i)[ _-]*(soil|moisture|humidity).*', '') or room -%}
+{%- set ns.list = ns.list + [{'p': 'thirsty_plant', 'r': name, 'v': v | round(0) | int, 's': (plant_min - v) / 10 + 0.5 if v < plant_min else 0}] -%}
+{%- if v >= plant_min -%}{%- set ns.good = ns.good + [{'p': 'good_plant', 'r': name, 'v': v | round(0) | int}] -%}{%- endif -%}
+{%- elif soil and kind != 'battery' -%}
 {%- elif kind == 'temperature' -%}
 {%- set c = (v - 32) / 1.8 if state_attr(e, 'unit_of_measurement') == '°F' else v -%}
 {%- if 5 <= c <= 45 -%}{%- set found.temps = found.temps + [c] -%}{%- endif -%}

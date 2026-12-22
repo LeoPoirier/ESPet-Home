@@ -134,6 +134,7 @@ espet:
   humidity: {min: 30, max: 70}
   co2: {max: 1000}
   battery: {min: 10}
+  plants: {min: 25}        # soil moisture in %
   openings: {after: 10min}
   weather: auto            # the first weather entity it finds, one of yours, or none
   ignore_label: espet_ignore
@@ -212,8 +213,9 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 | `rain_in` | the same ones | open while it rains | |
 | `light_on` | any light | on while every person is away | |
 | `low_battery` | `battery` | below 10% | `good_batteries`, all above 20% |
+| `thirsty_plant` | soil sensors: `moisture` in %, or `humidity` with "soil" in the entity name | below 25% | `good_plant` |
 | `chore` | anything labelled `espet_chore` | see below | |
-| `water_leak` | `moisture` | at once | |
+| `water_leak` | `moisture`, wet or dry | at once | |
 | `smoke`, `gas`, `carbon_monoxide` | the type of that name | at once | |
 
 It also uses the **weather** entity, the **time**, and whether **people** are home.
@@ -240,6 +242,7 @@ It changes nothing.
 | **An inside door that may stay open** | Give it the label `espet_ignore`. |
 | **More or less time before an open door counts** | `openings: {after: 5min}` under `espet:`. It applies to all doors and windows. |
 | **Other limits** | `temperature: {min: 16, max: 24}` and so on, see [Options](#options). They apply to all rooms. |
+| **A plant to water** | Assign its soil sensor to an area. The pet uses the device's name without "soil": rename the device "Monstera soil" and it says "Your Monstera is thirsty!" Change the limit with `plants: {min: 30}`. |
 | **Laundry, dishwasher, bin day** | Give the entity the label `espet_chore`. The pet reminds you, by the entity's name, while its state is `on`, `done`, `finished`, `complete`, `end` or `full`. A calendar is `on` during an event, so it works for bin day. |
 | **Lights left on** | Assign the lights to areas, and link a phone to your person in **Settings > People**. While its state is `unknown`, the pet assumes someone is home. |
 | **Anything it should not mention** | The label `espet_ignore`, on an entity, a device or a whole area. |
@@ -253,9 +256,9 @@ over Wi-Fi.
 - When a room has several sensors of one kind, it uses the median.
 - Temperatures outside 5 to 45 °C are ignored, so a fridge or freezer won't worry the pet.
 - Sensors that belong to a weather service are skipped, even if it is assigned to a room. So is the
-  pet's own backlight, and what soil sensors measure (those with "soil" in their entity name).
+  pet's own backlight, and the temperature of the soil.
 - The order depends on severity: 1 per 3 °C or 500 ppm over the limit (5 at most), 1 per 10% humidity,
-  1 to 3 for an open door, 4 for rain coming in, 1 for a chore, 0.8 for a light, 0.5 for a battery,
+  1 to 3 for an open door, 4 for rain coming in, 1 for a chore, 0.5 and up for a plant, 0.8 for a light, 0.5 for a battery,
   9 for a leak, 10 for smoke, gas and carbon monoxide.
 - Home Assistant sends up to 20 notifications, worst first, and up to 30 pieces of good news.
 
@@ -301,4 +304,5 @@ The text font is the public domain 6x10 "misc-fixed" from
 - [ ] Accept a request with a button, such as turning off a light
 - [ ] Ready-made firmware to flash from the browser, without the Device Builder
 - [x] Good news, and sentences that don't repeat
-- [ ] More notifications: energy use, a forgotten oven or iron, freezer too warm, plants to water
+- [x] Thirsty plants
+- [ ] More notifications: energy use, a forgotten oven or iron, freezer too warm

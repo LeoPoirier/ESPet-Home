@@ -1,7 +1,7 @@
 // Everything the pet can say. Edit freely: up to 12 sentences each, it uses them all before it
 // repeats one. Keep them under about 45 letters so they fit in the bubble.
 //
-// {room} is the room, or the name of the chore or device. {value} is the number that goes with it;
+// {room} is the room, or the name of the chore, device or plant. {value} is the number that goes with it;
 // for the weather, the temperature outside. Good news gets a relieved face in front.
 #pragma once
 
@@ -11,9 +11,9 @@ enum Behaviour { COMPANION, DRAMA_QUEEN, ZEN_PLANT, BEHAVIOURS };
 
 enum Topic {
   // Notifications, in the same order as NOTIFICATION_INFO
-  TOO_COLD, TOO_HOT, STALE, TOO_HUMID, TOO_DRY, LEFT_OPEN, RAIN_IN, LIGHT_ON, LOW_BATTERY, CHORE,
+  TOO_COLD, TOO_HOT, STALE, TOO_HUMID, TOO_DRY, LEFT_OPEN, RAIN_IN, LIGHT_ON, LOW_BATTERY, CHORE, THIRSTY,
   LEAK, SMOKE, GAS, MONOXIDE,
-  GOOD_TEMP, GOOD_AIR, GOOD_HUMIDITY, ALL_CLOSED, GOOD_BATTERIES, NOTIFICATIONS,
+  GOOD_TEMP, GOOD_AIR, GOOD_HUMIDITY, ALL_CLOSED, GOOD_BATTERIES, GOOD_PLANT, NOTIFICATIONS,
   // Weather
   SUNNY = NOTIFICATIONS, CLEAR_NIGHT, CLOUDY, RAINY, STORMY, SNOWY, FOGGY, WINDY, WEATHER_END,
   // The rest
@@ -79,6 +79,11 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "A little reminder: {room}", "{room} is waiting for you.", "When you have a minute: {room}",
       "I'd help if I had arms: {room}", "{room}, and then we rest!",
       "Psst... {room}", "We can do it! {room}"},
+    { // Thirsty plant
+      "Your {room} is thirsty!", "Water for {room}, please: {value}.", "{room} is dreaming of rain.",
+      "A little drink for {room}?", "{room} looks a bit droopy.", "The soil of {room} is at {value}.",
+      "Shall we water {room} together?", "{room} says: glug glug?", "Psst, {room} needs you.",
+      "Don't forget {room} today."},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "The {room} is {value}, the perfect temperature.", "{value} in the {room}. Just right!",
@@ -108,6 +113,10 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "No batteries to change today!", "The sensors are wide awake.",
       "Plenty of battery everywhere.", "Lowest battery is {value}. We're fine!",
       "All my little friends are charged."},
+    { // Good plant
+      "Your {room} is happy!", "{room} has plenty to drink: {value}.", "{room} is growing, I'm sure of it.",
+      "I said hello to {room}. It waved!", "{room} feels great today.", "{room} loves you.",
+      "No water for {room} today, all good.", "What a lovely leaf, {room}!"},
     { // Sunny
       "{value} and sunny. Let's go out!", "What a lovely sun!", "Sunny outside, {value}.",
       "Sunglasses weather! {value}.", "The sun says hello.", "A walk? It's sunny!",
@@ -213,6 +222,11 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "{room}! A queen does NOT do chores.", "It's been WAITING! {room}!",
       "History will judge you: {room}!", "{room}! Before I lose my MIND!",
       "The horror! The mess! {room}!", "Servants! Oh, it's only you. {room}!"},
+    { // Thirsty plant
+      "{room} is DYING of thirst!", "Water! For {room}! RUN!", "{room} is a SALAD by tomorrow!",
+      "{value}! {room} lives in a DESERT!", "I hear {room} SCREAMING!", "{room} is writing its last will!",
+      "Murderer! Look at {room}!", "One drop! For poor {room}!", "{room} wilts. I wilt. We ALL wilt.",
+      "Somebody save {room}! Not me. You!"},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "{value} in the {room}. Finally, LUXURY!", "The {room} is worthy of me. {value}.",
@@ -239,6 +253,10 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "All batteries LIVE! Rejoice!", "{value} at the lowest! They'll SURVIVE!",
       "No funerals today! All charged.", "My loyal sensors are full of life!",
       "Power! POWER! {value} or more!", "Batteries sparkle. Almost like me."},
+    { // Good plant
+      "{room} THRIVES! Like me!", "{room} is lovely. I am lovelier.", "{value}! {room} drinks like a QUEEN!",
+      "Bravo, {room}! What foliage!", "{room} lives! Rejoice!", "{room} and I. Two beauties.",
+      "I allow {room} to share my light."},
     { // Sunny
       "Finally, a SPOTLIGHT worthy of me!", "{value}! My sunglasses! NOW!",
       "The sun came out to see ME.", "I sparkle! {value} of pure ME!",
@@ -302,12 +320,14 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     {"{room}", "{room}. False sun.", "{room}. Light, alone.", "{room}. Let it rest."},
     {"{room}", "{room}. {value}", "{room}. Fading.", "{room}. All things end."},
     {"{room}", "{room}. Now, or later.", "{room}. One step.", "{room}. It waits."},
+    {"{room}. Thirst.", "{room}. My friend. Water.", "{value}. Dry roots.", "{room}. Asks for rain.", "{room}"},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     {"{room}. {value}. Good.", "{room}. Balance.", "{room}. Spring.", "{value}. Harmony."},
     {"{room}. Clear air.", "{room}. Mountain top.", "{room}. Breathe in.", "{room}. Forest."},
     {"{room}. Soft air.", "{room}. {value}. Good.", "{room}. Gentle dew."},
     {"All closed. All calm.", "Closed. At peace.", "No wind within."},
     {"Energy flows.", "All awake.", "{value}. Enough."},
+    {"{room}. Friend.", "{room}. Rooted. Well.", "{room}. {value}. Good.", "We grow, {room}."},
     {"{value}. Sun.", "Light. Leaf. Joy.", "{value}", "Growing.", "The sun gives."},
     {"{value}. Stars.", "Moon.", "{value}", "The night rests."},
     {"{value}. Clouds pass.", "Clouds. No matter.", "{value}", "Grey is a colour."},

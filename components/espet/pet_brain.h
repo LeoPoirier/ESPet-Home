@@ -25,11 +25,13 @@ const NotificationInfo NOTIFICATION_INFO[NOTIFICATIONS] = {
   {"too_cold", SHIVER, "%.1f\xC2\xB0"}, {"too_hot", MELT, "%.1f\xC2\xB0"}, {"stale_air", STALE_AIR, "%.0f ppm"},
   {"too_humid", STALE_AIR, "%.0f%%"},     {"too_dry", FAINT, "%.0f%%"},      {"left_open", DOOR_OPEN, "%.0f min"},
   {"rain_in", RAIN, "%.0f min"},        {"light_on", DISCO, "%.0f"},       {"low_battery", YAWN, "%.0f%%"},
-  {"chore", BIN_DAY, "%.0f"},           {"water_leak", STARTLED, "%.0f"},  {"smoke", STARTLED, "%.0f"},
+  {"chore", BIN_DAY, "%.0f"},           {"thirsty_plant", MELT, "%.0f%%"},
+            {"water_leak", STARTLED, "%.0f"},  {"smoke", STARTLED, "%.0f"},
   {"gas", STARTLED, "%.0f"},            {"carbon_monoxide", STARTLED, "%.0f"},
   // Good news
   {"good_temperature", RELIEVED, "%.1f\xC2\xB0"}, {"good_air", RELIEVED, "%.0f ppm"},
   {"good_humidity", RELIEVED, "%.0f%%"}, {"all_closed", RELIEVED, "%.0f"}, {"good_batteries", RELIEVED, "%.0f%%"},
+  {"good_plant", RELIEVED, "%.0f%%"},
 };
 
 struct WeatherInfo {

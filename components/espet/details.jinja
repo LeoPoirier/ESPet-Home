@@ -7,7 +7,7 @@
 {%- set e = s.entity_id -%}
 {%- set kind = s.attributes.device_class | default('') -%}
 {%- set binary = s.domain == 'binary_sensor' -%}
-{%- set wanted = s.domain in ['climate', 'light'] or (kind in types[:4] and not binary) or (kind in types[4:] and binary) -%}
+{%- set wanted = s.domain in ['climate', 'light'] or (kind in types[:4] + ['moisture'] and not binary) or (kind in types[4:] and binary) -%}
 {%- set untyped = s.domain == 'sensor' and not kind and s.attributes.unit_of_measurement | default('') in ['°C', '°F', 'ppm'] -%}
 {%- if wanted or untyped -%}
 {%- set area = area_id(e) -%}
@@ -17,12 +17,12 @@
   else 'no room' if not area
   else 'label ' ~ ignore if e in label_entities(ignore) or device_id(e) in label_devices(ignore) or area in label_areas(ignore)
   else 'this is me' if device_attr(e, 'name') in own
-  else 'soil, not air' if 'soil' in e and kind != 'battery'
+  else 'soil, not air' if 'soil' in e and kind == 'temperature'
   else 'belongs to the weather' if device_id(e) in weather_devices
   else 'state is ' ~ value if value in ['unknown', 'unavailable', none] or (s.domain == 'sensor' and not is_number(value))
   else 'not a room temperature' if (kind == 'temperature' and not binary or s.domain == 'climate') and is_number(c) and not 5 <= c | float <= 45 and not (s.domain == 'climate' and 41 <= c | float <= 113)
   else '' -%}
-{%- set line = (area_name(e) or '-') ~ ' | ' ~ (kind if kind and s.domain not in ['climate', 'light'] else s.domain) ~ ' | ' ~ value ~ ' | ' ~ s.name | truncate(40, true, '') -%}
+{%- set line = (area_name(e) or '-') ~ ' | ' ~ ('plant' if not binary and (kind == 'moisture' or kind == 'humidity' and 'soil' in e) else kind if kind and s.domain not in ['climate', 'light'] else s.domain) ~ ' | ' ~ value ~ ' | ' ~ s.name | truncate(40, true, '') -%}
 {%- if why -%}{%- set ns.unused = ns.unused + [line ~ ' | ' ~ why] -%}{%- else -%}{%- set ns.used = ns.used + [line] -%}{%- endif -%}
 {%- endif -%}
 {%- endfor -%}
