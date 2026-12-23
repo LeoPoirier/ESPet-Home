@@ -39,6 +39,8 @@ CONF_EYES = "eyes"
 CONF_HAT = "hat"
 CONF_ROUND = "round"
 CONF_SCALE = "scale"
+CONF_BACKLIGHT = "backlight"
+CONF_NIGHT_BRIGHTNESS = "night_brightness"
 CONF_ANIMATION_INTERVAL = "animation_interval"
 CONF_PET_SIZE = "pet_size"
 CONF_GOOD_NEWS = "good_news"
@@ -56,8 +58,6 @@ CONF_CHORE_LABEL = "chore_label"
 CONF_SEASONS = "seasons"
 CONF_BIRTHDAYS = "birthdays"
 CONF_SNOOZE = "snooze"
-CONF_BACKLIGHT = "backlight"
-CONF_NIGHT_BRIGHTNESS = "night_brightness"
 
 # Same names and order as in the pet_*.h files
 BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
@@ -137,12 +137,12 @@ def _weather(value):
 
 
 SCREEN_OPTIONS = (
+    CONF_BACKLIGHT,
+    CONF_NIGHT_BRIGHTNESS,
     CONF_ON_SLEEP,
     CONF_ON_WAKE,
     CONF_WELCOME,
     CONF_SNOOZE,
-    CONF_BACKLIGHT,
-    CONF_NIGHT_BRIGHTNESS,
     CONF_GOOD_NEWS,
     CONF_ANIMATION_INTERVAL,
     CONF_PET_SIZE,
@@ -216,6 +216,8 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_ON_SLEEP): automation.validate_automation(single=True),
         cv.Optional(CONF_ON_WAKE): automation.validate_automation(single=True),
         cv.Optional(CONF_DISPLAY_ID): cv.use_id(display.Display),
+        cv.Optional(CONF_BACKLIGHT): cv.use_id(light.LightState),
+        cv.Optional(CONF_NIGHT_BRIGHTNESS): _percent(1, 100),
         cv.Optional(CONF_BEHAVIOUR): _name(BEHAVIOURS),
         cv.Optional(CONF_BACKGROUND): _name(BACKGROUNDS),
         cv.Optional(CONF_COLOR): _color,
@@ -238,8 +240,6 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_SEASONS): cv.boolean,
         cv.Optional(CONF_BIRTHDAYS): cv.Schema({cv.string_strict: _birthday}),
         cv.Optional(CONF_SNOOZE): cv.positive_time_period_seconds,
-        cv.Optional(CONF_BACKLIGHT): cv.use_id(light.LightState),
-        cv.Optional(CONF_NIGHT_BRIGHTNESS): _percent(1, 100),
         cv.Optional(CONF_ROUND): cv.boolean,
         cv.Optional(CONF_SCALE): cv.int_range(min=1, max=20),
     }
