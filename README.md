@@ -26,6 +26,25 @@ Everything stays on your local network. No cloud and no AI.
 
 ![Eight of the animations, with different colours, hats and backgrounds](pictures/animations.gif)
 
+## Three characters
+
+The same home, told in three ways:
+
+| | `companion` | `drama_queen` | `zen_plant` |
+|---|---|---|---|
+| **In short** | Kind and a little silly | Everything is about her | Few words, no hurry |
+| **The bedroom is cold** | "Socks on! The bedroom is at 16°C." | "PENGUINS! In the bedroom!" | "Bedroom. Even stones shiver." |
+| **The office is stuffy** | "Yawn... the office needs some air." | "This air has been used TWICE! Office!" | "Office. A pond without wind." |
+| **A plant is thirsty** | "Fern looks a bit droopy." | "Fern is a SALAD by tomorrow!" | "Fern bows. Not from respect." |
+| **It rains** | "Rain outside, tea inside?" | "The sky weeps for ME." | "Rain. No hurry." |
+| **You solved it** | "I knew I could count on you." | "I'll put you in my will!" | *(a happy jump, in silence)* |
+| **You come home** | "Alex! Tell me everything!" | "Alex! I aged a THOUSAND years!" | "Shoes off. Breathe, Alex." |
+| **All is well** | "The house is purring." | "Nothing wrong?! How BORING." | "Nothing to add." |
+
+They also differ in patience: the drama queen brings up problems the most often, the zen plant the least.
+Emergencies use the same clear words for all three. Everything they can say is in
+[`pet_sayings.h`](components/espet/pet_sayings.h).
+
 ## What you need
 
 - Home Assistant, with the ESPHome Device Builder

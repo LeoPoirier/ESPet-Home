@@ -166,6 +166,23 @@ static void test_sentences() {
     }
 }
 
+// A sentence about a room or a thing says which one, and a behaviour doesn't use the same one for two occasions
+static void test_clear_sentences() {
+  for (auto &behaviour : SAYINGS) {
+    std::set<std::string> all;
+    for (int topic = 0; topic < TOPICS; topic++)
+      for (int i = 0; i < MAX_LINES && behaviour[topic][i] != nullptr; i++) {
+        const std::string s = behaviour[topic][i];
+        const bool wholeHome = topic >= NOTIFICATIONS || topic == MUCH_POWER || topic == ALL_CLOSED || topic == GOOD_BATTERIES;
+        if (!wholeHome && s.find("{room}") == std::string::npos) printf("Which one? %s\n", s.c_str());
+        CHECK(wholeHome || s.find("{room}") != std::string::npos);
+        const bool isNew = all.insert(s).second || s == "...";      // the zen plant's silence
+        if (!isNew) printf("Twice: %s\n", s.c_str());
+        CHECK(isNew);
+      }
+  }
+}
+
 static void test_seasons() {
   World w;
   w.brain.setLinked(true);
@@ -833,6 +850,7 @@ int main(int argc, char **) {
   test_notifications();
   test_good_news();
   test_sentences();
+  test_clear_sentences();
   test_seasons();
   test_welcome();
   test_got_it();

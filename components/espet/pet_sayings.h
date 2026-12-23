@@ -53,7 +53,7 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "Laundry drying in the {room}?", "The {room} windows must be foggy."},
     { // Too dry
       "The air in the {room} is dry.", "Only {value} humidity in the {room}.",
-      "The plants in the {room} are thirsty.", "A bowl of water for the {room}?",
+      "The {room} plants would like some mist.", "A bowl of water for the {room}?",
       "My throat tickles in the {room}.", "Drink something! The {room} is dry.",
       "{value} in the {room}. Dry lips?", "The {room} could use a little moisture.",
       "Careful, static sparks in the {room}!", "It's a bit of a desert in the {room}."},
@@ -90,16 +90,20 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "Don't forget {room} today."},
     { // Appliance left on
       "Is the {room} still on?", "Did we forget the {room}?", "Psst, the {room} is on.",
-      "The {room} would like a break.", "Shall we switch off the {room}?", "Careful, the {room} is still on!"},
+      "The {room} would like a break.", "Shall we switch off the {room}?", "Careful, the {room} is still on!",
+      "The {room} has worked enough today.", "Are you still using the {room}?"},
     { // Fridge or freezer too warm
       "{room} is too warm: {value}!", "{room}: is the door open?", "The ice cream! Check {room}!",
-      "{room} is at {value}. Quick!", "Something is melting in {room}..."},
+      "{room} is at {value}. Quick!", "Something is melting in {room}...",
+      "Did {room} get unplugged?", "Brrr? No, {room} is at {value}."},
     { // Rain soon. {room} has something open
       "Rain is coming, and the {room} is open.", "Close the {room} soon? I smell rain.",
-      "Clouds on their way! The {room} is open.", "It will rain soon. The {room} is open!"},
+      "Clouds on their way! The {room} is open.", "It will rain soon. The {room} is open!",
+      "Let's beat the rain to the {room}!", "The {room} is open. Umbrella for the sofa?"},
     { // Much power
       "We're using a lot of power: {value}.", "{value}! Is everything on?",
-      "The meter is running fast: {value}.", "{value} right now. Anything to switch off?"},
+      "The meter is running fast: {value}.", "{value} right now. Anything to switch off?",
+      "Busy house! {value} at once.", "Could something wait? We're at {value}."},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "The {room} is {value}, the perfect temperature.", "{value} in the {room}. Just right!",
@@ -206,38 +210,38 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
 
   { // ---------------------------------------------------------------- Drama queen
     { // Too cold
-      "The {room} is SOOO cold! I'm DYING!", "{value}?! Tell my story.",
+      "The {room} is SOOO cold! I'm DYING!", "{value} in the {room}?! Tell my story.",
       "I've seen warmer glaciers! {room}!", "PENGUINS! In the {room}!",
-      "I can't feel my crown! {value}!", "The {room}? You mean the ICE PALACE!",
+      "The {room} froze my crown! {value}!", "The {room}? You mean the ICE PALACE!",
       "Bury me with a blanket. {room}. {value}.", "My tears are FREEZING in the {room}!",
-      "Who took the warmth from the {room}?!", "{value}! Is this a FRIDGE?!"},
+      "Who took the warmth from the {room}?!", "Is the {room} a FRIDGE?! {value}!"},
     { // Too hot
       "I'm MELTING! The {room} is lava!", "{value} in the {room}! Fetch my fan!",
       "Is the {room} on the SUN?!", "I'm a PUDDLE. A royal puddle. {room}!",
-      "{value}! You could bake a cake in here!", "The {room} is trying to COOK me!",
+      "{value}! Bake a cake in the {room}!", "The {room} is trying to COOK me!",
       "Ice! Bring ice to the {room}! ALL of it!", "I shall faint. In the {room}. Now.",
-      "My makeup! RUINED! {value}!", "Welcome to the {room}, land of FIRE."},
+      "My makeup! RUINED by the {room}!", "Welcome to the {room}, land of FIRE."},
     { // Stale air
       "Air! I need AIR! {room}!", "The {room}... so stuffy... goodbye...",
-      "{value}! Who breathed it all?!", "The {room} smells of DESPAIR!",
-      "Open a window or lose me FOREVER!", "I'm suffocating! Beautifully! {room}!",
-      "This air has been used TWICE! {room}!", "{value}! That's not air, that's SOUP!",
-      "Tell them the {room} got me...", "My lungs deserve BETTER than this!"},
+      "WHO breathed all the air in the {room}?!", "The {room} smells of DESPAIR!",
+      "Open the {room} or lose me FOREVER!", "I'm suffocating! Beautifully! {room}!",
+      "This air has been used TWICE! {room}!", "That's not air in the {room}, it's SOUP!",
+      "Tell them the {room} got me...", "My lungs deserve BETTER than the {room}!"},
     { // Too humid
-      "The {room} is a SWAMP!", "{value}! My hair is RUINED!", "I'm growing MOSS in the {room}!",
+      "The {room} is a SWAMP!", "{value}! The {room} attacked my HAIR!", "I'm growing MOSS in the {room}!",
       "Are there FROGS in the {room}?!", "The {room} is crying. So am I.",
-      "{value}! I should have brought a boat!", "The {room} is a public BATH!",
-      "I'm wrinkling! ME! Wrinkling!", "Even fish would complain! {room}!"},
+      "The {room}: {value}! Bring my boat!", "The {room} is a public BATH!",
+      "The {room} is wrinkling me! ME!", "Even fish would complain! {room}!"},
     { // Too dry
-      "The {room} is a DESERT!", "{value}! I'm turning to DUST!", "Water... {room}... water...",
-      "I saw a CAMEL in the {room}!", "I'm a RAISIN! A royal raisin!",
-      "{value}! My skin! My beautiful skin!", "Was that a tumbleweed in the {room}?!",
+      "The {room} is a DESERT!", "I'm turning to DUST in the {room}!", "Water... {room}... water...",
+      "I saw a CAMEL in the {room}!", "A royal RAISIN! That's me in the {room}!",
+      "My beautiful skin! Curse you, {room}!", "Was that a tumbleweed in the {room}?!",
       "The {room} drank all my tears!", "Moisturise the {room}! At once!"},
     { // Left open
-      "The {room} is open! We'll be ROBBED!", "Open for {value}! The SCANDAL!",
-      "Are we heating the whole street?!", "Anyone could walk in! {room}!",
+      "The {room} is open! We'll be ROBBED!", "The {room}, open for {value}! SCANDAL!",
+      "The {room} is heating the whole STREET!", "Anyone could walk in! {room}!",
       "The {room}! Were you raised in a BARN?!", "A draught! In MY palace! {room}!",
-      "{value}! Shall I invite the neighbours?!", "Close the {room} before I blow away!",
+      "The {room} is open! Invite the neighbours!", "Close the {room} before I blow away!",
       "The {room} gapes like a WOUND!", "Guards! GUARDS! The {room}!"},
     { // Rain coming in
       "It's raining IN the {room}!", "The {room}! We're SINKING!", "Fetch the lifeboats! {room}!",
@@ -264,16 +268,19 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "Somebody save {room}! Not me. You!"},
     { // Appliance left on
       "The {room} is ON! We'll BURN!", "WHO left the {room} on?!", "The {room}! Save ME first!",
-      "Is the {room} plotting against me?!", "Turn off the {room}! I BEG you!"},
+      "Is the {room} plotting against me?!", "Turn off the {room}! I BEG you!",
+      "The {room} works harder than my butler!"},
     { // Fridge or freezer too warm
       "The ICE CREAM! {room}! RUN!", "{value} in {room}! A TRAGEDY!", "{room} is MELTING! Like my heart!",
       "My frozen peas! {room}! NO!", "{room} has given up on LIFE!"},
     { // Rain soon
       "A STORM approaches! Close the {room}!", "The sky will WEEP into the {room}!",
-      "Rain is coming for the {room}! RUN!", "The {room} is open and rain is NEAR!"},
+      "Rain is coming for the {room}! RUN!", "The {room} is open and rain is NEAR!",
+      "One cloud. One open {room}. One VICTIM!", "Shut the {room}! My velvet HATES water!"},
     { // Much power
       "{value}! Are we launching a ROCKET?", "{value}! The meter is SPINNING!",
-      "My power bill! {value}!", "{value}! Think of my jewels!"},
+      "My power bill! {value}!", "{value}! Think of my jewels!",
+      "{value}! Is there a CONCERT I missed?", "Who is feeding a DRAGON?! {value}!"},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "{value} in the {room}. Finally, LUXURY!", "The {room} is worthy of me. {value}.",
@@ -375,44 +382,98 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "{room} LIVES! Rejoice!", "{room}! Where is my gift?!", "I wept for HOURS, {room}!",
       "{room}! My audience returns!", "Never leave me again, {room}!"}},
 
-  { // ---------------------------------------------------------------- Zen plant: few words
-    {"{room}", "{room}. Cool earth.", "{value}. Slow sap.", "{room}. Winter mind.", "{value}"},
-    {"{room}", "{room}. Long summer.", "{value}. Seek shade.", "{room}. Wilting.", "{value}"},
-    {"{room}", "{room}. Still air.", "{value}. Breathe.", "{room}. Open. Air.", "{value}"},
-    {"{room}", "{room}. Morning dew.", "{value}. Moss.", "{room}. Mist.", "{value}"},
-    {"{room}", "{room}. Dry leaf.", "{value}. Water.", "{room}. Thirst.", "{value}"},
-    {"{room}", "{room}. A breeze.", "{room}. Open.", "{value}. Still open.", "{room}. All flows out."},
-    {"{room}", "{room}. Rain visits.", "{room}. Close.", "{room}. A new pond."},
-    {"{room}", "{room}. False sun.", "{room}. Light, alone.", "{room}. Let it rest."},
-    {"{room}", "{room}. {value}", "{room}. Fading.", "{room}. All things end."},
-    {"{room}", "{room}. Now, or later.", "{room}. One step.", "{room}. It waits."},
-    {"{room}. Thirst.", "{room}. My friend. Water.", "{value}. Dry roots.", "{room}. Asks for rain.", "{room}"},
-    {"{room}. Still on.", "{room}. Let it rest.", "{room}. Flame without cook."},
-    {"{room}. {value}.", "{room}. Spring, too early.", "{room}. The ice lets go."},
-    {"Rain comes. {room}.", "{room}. Open. Soon, rain.", "{room}. The sky darkens."},
-    {"{value}. A fast river.", "{value}. Less is more.", "Much flows. {value}."},
+  { // ---------------------------------------------------------------- Zen plant: few words, but always which room
+    { // Too cold
+      "{room}. Cool earth.", "{room}. {value}. Slow sap.", "{room}. Winter mind.", "Frost dreams of the {room}.",
+      "{room}. Even stones shiver.", "{room}. {value}. A thin sun."},
+    { // Too hot
+      "{room}. Long summer.", "{room}. {value}. Seek shade.", "{room}. Wilting.", "{room}. The sand is awake.",
+      "A slow noon in the {room}.", "{room}. {value}. Bend low."},
+    { // Stale air
+      "{room}. Still air.", "{room}. Breathe... or not.", "{room}. Open. Air.", "Old breath in the {room}.",
+      "{room}. A pond without wind.", "{room}. {value}. Heavy thoughts."},
+    { // Too humid
+      "{room}. Morning dew, all day.", "{room}. {value}. Moss.", "{room}. Mist.", "Mushrooms like the {room}.",
+      "{room}. The walls drink.", "{room}. A cloud sat down."},
+    { // Too dry
+      "{room}. Dry leaf.", "{room}. {value}. Dust.", "{room}. The well is low.", "A cactus would love the {room}.",
+      "{room}. Bark cracks.", "{room}. Where is the dew?"},
+    { // Left open
+      "{room}. A breeze.", "{room}. Open.", "{room}. {value}. Still open.", "{room}. All flows out.",
+      "What enters by the {room}?", "{room}. A gate forgets."},
+    { // Rain coming in
+      "{room}. Rain visits.", "{room}. Close.", "{room}. A new pond.", "{room}. Rain is for roots.",
+      "The river found the {room}."},
+    { // Light left on
+      "{room}. False sun.", "{room}. Light, alone.", "{room}. Dark is also good.", "A moon left in the {room}.",
+      "{room}. Who is it for?"},
+    { // Low battery
+      "{room}. {value}", "{room}. Fading.", "{room}. All things end.", "{room}. Last leaf of autumn.",
+      "{room}. A small flame."},
+    { // Chore
+      "{room}.", "{room}. Now, or later.", "{room}. One step.", "{room}. It waits.",
+      "{room}. Then, tea.", "Do it slowly. {room}."},
+    { // Thirsty plant
+      "{room}. Thirst.", "{room}. My friend. Water.", "{room}. {value}. Dry roots.", "{room}. Asks for rain.",
+      "{room} bows. Not from respect.", "One cup. {room}."},
+    { // Appliance left on
+      "{room}. Still on.", "{room}. Let it rest.", "{room}. Flame without cook.", "{room}. Work without end.",
+      "{room} hums alone."},
+    { // Fridge or freezer too warm
+      "{room}. {value}.", "{room}. Spring, too early.", "{room}. The ice lets go.", "{room}. Snow becomes river."},
+    { // Rain soon
+      "Rain comes. {room}.", "{room}. Open. Soon, rain.", "{room}. The sky darkens.", "Leaves turn. Close the {room}."},
+    { // Much power
+      "{value}. A fast river.", "{value}. Less is more.", "Much flows. {value}.", "{value}. The sun is free."},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
-    {"{room}. {value}. Good.", "{room}. Balance.", "{room}. Spring.", "{value}. Harmony."},
-    {"{room}. Clear air.", "{room}. Mountain top.", "{room}. Breathe in.", "{room}. Forest."},
-    {"{room}. Soft air.", "{room}. {value}. Good.", "{room}. Gentle dew."},
-    {"All closed. All calm.", "Closed. At peace.", "No wind within."},
-    {"Energy flows.", "All awake.", "{value}. Enough."},
-    {"{room}. Friend.", "{room}. Rooted. Well.", "{room}. {value}. Good.", "We grow, {room}."},
-    {"{value}. Sun.", "Light. Leaf. Joy.", "{value}", "Growing.", "The sun gives."},
-    {"{value}. Stars.", "Moon.", "{value}", "The night rests."},
-    {"{value}. Clouds pass.", "Clouds. No matter.", "{value}", "Grey is a colour."},
-    {"{value}. Rain. Good.", "Drink deeply.", "{value}", "Roots rejoice."},
-    {"Thunder. Then silence.", "{value}. Bend, don't break.", "{value}", "It will pass."},
-    {"{value}. Snow.", "White silence.", "{value}", "Sleep, seeds."},
-    {"{value}. Fog.", "Nothing to see. Good.", "{value}", "The path appears."},
-    {"{value}. Wind.", "Sway.", "{value}", "The reed bends."},
-    {"Peace on earth.", "Evergreen.", "Lights in the dark.", "Merry. Quietly."},
-    {"A new ring in the wood.", "Another spring comes.", "Happy new year."},
-    {"Boo. Softly.", "The pumpkin smiles.", "Spirits pass. Wave."},
-    {"{room}. One more ring.", "Happy birthday, {room}.", "Grow well, {room}."},
-    {"Good.", "It is known.", "Let it go."},
-    {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."},
-    {"{room}. Home.", "Welcome, {room}.", "{room} returns. Calm.", "Shoes off. Breathe, {room}.", "The door opens. {room}."}},
+    { // Good temperature
+      "{room}. {value}. Good.", "{room}. Balance.", "{room}. Spring.", "{room}. {value}. Harmony.",
+      "Stay a while. {room}."},
+    { // Good air
+      "{room}. Clear air.", "{room}. Mountain top.", "{room}. Breathe in.", "{room}. Forest.",
+      "{room}. Light thoughts."},
+    { // Good humidity
+      "{room}. Soft air.", "{room}. {value}. Just enough.", "{room}. Gentle dew.", "Ferns approve of the {room}."},
+    { // Everything closed
+      "All closed. All calm.", "Closed. At peace.", "No wind within.", "The shell is whole."},
+    { // Good batteries
+      "Energy flows.", "All awake.", "{value}. Enough.", "Every lantern is lit."},
+    { // Good plant
+      "{room}. Friend.", "{room}. Rooted. Well.", "{room}. {value}. Deep water.", "We grow, {room}.",
+      "{room}. A new leaf. Wait."},
+    { // Sunny
+      "{value}. Sun.", "Light. Leaf. Joy.", "Growing.", "The sun gives.", "Face the light.", "{value}. Warm stones."},
+    { // Clear night
+      "{value}. Stars.", "Moon.", "The night rests.", "Old light, just arrived.", "So much sky."},
+    { // Cloudy
+      "{value}. Clouds pass.", "Clouds. No matter.", "Grey is a colour.", "The sun is behind. Always.",
+      "{value}. Soft light."},
+    { // Rainy
+      "{value}. Rain. Good.", "Drink deeply.", "Roots rejoice.", "Each drop finds its place.", "Rain. No hurry."},
+    { // Stormy
+      "Thunder. Then silence.", "{value}. Bend, don't break.", "It will pass.", "The sky clears its throat.",
+      "Hold the earth."},
+    { // Snowy
+      "{value}. Snow.", "White silence.", "Sleep, seeds.", "Each flake, once.", "A blank page."},
+    { // Foggy
+      "{value}. Fog.", "Nothing to see. Good.", "The path appears.", "A cloud came to sit.", "Near is enough."},
+    { // Windy
+      "{value}. Wind.", "Sway.", "The reed bends.", "Seeds travel today.", "Let the leaves go."},
+    { // Christmas
+      "Peace on earth.", "Evergreen.", "Lights in the dark.", "Merry. Quietly.", "Giving is growing."},
+    { // New Year
+      "A new ring in the wood.", "Another spring comes.", "Happy new year.", "Begin again."},
+    { // Halloween
+      "Boo. Softly.", "The pumpkin smiles.", "Spirits pass. Wave."},
+    { // Birthday
+      "{room}. One more ring.", "Happy birthday, {room}.", "Grow well, {room}."},
+    { // Got it
+      "Good.", "It is known.", "Let it go.", "I can wait. I'm a plant."},
+    {""}, {"..."}, {"..."},   // fixed, no link, checking: silence
+    { // All good
+      "Om.", "All is.", "Peace.", "Now.", "Nothing to add."},
+    { // Welcome home
+      "{room}. Home.", "Welcome, {room}.", "{room} returns. Calm.", "Shoes off. Breathe, {room}.", "The door opens. {room}."}},
 };
 
 }  // namespace pet_core
