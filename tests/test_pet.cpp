@@ -677,57 +677,57 @@ static void test_outside() {
   CHECK(Sky::usualSun(13) > 30 && Sky::usualSun(1) < -30);
 }
 
-static void test_mentioned_once() {
+// Rain that is coming and a high power use are notifications like the others
+static void test_looking_ahead() {
   World w;
   w.brain.setLinked(true);
   Report dry = report();
   dry.open = "Bedroom";
-  auto count = [&](Report r, float minutes, float rain, const char *word = "") {
-    int found = 0;
+  std::string kinds;
+  auto live = [&](Report r, float minutes, float rain) {
+    int told = 0;
+    w.seen.clear();
     for (float t = 0; t < minutes; t++) {
+      Report now = r;
       w.brain.setForecast(rain, w.now);
-      w.brain.setReport(r, w.now);
-      const int before = w.spoken;
+      w.brain.complete(now, w.now);
+      w.brain.setReport(now, w.now);
+      kinds = now.notifications.empty() ? "" : now.notifications[0].kind;
+      w.brain.diary.clear();
       w.run(60);
-      found += w.spoken > before && w.last.find(word) != std::string::npos;
+      for (size_t at = 0; (at = w.brain.diary.find("Message (", at)) != std::string::npos; at++) told++;
     }
-    return found;
+    return told;
   };
-  CHECK(count(dry, 30, -1) == 0);                // no rain
-  CHECK(count(dry, 30, 110) == 0);               // too early
-  CHECK(count(report(), 30, 40) == 0);           // nothing is open
-  Report asleep = dry;
-  asleep.hour = 3;
-  CHECK(count(asleep, 30, 40) == 0);
+  CHECK(live(dry, 30, -1) == 0);                 // no rain
+  CHECK(live(dry, 30, 110) == 0);                // too early
+  CHECK(live(report(), 30, 40) == 0);            // nothing is open
   w.brain.lookAhead = false;
-  CHECK(count(dry, 30, 40) == 0);
+  CHECK(live(dry, 30, 40) == 0);
   w.brain.lookAhead = true;
-  CHECK(count(dry, 120, 40, "edroom") == 1);     // once
-  CHECK(count(dry, 300, 40, "edroom") == 1);     // and once more after six hours
+  int told = live(dry, 60, 40);
+  CHECK(kinds == "rain_soon" && told >= 3 && told <= 12);       // after 5, 10, 20, 30 turns...
+  live(dry, 2, -1);
+  CHECK(!w.seen.count(CELEBRATE));               // the rain went elsewhere, nobody closed it
+  live(dry, 20, 40);
+  live(report({{"rain_in", "Bedroom", 3, 4}}), 2, 0);
+  CHECK(!w.seen.count(CELEBRATE));               // it came in
+  live(report(), 20, -1);
+  live(dry, 20, 40);
+  live(report(), 2, 40);
+  CHECK(w.seen.count(CELEBRATE));                // closed in time
 
   Report much = report(), kettle = report();
   much.power = 4200;
   kettle.power = 900;
-  CHECK(count(much, 10, -1) == 0);               // a kettle is no news
-  CHECK(count(kettle, 5, -1) == 0);
-  CHECK(count(much, 120, -1, "4.2 kW") == 1);
-  CHECK(count(kettle, 5, -1) == 0);
-  CHECK(count(much, 60, -1) == 0);               // it was only low for a moment
-  CHECK(count(kettle, 20, -1) == 0);
-  CHECK(count(much, 60, -1, "4.2 kW") == 1);
-
-  Bubble square(120, false), round(120, true);
-  for (auto &behaviour : SAYINGS)
-    for (int topic : {RAIN_SOON, MUCH_POWER})
-      for (int i = 0; i < MAX_LINES && behaviour[topic][i] != nullptr; i++)
-        for (auto *bubble : {&square, &round}) {
-          std::string s = behaviour[topic][i];
-          for (auto &word : {std::pair<const char *, const char *>{"{room}", "living room"}, {"{value}", "12.5 kW"}})
-            if (s.find(word.first) != std::string::npos) s.replace(s.find(word.first), strlen(word.first), word.second);
-          bubble->say(s, 0, 1);
-          if (bubble->truncated()) printf("Too long: %s\n", s.c_str());
-          CHECK(!bubble->truncated());
-        }
+  CHECK(live(much, 10, -1) == 0);                // a kettle is no news
+  live(kettle, 5, -1);
+  told = live(much, 75, -1);
+  CHECK(kinds == "high_power" && told >= 3 && told <= 12);
+  live(report(), 2, -1);
+  CHECK(!w.seen.count(CELEBRATE));               // the meter stopped answering
+  live(kettle, 2, -1);
+  CHECK(w.seen.count(CELEBRATE));
 }
 
 static void test_nobody_home() {
@@ -792,7 +792,7 @@ int main(int argc, char **) {
   test_drawing();
   test_outside();
   test_nobody_home();
-  test_mentioned_once();
+  test_looking_ahead();
   printf(failures ? "%d checks failed\n" : "All good\n", failures);
   return failures ? 1 : 0;
 }

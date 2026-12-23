@@ -29,6 +29,7 @@ const NotificationInfo NOTIFICATION_INFO[NOTIFICATIONS] = {
   {"rain_in", RAIN, "%.0f min"},        {"light_on", DISCO, "%.0f"},       {"low_battery", YAWN, "%.0f%%"},
   {"chore", BIN_DAY, "%.0f"},           {"thirsty_plant", MELT, "%.0f%%"},
   {"left_on", STARTLED, "%.0f min"},    {"too_warm_inside", MELT, "%.0f\xC2\xB0"},
+  {"rain_soon", RAIN, "%.0f min"},      {"high_power", STARTLED, "%.1f kW"},
             {"water_leak", STARTLED, "%.0f"},  {"smoke", STARTLED, "%.0f"},
   {"gas", STARTLED, "%.0f"},            {"carbon_monoxide", STARTLED, "%.0f"},
   // Good news
@@ -95,16 +96,21 @@ class Brain {
     else if (outSince_ < 0) outSince_ = now;
     if (!faking_) learn_(now);
     meet_(r.people, now);
-    // Only a high consumption that lasts is worth a word, not a kettle
-    if (std::isnan(r.power) || r.power <= powerMax) {
-      powerSince_ = -1;
-      if (powerLow_ < 0) powerLow_ = now;
-      if (now - powerLow_ >= powerAfter) powerTold_ = false;
-    } else {
-      powerLow_ = -1;
-      if (powerSince_ < 0) powerSince_ = now;
-    }
     if (checking_) answered_ = true;
+  }
+  // Adds what Home Assistant can't tell in one answer: something is open and rain is coming, and a high power
+  // use that lasts. From then on they are notifications like the others. Call it before setReport().
+  void complete(Report &r, float now) {
+    if (lookAhead && rainAt_ >= 0 && now - forecastAt_ < 3600 && rainAt_ - now < 5400 && !r.open.empty())
+      insert_(r, {"rain_soon", r.open, rainAt_ > now ? (rainAt_ - now) / 60 : 0, 1.5f});
+    if (std::isnan(r.power)) {
+      r.silent.push_back({"high_power", ""});
+    } else if (r.power <= powerMax) {
+      powerSince_ = -1;
+    } else {
+      if (powerSince_ < 0) powerSince_ = now;
+      if (now - powerSince_ >= powerAfter) insert_(r, {"high_power", "", r.power / 1000, 1});
+    }
   }
   // From the weather forecast: minutes until it rains, or -1
   void setForecast(float minutes, float now) {
@@ -293,21 +299,6 @@ class Brain {
       return show_(WELCOME, HELLO, who, now, say);
     }
 
-    // Things it mentions once, by day
-    if (now >= newsUntil_ && news_.empty() && !night(now) && !faking_ && linked_ && !emergency_()) {
-      if (lookAhead && rainAt_ >= 0 && now - forecastAt_ < 3600 && rainAt_ - now < 5400 && !real_.open.empty() &&
-          (rainToldAt_ < 0 || now - rainToldAt_ >= 6 * 3600)) {
-        rainToldAt_ = now;
-        newsUntil_ = now + longer_(8);
-        return show_(RAIN, RAIN_SOON, {"", real_.open, NAN, 0}, now, say);
-      }
-      if (!powerTold_ && powerSince_ >= 0 && now - powerSince_ >= powerAfter) {
-        powerTold_ = true;
-        newsUntil_ = now + longer_(8);
-        return show_(STARTLED, MUCH_POWER, {"", "", real_.power / 1000, 0}, now, say);
-      }
-    }
-
     // News interrupts whatever it was doing, even its sleep
     // An emergency doesn't wait, except for another one
     const bool urgent = !news_.empty() && news_.front().severity >= 9 && lastTold_.severity < 9;
@@ -361,9 +352,8 @@ class Brain {
   float busyUntil_ = 0, nextAct_ = -1, unlinkedAt_ = 0, checkedAt_ = 0, newsUntil_ = 0, eventUntil_ = 0;
   uint32_t seed_ = 2463534242u;
   float outSince_ = -1;
-  float rainAt_ = -1, forecastAt_ = 0, rainToldAt_ = -1;
-  float powerSince_ = -1, powerLow_ = -1;
-  bool powerTold_ = false;
+  float rainAt_ = -1, forecastAt_ = 0;
+  float powerSince_ = -1;
 
   // When it last announced each notification, so a value that hovers around a limit isn't news every minute
   struct Told { std::string kind, room; float at; };
@@ -479,7 +469,7 @@ class Brain {
     // A full list may have pushed a notification out, which doesn't mean it is fixed
     if (notifications.size() < Report::MAX_NOTIFICATIONS)
       for (auto &p : known_)
-        if (topicOf_(p.kind) >= 0 && !has_(notifications, p) && !silent_(p) && (faking_ || now - cheeredAt_ > 60)) {
+        if (topicOf_(p.kind) >= 0 && !has_(notifications, p) && !silent_(p) && !stillOpen_(p) && (faking_ || now - cheeredAt_ > 60)) {
           solved_ = true;
           cheeredAt_ = now;
         }
@@ -502,6 +492,23 @@ class Brain {
     known_ = known;
     if (faking_)
       for (auto &p : fake_.goodNews) news_.push_back(p);
+  }
+  // The rain has started or isn't coming any more, but nobody closed anything
+  bool stillOpen_(const Notification &p) const {
+    if (p.kind != "rain_soon") return false;
+    for (auto &n : active_().notifications)
+      if (n.kind == "rain_in") return true;
+    return !active_().open.empty();
+  }
+  // Worst first, like the ones from Home Assistant
+  static void insert_(Report &r, const Notification &added) {
+    std::vector<Notification> &list = r.notifications;
+    list.push_back(added);
+    for (size_t i = list.size() - 1; i > 0 && list[i - 1].severity < list[i].severity; i--) {
+      const Notification less = list[i - 1];
+      list[i - 1] = list[i];
+      list[i] = less;
+    }
   }
   bool hasKey_(uint32_t key) const {
     for (auto &p : active_().notifications)
@@ -674,10 +681,9 @@ class Brain {
     std::string s = lines[pick];
     char value[24];
     if ((topic == LEFT_OPEN || topic == LEFT_ON) && p.value >= 120) snprintf(value, sizeof value, "%.0f hours", p.value / 60);
-    else if (topic == MUCH_POWER) snprintf(value, sizeof value, "%.1f kW", p.value);
     else if (topic < NOTIFICATIONS) snprintf(value, sizeof value, NOTIFICATION_INFO[topic].value, p.value);
     else snprintf(value, sizeof value, "%.0f\xC2\xB0", p.value);
-    if (topic <= TOO_HOT || topic == WARM_INSIDE || topic == GOOD_TEMP || (topic >= NOTIFICATIONS && topic != MUCH_POWER)) {      // 21.0 reads better as 21
+    if (topic <= TOO_HOT || topic == WARM_INSIDE || topic == GOOD_TEMP || topic >= NOTIFICATIONS) {      // 21.0 reads better as 21
       std::string v = value;
       replace_(v, ".0", "");
       snprintf(value, sizeof value, "%s%s", v.c_str(), "C");

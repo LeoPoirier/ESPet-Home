@@ -89,7 +89,7 @@ disabled: enable them on the pet's device page, like the controls above.
 |---|---|---|
 | **Notification** | The most important problem now, or `ok`. The names are in [Notifications](notifications.md#what-it-tracks). | `stale_air` |
 | **Room** | Where that is. For a plant, battery or chore, its name. | `Office` |
-| **Value** | The number that goes with it: °C, %, ppm or minutes | `1600` |
+| **Value** | The number that goes with it: °C, %, ppm, kW or minutes | `1600` |
 | **Severity** | How bad it is: 0 is fine, 1 is annoying, 2 and up is bad, 9 and up is an emergency | `1.2` |
 | **All notifications** | Everything that is wrong, up to 255 letters | `stale_air Office 1600, chore Laundry 0` |
 | **All good news** | Everything that is fine | `good_temperature Kitchen 21` |

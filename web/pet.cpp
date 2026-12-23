@@ -140,10 +140,10 @@ static void tell(float now) {
   r.outside = 24;
   if (notification >= 0) {
     // In the order of NOTIFICATION_INFO; the rest needs no value
-    static const float VALUES[] = {14.5f, 29, 1600, 82, 21, 25, 5, 2, 6, 0, 14, 45, 9};
+    static const float VALUES[] = {14.5f, 29, 1600, 82, 21, 25, 5, 2, 6, 0, 14, 45, 9, 40, 4.2f};
     const bool good = strstr(NOTIFICATION_INFO[notification].name, "good_") || notification == ALL_CLOSED;
     const float value = notification == GOOD_TEMP ? 21 : notification == GOOD_AIR ? 560 : good ? 60
-                        : notification < 13 ? VALUES[notification] : 0;
+                        : notification < 15 ? VALUES[notification] : 0;
     (good ? r.goodNews : r.notifications).push_back({NOTIFICATION_INFO[notification].name, *room, value, good ? 0.0f : 2.0f});
   }
   brain->simulate(r, now);

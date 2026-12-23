@@ -509,6 +509,10 @@ void ESPet::on_answer_(std::string data) {
     ESP_LOGW(TAG, "Answer not understood: '%s'", data.c_str());
     return;
   }
+#ifdef USE_DISPLAY
+  if (this->screen_ != nullptr)
+    this->screen_->brain.complete(report, seconds());
+#endif
   this->report_ = report;
   this->has_report_ = true;
   this->unanswered_ = 0;
