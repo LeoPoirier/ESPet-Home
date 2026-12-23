@@ -185,11 +185,14 @@ class Renderer {
   }
 
   void ring_(float radius) {
-    for (int y = 0; y < h; y++)
+    const int outer = (int)(radius * radius), inner = radius > 2 ? (int)((radius - 2) * (radius - 2)) : 0;
+    for (int y = 0; y < h; y++) {
+      const int dy = y - (floor - 27);
       for (int x = 0; x < w; x++) {
-        float dx = x - center, dy = y - (floor - 27), d = dx * dx + dy * dy;
-        if (d <= radius * radius) at_(x, y) = d > (radius - 2) * (radius - 2) ? GREY : GROUND;
+        const int d = (x - center) * (x - center) + dy * dy;
+        if (d <= outer) at_(x, y) = d > inner ? GREY : GROUND;
       }
+    }
   }
 
   void gum_(const Pose &p) {
