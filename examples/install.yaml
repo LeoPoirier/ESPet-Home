@@ -1,20 +1,99 @@
-# Everything you need to install the pet from the ESPHome Device Builder: paste this, change
-# the wifi lines, install. Nothing to download, all the rest comes from GitHub.
+# ESPet-Home on an ESP32-C3 with a square 240x240 ST7789 screen without a CS pin.
+# For a round one, see install-round.yaml.
+#
+# Paste this in the ESPHome Device Builder and install. Everything here is yours to change: the pins, the
+# screen, the button. See docs/install.md for other boards and screens.
+
+esphome:
+  name: espet
+  friendly_name: ESPet
+
+# ---------- The pet, from GitHub ----------
 packages:
   espet:
     url: https://github.com/LeoPoirier/ESPet-Home
     ref: main
     files:
-      - boards/esp32c3-st7789.yaml    # or boards/esp32c3-gc9a01.yaml for the round screen
+      - packages/pet.yaml     # the pet and its settings
+      - packages/web.yaml     # its web page, http://espet.local
 
 external_components:
   - source: github://LeoPoirier/ESPet-Home@main
     components: [espet]
 
+espet:
+  behaviour: companion      # companion, drama_queen, zen_plant
+  background: room          # plain, room, meadow, beach, space, winter, cyberpunk, sakura
+  backlight: backlight      # the light below. It is dimmed while the pet sleeps
+  night_brightness: 40%
+
+# ---------- The board ----------
+esp32:
+  variant: esp32c3
+  framework:
+    type: esp-idf
+
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  output_power: 8.5dB       # small C3 boards often fail to connect at full power
+  ap:                       # opens its own network if yours can't be reached
+    ssid: ESPet
+captive_portal:
+logger:
+api:
+ota:
+  - platform: esphome
 
-espet:
-  behaviour: companion        # companion, drama_queen, zen_plant
-  background: room            # plain, room, meadow, beach, space, winter, cyberpunk, sakura
+# ---------- The screen ----------
+spi:
+  clk_pin: GPIO3            # SCL on the screen
+  mosi_pin:                 # SDA
+    number: GPIO2
+    ignore_strapping_warning: true
+
+display:
+  - platform: mipi_spi
+    id: screen              # the pet looks for this name
+    model: ST7789V
+    dimensions: {width: 240, height: 240}
+    dc_pin: GPIO0
+    reset_pin: GPIO1        # RES
+    spi_mode: MODE3         # for screens without a CS pin
+    data_rate: 40MHz
+    invert_colors: true
+    update_interval: never  # the pet draws by itself
+
+output:
+  - platform: ledc
+    id: backlight_pin
+    pin: GPIO21             # BLK
+light:
+  - platform: monochromatic
+    id: backlight
+    name: Backlight
+    output: backlight_pin
+    disabled_by_default: true
+    restore_mode: ALWAYS_ON
+
+# ---------- The button ----------
+binary_sensor:
+  - platform: gpio
+    id: pet_button
+    pin:
+      number: GPIO9         # the BOOT button of most C3 boards
+      mode: INPUT_PULLUP
+      inverted: true
+      ignore_strapping_warning: true
+    filters:
+      - delayed_on_off: 15ms
+    on_multi_click:
+      - timing: [ON for at most 500ms, OFF for at least 350ms]
+        then:
+          - espet.press: pet            # press: "got it", or pet it
+      - timing: [ON for at most 500ms, OFF for at most 300ms, ON for at most 500ms, OFF for at least 100ms]
+        then:
+          - espet.check: pet            # press twice: "how is the house?"
+      - timing: [ON for at least 600ms]
+        then:
+          - button.press: next_animation   # hold: next animation

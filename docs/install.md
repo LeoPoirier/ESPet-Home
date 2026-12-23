@@ -26,12 +26,15 @@ You need an ESP32-C3 and one of these 240x240 screens.
 |---|---|---|---|---|---|---|---|---|
 | **ESP32-C3** | GPIO4 | GPIO6 | GPIO7 | GPIO5 | GPIO10 | GPIO3 | 3V3 | GND |
 
+Other pins, another ESP32 or another screen? See [other boards and screens](#other-boards-and-screens).
+
 ## 2. Flash it
 
 1. In the **ESPHome Device Builder**, create a device.
-2. Replace its YAML with [`examples/install.yaml`](../examples/install.yaml). Keep the `api:` encryption key
-   and the `ota:` password the builder made for you if you want them.
-3. For the round screen, change the board file in it to `boards/esp32c3-gc9a01.yaml`.
+2. Replace its YAML with [`examples/install.yaml`](../examples/install.yaml), or
+   [`examples/install-round.yaml`](../examples/install-round.yaml) for the round screen. Keep the `api:`
+   encryption key and the `ota:` password the builder made for you if you want them.
+3. If you wired it differently, change the pins there.
 4. Check that `wifi_ssid` and `wifi_password` are in the builder's **Secrets**.
 5. Press **Install**. The first time, the board has to be connected with USB. After that it goes over
    Wi-Fi.
@@ -69,7 +72,7 @@ Everything else is in the YAML: see [Options](options.md). To choose a look firs
 
 ## The button
 
-The BOOT button of the board:
+The install files use the BOOT button of the board:
 
 | | |
 |---|---|
@@ -77,6 +80,28 @@ The BOOT button of the board:
 | **Press** at other times | Pets it |
 | **Press twice** | "How is the house?" |
 | **Hold** | Next animation |
+
+It is a normal ESPHome `binary_sensor`, at the end of the file. To use a button of your own, between a pin and
+GND, change the pin. You can also add more of them, each with one job:
+
+```yaml
+binary_sensor:
+  - platform: gpio
+    name: Ask button
+    pin: {number: GPIO20, mode: INPUT_PULLUP, inverted: true}
+    on_press:
+      - espet.check: pet      # or espet.press: pet
+```
+
+Anything else that ESPHome can react to works too, such as a touch pad, a motion sensor or a
+[touchscreen](https://esphome.io/components/touchscreen/):
+
+```yaml
+touchscreen:
+  - platform: cst816          # the chip of your touchscreen. It also needs an i2c: part
+    on_touch:
+      - espet.press: pet
+```
 
 "Got it" and "Ask Home Assistant now" are also on its web page, and in Home Assistant once you enable them.
 
@@ -104,32 +129,37 @@ external_components:
 |---|---|
 | **It looks lost** | It gets no answers. Allow it to perform Home Assistant actions, see [step 3](#3-add-it-to-home-assistant). |
 | **It can't join the Wi-Fi** | It opens its own network, called ESPet. Join it to enter your Wi-Fi. |
-| **"Auth Expired" in the log** | Small C3 boards often fail at full power. The board files already set `output_power: 8.5dB`; do the same in your own file. |
+| **"Auth Expired" in the log** | Small C3 boards often fail at full power. The install files already set `output_power: 8.5dB`; do the same in your own file. |
 | **A sensor is missing** | Press **List all sensors** in the Debug drawer. The log tells why each one isn't used. |
 | **http://espet.local doesn't open** | Use the IP address from the Device Builder's log or from your router. |
 | **Old controls are still there, or new ones aren't enabled** | Home Assistant remembers what was enabled. Delete the device there and add it again. |
 
 ## Other boards and screens
 
-The pet draws on any colour display that ESPHome supports, square, tall, wide or round, but only the two above
-have a ready-made file. For another one, write the `esp32:`, `spi:` and `display:` parts yourself and add:
+The hardware in the install files is plain ESPHome, so you can change it like in any other device. Only the
+parts below matter to the pet.
 
-```yaml
-packages:
-  espet:
-    url: https://github.com/LeoPoirier/ESPet-Home
-    ref: main
-    files:
-      - packages/pet.yaml     # the pet and its settings
-      - packages/web.yaml     # its web page
+| Part | What to change | What the pet needs |
+|---|---|---|
+| [`esp32:`](https://esphome.io/components/esp32.html) | The `variant` or `board` | Any ESP32. Take out `output_power` if it isn't a small C3 board. |
+| [`spi:`](https://esphome.io/components/spi.html) | The clock and data pins | |
+| [`display:`](https://esphome.io/components/display/mipi_spi.html) | The `model` and the pins | `id: screen` and `update_interval: never`, without `lambda` or `pages`: the pet draws by itself |
+| `output:` and `light:` | The backlight pin | Nothing. Without them, also take out `backlight` and `night_brightness` under `espet:`. |
+| `espet:` | `round: true` for a round screen | |
 
-external_components:
-  - source: github://LeoPoirier/ESPet-Home@main
-    components: [espet]
-```
+**Which screens?** Colour screens that the `mipi_spi` platform knows, such as ILI9341, ST7789, ST7796 and
+GC9A01, and many boards with a screen built in. Square, tall and wide ones all work. If the colours look like
+a negative, change `invert_colors`.
 
-- Give the display `id: screen` and `update_interval: never`, and no `lambda` or `pages`: the pet draws by
-  itself.
-- For a round screen, add `round: true` under `espet:`.
-- [`packages/boot-button.yaml`](../packages/boot-button.yaml) is for a button on GPIO9.
-- The [board files](../boards) are good examples. They also dim the screen at night.
+- Some touch and AMOLED screens only accept blocks of a certain size. They may show stripes.
+- Black and white screens, e-paper, and platforms that keep the picture in a buffer, such as `ssd1351_spi`,
+  don't work.
+
+Only the square ST7789 has been tried on a real screen. If you try another one, please
+[tell how it went](https://github.com/LeoPoirier/ESPet-Home/issues).
+
+### Installed with a board file?
+
+Older installs have `boards/esp32c3-st7789.yaml` or `boards/esp32c3-gc9a01.yaml` in their YAML. They keep
+working. To see and change the hardware yourself, start again from
+[`examples/install.yaml`](../examples/install.yaml) and keep your `espet:` options.

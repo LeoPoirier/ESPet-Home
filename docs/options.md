@@ -51,6 +51,8 @@ espet:
   pet_size: 100%           # 50% to 150%. Hats may leave the screen when it is very big
   background_size: 100%    # 100% to 200%
   scale: 4                 # screen pixels per art pixel; chosen for you if left out
+  backlight: backlight     # the id of your backlight, to dim it at night. See below
+  night_brightness: 40%
   round: false             # true keeps the speech bubble inside a round screen
 
   good_news: true          # also say when things are fine
@@ -83,15 +85,17 @@ What you change on the web page wins over the look in your YAML, until you chang
 
 ## Dimming at night
 
-The board files dim the screen while the pet sleeps. In your own file, change how much with:
+Give the pet the light that is your backlight, and it dims it while it sleeps:
 
 ```yaml
-substitutions:
-  night_brightness: 40%    # 100% = no change
+espet:
+  backlight: backlight       # the id of a light
+  night_brightness: 40%      # 100% = no change
 ```
 
-They use `on_sleep` and `on_wake`, which you can use too, for example for a lamp. An emergency at night
-also counts as waking up.
+An emergency at night wakes it up. If you switched the light off yourself, it stays off.
+
+For something else, such as a lamp in the room, use `on_sleep` and `on_wake`.
 
 ## Actions
 
