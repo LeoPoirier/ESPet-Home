@@ -2,8 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ESPet-Home: try it, then install it</title>
-<meta name="description" content="A small pet that feels how your home is doing. Try it here, then put it on an ESP32-C3 from your browser.">
+<title>ESPet-Home: try the pet</title>
+<meta name="description" content="A small pet that feels how your home is doing. Try it here, in your browser.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%2374DDB0' d='M2 1h4v1h1v4H6v1H2V6H1V2h1z'/><path fill='%2315131F' d='M2 3h1v2H2zM5 3h1v2H5z'/></svg>">
 <style>
   :root {
@@ -47,22 +47,13 @@
   .yaml pre { font: inherit; white-space: pre-wrap }
   .yaml button { position: absolute; top: 12px; right: 12px; background: none; border: 2px solid #6b6390; padding: 4px 12px; cursor: pointer }
 
-  /* Installing */
+  /* Under the room */
   main { max-width: calc(1500px + 10vw); margin: auto; padding: 72px 5vw 96px }
   h2 { font-size: clamp(28px, 2.4vw, 40px); line-height: 1.2; margin-bottom: 16px }
   main > p { max-width: 68ch }
-  .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 56px; margin: 40px 0 72px }
-  .boards h3 { font-size: 24px; margin-bottom: 6px }
-  table { border-collapse: collapse; margin: 18px 0 24px }
-  th, td { text-align: left; padding: 6px 28px 6px 0; border-bottom: 2px solid #e5dfcc; font-weight: 400 }
-  th { color: var(--quiet) }
-  .install { background: var(--ink); color: var(--paper); border: 0; padding: 14px 26px; cursor: pointer }
-  .install:hover { background: #453c66 }
-  .note { color: var(--quiet) }
-  ol { padding-left: 1.6em; max-width: 68ch } li { margin: 0 0 14px; padding-left: .4em }
   footer { border-top: 2px solid #e5dfcc; margin-top: 72px; padding-top: 24px; color: var(--quiet) }
   @media (max-width: 1000px) { .inside { grid-template-columns: 1fr; gap: 40px } .device { position: static } }
-  @media (max-width: 520px) { .boards { grid-template-columns: 1fr } .under { flex-direction: column } }
+  @media (max-width: 520px) { .under { flex-direction: column } }
 </style>
 
 <header class="room">
@@ -94,32 +85,14 @@
 </header>
 
 <main>
-  <h2>Put it on a board</h2>
-  <p>You need an ESP32-C3, one of these two screens, a USB cable, and Chrome or Edge on a computer. Nothing to
-    install: the browser writes to the board. It erases what was on it.</p>
-  <div class="boards">
-    <section><h3>Square, 1.3&Prime;</h3><p class="note">ST7789, 240 &times; 240, without a CS pin</p>
-      <table><tr><th>Screen<th>ESP32-C3<tr><td>SCL<td>GPIO3<tr><td>SDA<td>GPIO2<tr><td>RES<td>GPIO1<tr><td>DC<td>GPIO0<tr><td>BLK<td>GPIO21<tr><td>VCC, GND<td>3V3, GND</table>
-      <esp-web-install-button manifest="firmware/espet-st7789.json"><button class="install" slot="activate">Install on a square screen</button>
-        <p slot="unsupported">This browser can't write to USB. Open this page in Chrome or Edge on a computer.</p><p slot="not-allowed">USB only works on a page opened with https.</p></esp-web-install-button></section>
-    <section><h3>Round, 1.28&Prime;</h3><p class="note">GC9A01, 240 &times; 240. Not tried on a real one yet: tell us how it goes.</p>
-      <table><tr><th>Screen<th>ESP32-C3<tr><td>CLK<td>GPIO4<tr><td>DIN<td>GPIO6<tr><td>CS<td>GPIO7<tr><td>DC<td>GPIO5<tr><td>RST<td>GPIO10<tr><td>BL<td>GPIO3<tr><td>VCC, GND<td>3V3, GND</table>
-      <esp-web-install-button manifest="firmware/espet-gc9a01.json"><button class="install" slot="activate">Install on a round screen</button>
-        <p slot="unsupported">This browser can't write to USB. Open this page in Chrome or Edge on a computer.</p><p slot="not-allowed">USB only works on a page opened with https.</p></esp-web-install-button></section>
-  </div>
-  <h2>Then introduce it to your home</h2>
-  <ol>
-    <li>When it asks, choose your Wi-Fi. It only goes to the board.</li>
-    <li>In Home Assistant, open <b>Settings &gt; Devices &amp; services</b> and add the ESPHome device it found.</li>
-    <li>In the options of that device, <b>allow it to perform Home Assistant actions</b>. Without this the pet gets no answers and looks lost.</li>
-    <li>Assign your sensors to areas. The pet only sees those.</li>
-    <li>Give it the look you chose above on its own page, <b>http://espet.local</b>, or copy the YAML into the ESPHome Device Builder.</li>
-  </ol>
+  <h2>Like it?</h2>
+  <p>The real one runs on an ESP32-C3 with a small screen. You install it with the ESPHome Device Builder:
+    <a href="https://github.com/LeoPoirier/ESPet-Home#install">how to install it</a>. Copy the YAML above to give it
+    the look you chose.</p>
   <footer>Open source, MIT licence. <a href="https://github.com/LeoPoirier/ESPet-Home">Code and documentation on GitHub</a>. This page collects nothing.
     It is a pet, not a safety device: never rely on it instead of a real alarm.</footer>
 </main>
 
-<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
 <script type="module">
 const $ = id => document.getElementById(id);
 const KIND = {behaviour: 0, color: 1, eyes: 2, hat: 3, background: 4, animation: 5, trouble: 6};

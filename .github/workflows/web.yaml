@@ -1,4 +1,5 @@
-# Publishes the page of web/ on GitHub Pages. First choose "GitHub Actions" in Settings > Pages.
+# Publishes the pet simulator of web/ on GitHub Pages.
+# It does nothing until you choose "GitHub Actions" in Settings > Pages.
 name: Web page
 on:
   push:
@@ -13,16 +14,14 @@ concurrency:
 
 jobs:
   publish:
+    if: github.event.repository.has_pages
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.13"}
       - run: sudo apt-get install -y clang lld
-      - run: pip install esphome==2026.12.2
       - run: web/make_site.sh
       - uses: actions/upload-pages-artifact@v3
         with: {path: web/site}
