@@ -23,7 +23,7 @@
     border-bottom: 8px solid var(--plank); padding: 56px 5vw 72px }
   .inside { max-width: 1500px; margin: auto; display: grid; grid-template-columns: minmax(320px, 600px) 1fr; gap: 72px; align-items: start }
   .device { position: sticky; top: 32px }
-  .case { background: #15131f; padding: 28px; clip-path: polygon(0 16px,8px 16px,8px 8px,16px 8px,16px 0,calc(100% - 16px) 0,calc(100% - 16px) 8px,calc(100% - 8px) 8px,calc(100% - 8px) 16px,100% 16px,100% calc(100% - 16px),calc(100% - 8px) calc(100% - 16px),calc(100% - 8px) calc(100% - 8px),calc(100% - 16px) calc(100% - 8px),calc(100% - 16px) 100%,16px 100%,16px calc(100% - 8px),8px calc(100% - 8px),8px calc(100% - 16px),0 calc(100% - 16px)) }
+  .case { width: min(100%, var(--wide, 600px)); margin: auto; background: #15131f; padding: 28px; clip-path: polygon(0 16px,8px 16px,8px 8px,16px 8px,16px 0,calc(100% - 16px) 0,calc(100% - 16px) 8px,calc(100% - 8px) 8px,calc(100% - 8px) 16px,100% 16px,100% calc(100% - 16px),calc(100% - 8px) calc(100% - 16px),calc(100% - 8px) calc(100% - 8px),calc(100% - 16px) calc(100% - 8px),calc(100% - 16px) 100%,16px 100%,16px calc(100% - 8px),8px calc(100% - 8px),8px calc(100% - 16px),0 calc(100% - 16px)) }
   canvas { display: block; width: 100%; image-rendering: pixelated; cursor: pointer }
   .round .case { clip-path: circle(50%); padding: 24px }
   .round canvas { clip-path: circle(50%) }
@@ -42,6 +42,10 @@
   .choices .color[aria-pressed=true] { background: var(--c); border-color: var(--paper); box-shadow: 0 0 0 4px var(--wall), 0 0 0 6px var(--paper) }
   .pair { display: flex; flex-wrap: wrap; gap: 12px }
   .room select, .room input[type=text] { background: var(--wall); border: 2px solid #6b6390; padding: 8px 12px; min-width: 200px }
+  .room input[type=number] { background: var(--wall); border: 2px solid #6b6390; padding: 8px 12px; width: 6.5em }
+  .size { display: flex; align-items: center; gap: 10px }
+  .hint { margin-top: 10px; color: var(--lamp) }
+  .choices button:disabled { opacity: .45; cursor: default; border-color: #6b6390 }
   .room .go { background: var(--mint); color: #15131f; border: 0; padding: 8px 20px; cursor: pointer }
   .yaml { position: relative; background: #15131f; padding: 20px 24px; color: var(--lamp) }
   .yaml pre { font: inherit; white-space: pre-wrap }
@@ -77,9 +81,14 @@
       <fieldset><legend>Outside</legend>
         <div class="pair"><select id="weather" aria-label="The weather"></select>
           <select id="hour" aria-label="The time"></select></div></fieldset>
-      <fieldset><legend>Animation and screen</legend>
-        <div class="pair"><select id="animation" aria-label="Animation"></select>
-          <div class="choices" id="more"><button id="roundy" aria-pressed="false">Round screen</button></div></div></fieldset>
+      <fieldset><legend>Animation</legend>
+        <div class="pair"><select id="animation" aria-label="Animation"></select></div></fieldset>
+      <fieldset><legend>Screen, in pixels</legend>
+        <div class="pair"><select id="size" aria-label="Screen size"></select>
+          <div class="size"><input type="number" id="wide" min="120" max="800" value="240" aria-label="Width"> x
+            <input type="number" id="high" min="120" max="800" value="240" aria-label="Height"></div>
+          <div class="choices"><button id="roundy" aria-pressed="false">Round screen</button></div></div>
+        <p class="hint" id="hint"></p></fieldset>
       <form id="talk"><fieldset><legend>Make it say something</legend>
         <div class="pair"><input type="text" id="words" maxlength="100" placeholder="Dinner is ready!" aria-label="What it says"><button class="go">Say it</button></div></fieldset></form>
       <div class="yaml"><pre id="yaml"></pre><button id="copy">Copy</button></div>
@@ -108,7 +117,7 @@ const WHERE = {chore: 'Laundry', thirsty_plant: 'Monstera', good_plant: 'Monster
 
 const {instance} = await WebAssembly.instantiateStreaming(fetch('pet.wasm'), {math: {sin: Math.sin, cos: Math.cos, exp: Math.exp}});
 const pet = instance.exports, now = () => performance.now() / 1000;
-pet.start(0, now());
+pet.start(240, 240, 0, now());
 
 // Text goes in and out as UTF-8 that ends with a zero
 const read = at => { const m = new Uint8Array(pet.memory.buffer); return new TextDecoder().decode(m.slice(at, m.indexOf(0, at))); };
@@ -153,7 +162,27 @@ $('weather').append(...names(KIND.weather).map((n, i) => new Option(WEATHER[n] ?
 $('weather').onchange = e => pet.set(KIND.weather, +e.target.value, now());
 $('hour').append(new Option('Afternoon', 15), new Option('Sunset', 19.2), new Option('Night', 2), new Option('Sunrise', 7.8));
 $('hour').onchange = e => pet.clock(+e.target.value, now());
-toggle($('roundy'), on => { pet.start(on ? 1 : 0, now()); $('device').classList.toggle('round', on); });
+
+// The screen: a known size, or your own
+const SIZES = [[240, 240], [172, 320], [240, 280], [240, 320], [320, 240], [320, 480], [480, 320], [480, 480]];
+$('size').append(...SIZES.map(([w, h]) => new Option(`${w} x ${h}`, `${w}x${h}`)), new Option('Your own size', ''));
+function resize() {
+  const [w, h] = ['wide', 'high'].map(id => $(id).value = Math.min(800, Math.max(120, Math.round(+$(id).value) || 240)));
+  const known = `${w}x${h}`, square = w == h;
+  $('size').value = SIZES.some(s => s.join('x') == known) ? known : '';
+  $('roundy').disabled = !square;
+  if (!square) $('roundy').ariaPressed = false;
+  const round = $('roundy').ariaPressed == 'true';
+  pet.start(w, h, round ? 1 : 0, now());
+  $('screen').width = w; $('screen').height = h;
+  $('device').classList.toggle('round', round);
+  $('device').style.setProperty('--wide', Math.round(56 + 544 * Math.min(1, w / h)) + 'px');      // tall ones stay on the page
+  $('hint').textContent = `Each pixel of the pet is ${pet.pixel()} x ${pet.pixel()} on this screen.`;
+}
+$('size').onchange = e => { if (e.target.value) [$('wide').value, $('high').value] = e.target.value.split('x'); else $('wide').focus(); if (e.target.value) resize(); };
+$('wide').onchange = $('high').onchange = resize;
+toggle($('roundy'), resize);
+resize();
 $('talk').onsubmit = e => { e.preventDefault(); write($('words').value || $('words').placeholder); pet.say(now()); };
 $('copy').onclick = async () => { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); };
 
@@ -166,7 +195,7 @@ function frame(ms) {
   if (ms - last < 32) return;               // 30 frames per second, like the board
   last = ms;
   const at = pet.draw(now());
-  paint.putImageData(new ImageData(new Uint8ClampedArray(pet.memory.buffer, at, 240 * 240 * 4), 240), 0, 0);
+  paint.putImageData(new ImageData(new Uint8ClampedArray(pet.memory.buffer, at, $('screen').width * $('screen').height * 4), $('screen').width), 0, 0);
   const line = read(pet.speech());
   if (line != spoken) $('said').textContent = spoken = line;
 }
