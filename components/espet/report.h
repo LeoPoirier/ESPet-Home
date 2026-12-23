@@ -45,7 +45,7 @@ inline std::vector<std::string> split(const std::string &text, char by) {
 
 // Parses "rooms|hour|weather|outside" followed by any number of "|kind;room;value;severity".
 // The date comes the same way: "|date;;1224;0"
-// People come the same way: "|person;Leo;1;0" is home, "|person;Leo;0;0" is away.
+// People come the same way: "|person;Alex;1;0" is home, "|person;Alex;0;0" is away.
 inline bool parse_report(const std::string &text, Report &out) {
   auto parts = split(text, '|');
   if (parts.size() < 4 || parts[0].empty() || parts[1].empty())

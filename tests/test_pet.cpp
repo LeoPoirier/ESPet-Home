@@ -56,8 +56,8 @@ static void test_parse() {
   CHECK(r.notifications[0].room == "Kitchen" && r.notifications[0].value == 14.5f && r.notifications[1].kind == "chore");
   CHECK(esphome::espet::parse_report("1|9|||date;;1224;0|good_air;Office;500;0", r));
   CHECK(r.date == 1224 && r.goodNews.size() == 1);
-  CHECK(esphome::espet::parse_report("1|9|||person;Leo;1;0|person;Aina;0;0|good_air;Office;500;0", r));
-  CHECK(r.people.size() == 2 && r.people[0].home && !r.people[1].home && r.people[1].name == "Aina" && r.goodNews.size() == 1);
+  CHECK(esphome::espet::parse_report("1|9|||person;Alex;1;0|person;Sam;0;0|good_air;Office;500;0", r));
+  CHECK(r.people.size() == 2 && r.people[0].home && !r.people[1].home && r.people[1].name == "Sam" && r.goodNews.size() == 1);
   CHECK(esphome::espet::parse_report("0|0.0||", r));
   CHECK(r.notifications.empty() && r.weather.empty() && std::isnan(r.outside));
   for (const char *bad : {"", "3", "3|1|x", "3|1|x|2|", "3|1|x|2|too_cold;Kitchen", "Error: oops"})
@@ -166,7 +166,7 @@ static void test_sentences() {
 static void test_seasons() {
   World w;
   w.brain.setLinked(true);
-  w.brain.birthdays = {{"Leo", 314}};
+  w.brain.birthdays = {{"Alex", 314}};
   auto day = [&](int date) {
     Report r = report();
     r.date = date;
@@ -194,7 +194,7 @@ static void test_seasons() {
   day(1031);
   CHECK(w.spoken > 3 && w.seen.count(SPOOKY));
   day(314);
-  CHECK(w.spoken > 3 && w.seen.count(BIRTHDAY) && w.last.find("Leo") != std::string::npos);
+  CHECK(w.spoken > 3 && w.seen.count(BIRTHDAY) && w.last.find("Alex") != std::string::npos);
   w.brain.seasons = false;
   day(1224);
   CHECK(w.spoken == 0 && w.brain.seasonHat() == -1);
@@ -215,9 +215,9 @@ static void test_seasons() {
 static void test_welcome() {
   World w;
   w.brain.setLinked(true);
-  auto people = [&](bool leo, bool aina, std::vector<Notification> notifications = {}) {
+  auto people = [&](bool alex, bool sam, std::vector<Notification> notifications = {}) {
     Report r = report(notifications);
-    r.people = {{"Leo", leo}, {"Aina", aina}};
+    r.people = {{"Alex", alex}, {"Sam", sam}};
     w.seen.clear();
     w.last = "";
     w.brain.setReport(r, w.now);
@@ -227,14 +227,14 @@ static void test_welcome() {
   CHECK(w.seen.count(WELCOME) == 0);             // home before the pet woke up
   w.run(400);
   people(false, true);
-  CHECK(w.seen.count(WELCOME) == 1 && w.last.find("Aina") != std::string::npos && w.last.find("Leo") == std::string::npos);
+  CHECK(w.seen.count(WELCOME) == 1 && w.last.find("Sam") != std::string::npos && w.last.find("Alex") == std::string::npos);
   w.run(120);
   people(true, true);
   CHECK(w.seen.count(WELCOME) == 0);             // the phone lost its place for a moment
   people(false, false);
   w.run(400);
   people(true, true);
-  CHECK(w.last.find("Leo & Aina") != std::string::npos);
+  CHECK(w.last.find("Alex & Sam") != std::string::npos);
 
   people(false, true);
   w.run(400);
@@ -256,7 +256,7 @@ static void test_welcome() {
     for (int i = 0; i < MAX_LINES && behaviour[HELLO][i] != nullptr; i++)
       for (auto *bubble : {&square, &round}) {
         std::string s = behaviour[HELLO][i];
-        s.replace(s.find("{room}"), 6, "Leo & Aina");
+        s.replace(s.find("{room}"), 6, "Alex & Sam");
         bubble->say(s, 0, 1);
         CHECK(!bubble->truncated());
       }
@@ -312,7 +312,7 @@ static void test_got_it() {
   w.run(4);
   w.run(16);
   Report quiet = report();
-  quiet.goodNews = {{"good_plant", "Ronron", 60, 0}};
+  quiet.goodNews = {{"good_plant", "Fern", 60, 0}};
   w.brain.simulate(quiet, w.now);
   w.run(1);
   CHECK(!w.brain.gotIt(w.now));                  // good news isn't a request
