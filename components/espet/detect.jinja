@@ -20,14 +20,25 @@
 {%- set weather_devices = states.weather | map(attribute='entity_id') | map('device_id') | select('string') | list -%}
 {%- set people = states.person | rejectattr('state', 'in', ['unknown', 'unavailable']) | list -%}
 {%- set away = people | count > 0 and people | selectattr('state', 'eq', 'home') | list | count == 0 -%}
-{%- set ns = namespace(list=[], good=[], rooms=0, openings=0, open=0, battery=101) -%}
+{#- Sensors that exist but don't answer, by notification: the pet must not think that it is fixed -#}
+{%- set dead = ['unavailable', 'unknown'] -%}
+{%- set ns = namespace(silent=[], list=[], good=[], rooms=0, openings=0, open=0, battery=101) -%}
 {%- for area in areas() if area not in label_areas(ignore) -%}
-{%- set found = namespace(temps=[], climate=[], co2=[], hum=[], open=0, any=false, lights=0) -%}
+{%- set found = namespace(dead=[], temps=[], climate=[], co2=[], hum=[], open=0, any=false, lights=0) -%}
 {%- set room = area_name(area) -%}
 {%- for e in area_entities(area) if e not in skip and device_id(e) not in skip_devices and device_id(e) not in weather_devices and device_attr(e, 'name') not in own -%}
 {%- set kind = state_attr(e, 'device_class') -%}
 {%- set soil = 'soil' in e and (device_entities(device_id(e)) if device_id(e) else []) | select('match', 'sensor[.]') | map('state_attr', 'device_class') | select('eq', 'moisture') | list | count == 0 -%}
 {%- set on = is_state(e, 'on') -%}
+{%- if states[e] is not none and states(e) in dead -%}
+{%- if kind == 'battery' -%}
+{%- set ns.silent = ns.silent + [['low_battery', device_attr(e, 'name_by_user') or device_attr(e, 'name') or state_attr(e, 'friendly_name') or room]] -%}
+{%- elif e.startswith('sensor.') and (kind == 'moisture' or (soil and kind == 'humidity')) -%}
+{%- set ns.silent = ns.silent + [['thirsty_plant', (device_attr(e, 'name_by_user') or device_attr(e, 'name') or state_attr(e, 'friendly_name') or '') | regex_replace('(?i)[ _-]*(soil|moisture|humidity).*', '') or room]] -%}
+{%- elif kind or e.startswith('climate.') -%}
+{%- set found.dead = found.dead + ['climate' if e.startswith('climate.') else kind] -%}
+{%- endif -%}
+{%- endif -%}
 {%- if e.startswith('sensor.') and is_number(states(e)) -%}
 {%- set v = states(e) | float -%}
 {%- if kind == 'moisture' or (soil and kind == 'humidity') -%}
@@ -68,6 +79,10 @@
 {%- endif -%}
 {%- endfor -%}
 {%- set temps = found.temps or found.climate -%}
+{%- if not temps and ('temperature' in found.dead or 'climate' in found.dead) -%}{%- set ns.silent = ns.silent + [['too_cold', room], ['too_hot', room]] -%}{%- endif -%}
+{%- if not found.co2 and 'carbon_dioxide' in found.dead -%}{%- set ns.silent = ns.silent + [['stale_air', room]] -%}{%- endif -%}
+{%- if not found.hum and 'humidity' in found.dead -%}{%- set ns.silent = ns.silent + [['too_humid', room], ['too_dry', room]] -%}{%- endif -%}
+{%- if found.dead | select('in', ['door', 'window', 'garage_door', 'opening']) | list -%}{%- set ns.silent = ns.silent + [['left_open', room], ['rain_in', room]] -%}{%- endif -%}
 {%- if found.any or temps or found.co2 or found.hum -%}{%- set ns.rooms = ns.rooms + 1 -%}{%- endif -%}
 {%- if temps -%}
 {%- set t = temps | median -%}
@@ -94,6 +109,11 @@
 {%- set ns.list = ns.list + [{'p': 'light_on', 'r': room, 'v': found.lights, 's': 0.8}] -%}
 {%- endif -%}
 {%- endfor -%}
+{%- for e in label_entities(chore) if states[e] is not none and states(e) in dead -%}{%- set ns.silent = ns.silent + [['chore', state_attr(e, 'friendly_name') or e]] -%}{%- endfor -%}
+{%- for e in label_entities('espet_appliance') if states[e] is not none and states(e) in dead -%}{%- set ns.silent = ns.silent + [['left_on', state_attr(e, 'friendly_name') or e]] -%}{%- endfor -%}
+{%- for e in (cold.freezer + cold.fridge) | unique if states[e] is not none and states(e) in dead and state_attr(e, 'device_class') == 'temperature' -%}
+{%- set ns.silent = ns.silent + [['too_warm_inside', device_attr(e, 'name_by_user') or device_attr(e, 'name') or state_attr(e, 'friendly_name') or 'Freezer']] -%}
+{%- endfor -%}
 {%- for e in label_entities(chore) if states(e) | lower in ['on', 'finished', 'finish', 'complete', 'completed', 'done', 'end', 'full'] -%}
 {%- set ns.list = ns.list + [{'p': 'chore', 'r': state_attr(e, 'friendly_name') or e, 'v': 0, 's': 1}] -%}
 {%- endfor -%}
@@ -118,6 +138,7 @@
 {%- if outdoors.temps -%}{%- set temp = outdoors.temps | median -%}{%- endif -%}
 {{ ns.rooms }}|{{ (now().hour + now().minute / 60) | round(2) }}|{{ sky }}|{{ temp | round(1) if is_number(temp) else '' }}
 |date;;{{ now().month * 100 + now().day }};0
+|time;;{{ now().timestamp() | int }};0
 {%- for x in (ns.list | selectattr('s', 'gt', 0) | sort(attribute='s', reverse=true) | list)[:20] -%}
 |{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};{{ x.s | round(2) }}
 {%- endfor -%}
@@ -127,3 +148,10 @@
 {%- for x in (ns.good | shuffle)[:30] -%}
 |{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};0
 {%- endfor -%}
+{%- if ns.silent | count > 30 -%}
+|silent;*;*;0
+{%- else -%}
+{%- for x in ns.silent -%}
+|silent;{{ x[1] | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x[0] }};0
+{%- endfor -%}
+{%- endif -%}

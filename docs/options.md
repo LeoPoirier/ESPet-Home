@@ -9,16 +9,24 @@
 
 ## How it spends its day
 
-Every `animation_interval` (15 seconds by default) it does one thing. The chances depend on the
+Every `animation_interval` (15 seconds by default) it has a turn, and does one thing. The chances depend on the
 behaviour; these are the companion's:
 
-| | Chance |
-|---|---|
-| **Give a notification**, if there is one. They take turns, so you hear about all of them. | 45% |
-| **Share good news** 😌: "The kitchen is 21°C, the perfect temperature" | 20% |
-| **Talk about the weather**, if Home Assistant has a weather entity | 15% |
-| **Something cute**: wander, roll, blow a bubble, chase a fly... | the rest |
+| | A message is due | Nothing to tell, or it waits |
+|---|---|---|
+| **Give a notification**. They take turns, so you hear about all of them. | 45% | |
+| **Share good news** 😌: "The kitchen is 21°C, the perfect temperature" | 20% | 42% |
+| **Talk about the weather**, if Home Assistant has a weather entity | 15% | 26% |
+| **Something cute**: wander, roll, blow a bubble, chase a fly... | 20% | 31% |
 
+Without good news or a weather entity, those turns become something cute as well.
+
+**What is it doing?** The log, on its web page or in the Device Builder, has a line for everything it does and why,
+such as `Something cute: Bubble gum` or `Message (thirsty_plant, Fern, again after 10 turns): Melt`. Every 20 turns it
+adds how all its turns were used.
+
+- **It doesn't nag.** After it told you something, it skips that for 5 turns, then 10, then 20, and never
+  more than 30. That is about 1 to 8 minutes, plus a little luck. Change it with `repeat`.
 - **New notifications** don't wait for their turn: it tells you at once, and cheers when it's fixed.
 - **Good news** can be switched off in the settings.
 - **Someone comes home** after five minutes or more: it runs up to say hello, within a minute. This needs a
@@ -58,7 +66,9 @@ espet:
   birthdays:               # month-day
     Alex: "03-14"
   welcome: true            # greet people by their first name when they come home
-  snooze: 4h               # how long "got it" lasts
+  snooze: 4h               # how long "got it" lasts, also after a restart
+  repeat: {min: 5, max: 30}  # turns before it says the same thing again. It doubles each time, up to max
+  event_time: 8s           # how long a sentence and its animation last, at least. 30s at most
   animation_interval: 15s
   sleep: {from: 22, to: 8} # hours. The same twice = never sleeps
 

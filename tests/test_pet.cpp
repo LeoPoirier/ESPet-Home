@@ -58,6 +58,9 @@ static void test_parse() {
   CHECK(r.date == 1224 && r.goodNews.size() == 1);
   CHECK(esphome::espet::parse_report("1|9|||person;Alex;1;0|person;Sam;0;0|good_air;Office;500;0", r));
   CHECK(r.people.size() == 2 && r.people[0].home && !r.people[1].home && r.people[1].name == "Sam" && r.goodNews.size() == 1);
+  CHECK(esphome::espet::parse_report("1|9|||time;;1798038600;0|silent;Kitchen;too_cold;0", r));
+  CHECK(r.time == 1798038600 && r.silent.size() == 1 && r.silent[0].room == "Kitchen" && r.silent[0].kind == "too_cold");
+  CHECK(r.notifications.empty() && r.goodNews.empty());
   CHECK(esphome::espet::parse_report("0|0.0||", r));
   CHECK(r.notifications.empty() && r.weather.empty() && std::isnan(r.outside));
   for (const char *bad : {"", "3", "3|1|x", "3|1|x|2|", "3|1|x|2|too_cold;Kitchen", "Error: oops"})
@@ -285,7 +288,7 @@ static void test_got_it() {
   CHECK(!w.brain.gotIt(w.now));                  // only once
   w.run(20);
   CHECK(hears({plant, cold}, "Monstera") == 0);
-  CHECK(hears({plant, cold}, "itchen") > 5);     // the others go on
+  CHECK(hears({plant, cold}, "itchen") > 2);     // the others go on
   w.brain.check(w.now);                          // but you hear it when you ask
   w.brain.setReport(report({plant}), w.now);
   w.last = "";
@@ -316,6 +319,158 @@ static void test_got_it() {
   w.brain.simulate(quiet, w.now);
   w.run(1);
   CHECK(!w.brain.gotIt(w.now));                  // good news isn't a request
+}
+
+// After a notification it waits 5 turns, then 10, 20, 30 and 30
+static void test_repeats() {
+  auto gaps = [](std::vector<Notification> list, float seconds) {
+    World w;
+    w.brain.setLinked(true);
+    w.brain.setReport(report(list), w.now);
+    std::vector<float> at;
+    for (int before = 0; w.now < seconds;) {
+      w.run(1);
+      if (w.spoken > before) at.push_back(w.now / w.brain.interval);
+      before = w.spoken;
+    }
+    std::vector<float> turns;
+    for (size_t i = 1; i < at.size(); i++) turns.push_back(at[i] - at[i - 1]);
+    return turns;
+  };
+  const Notification cold{"too_cold", "Kitchen", 14.5f, 1.2f};
+  auto turns = gaps({cold}, 4 * 3600);
+  CHECK(turns.size() > 12 && turns.size() < 40);
+  const float least[] = {5, 10, 20, 30};
+  for (size_t i = 0; i < turns.size(); i++) {
+    CHECK(turns[i] >= least[i < 3 ? i : 3] - 1);
+    CHECK(turns[i] < least[i < 3 ? i : 3] + 30);           // its turn has come, now it needs some luck
+  }
+  CHECK(gaps({{"smoke", "Attic", 0, 10}}, 600).size() > 30);  // emergencies don't wait
+  // Several things to say: they are all told, and there is time left for the rest
+  auto many = gaps({cold, {"left_open", "Hall", 12, 1.2f}, {"chore", "Laundry", 0, 1}, {"stale_air", "Office", 1600, 1}}, 4 * 3600);
+  CHECK(many.size() > turns.size() * 2);
+}
+
+// Waiting for a turn must not turn into cute animations all day
+static void test_shares() {
+  auto shares = [](std::vector<Notification> list) {
+    World w;
+    w.brain.setLinked(true);
+    Report r = report(list, 14, "cloudy");
+    r.goodNews = {{"good_temperature", "Office", 21, 0}, {"good_plant", "Ivy", 40, 0}};
+    for (int i = 0; i < 1000; i++) {
+      w.brain.setReport(r, w.now);
+      w.run(15);
+      w.brain.diary.clear();
+    }
+    uint32_t all = 0;
+    for (uint32_t n : w.brain.turns) all += n;
+    CHECK(all > 900);
+    CHECK(w.brain.turns[Brain::SHARED] * 100 / all >= 30 && w.brain.turns[Brain::WEATHER] * 100 / all >= 18);
+    return w.brain.turns[Brain::CUTE] * 100 / all;
+  };
+  const uint32_t none = shares({}), one = shares({{"thirsty_plant", "Fern", 22, 0.8f}});
+  CHECK(none >= 24 && none <= 37);
+  CHECK(one >= 22 && one <= 35);
+}
+
+static void test_diary() {
+  World w;
+  w.brain.setLinked(true);
+  w.brain.setReport(report({{"thirsty_plant", "Fern", 22, 0.8f}}), w.now);
+  w.run(1);
+  CHECK(w.brain.diary == "Message (thirsty_plant, Fern, again after 5 turns): Melt");
+  w.brain.diary.clear();
+  w.brain.play(PETTING, w.now);
+  CHECK(w.brain.diary == "Asked to play: Petting");
+}
+
+static void test_event_time() {
+  World w;
+  w.brain.setLinked(true);
+  w.brain.eventTime = 12;
+  w.brain.setReport(report({{"left_on", "Oven", 75, 2}}), w.now);
+  w.run(1);
+  CHECK(w.brain.player.current() == STARTLED);   // 1.6 seconds, so it is played again
+  w.run(9);
+  CHECK(w.brain.player.current() == STARTLED && w.spoken == 1);
+  w.run(4);
+  CHECK(w.brain.player.current() != STARTLED);
+  CHECK(w.brain.sayTime("Hi") == 12 && w.brain.sayTime(std::string(200, 'x')) > 12);
+  w.brain.eventTime = 30;
+  w.brain.setReport(report({{"left_on", "Iron", 75, 2}}), w.now);
+  w.run(1);
+  w.brain.setReport(report({{"smoke", "Attic", 0, 10}}), w.now);
+  w.run(1);
+  CHECK(w.last == "SMOKE: Attic!");              // doesn't wait for the end of the other one
+}
+
+static void test_silent_sensors() {
+  const Notification battery{"low_battery", "Door sensor", 4, 0.5f};
+  World w;
+  w.brain.setLinked(true);
+  auto answer = [&](std::vector<Notification> list, std::vector<esphome::espet::Silent> silent = {}) {
+    Report r = report(list);
+    r.silent = silent;
+    w.seen.clear();
+    w.last = "";
+    w.brain.setReport(r, w.now);
+    w.run(12);
+  };
+  answer({battery});
+  w.run(100);
+  for (const char *room : {"Door sensor", "*"}) {
+    answer({}, {{"low_battery", room}});
+    CHECK(!w.seen.count(CELEBRATE) && w.last.empty());       // empty, not replaced
+    w.run(300);
+    CHECK(!w.seen.count(CELEBRATE));
+    answer({battery});
+    CHECK(w.last.empty() || !w.seen.count(CELEBRATE));
+  }
+  answer({}, {{"low_battery", "Another one"}});
+  CHECK(w.seen.count(CELEBRATE));
+
+  answer({{"smoke", "Attic", 0, 10}});
+  w.run(100);
+  answer({}, {{"smoke", "Attic"}});
+  answer({{"smoke", "Attic", 0, 10}});
+  CHECK(w.last == "SMOKE: Attic!");
+}
+
+// "Got it" survives a restart: what matters is the time from Home Assistant
+static void test_got_it_after_a_restart() {
+  const Notification plant{"thirsty_plant", "Monstera", 5, 2};
+  auto at = [&](double time) {
+    Report r = report({plant});
+    r.time = time;
+    return r;
+  };
+  const double start = 1798038600;
+  World before;
+  before.brain.setLinked(true);
+  before.brain.setReport(at(start), before.now);
+  before.run(2);
+  CHECK(before.brain.gotIt(before.now) && before.brain.quietChanged && before.brain.quietList().size() == 1);
+
+  auto restarted = [&](double time, bool gone = false) {
+    World w;
+    w.brain.restoreQuiet(before.brain.quietList());
+    w.brain.setLinked(true);
+    if (gone) {
+      Report r = at(time - 30);
+      r.notifications.clear();
+      r.silent = {{"thirsty_plant", "Monstera"}};            // still starting up
+      w.brain.setReport(r, w.now);
+      w.run(30);
+    }
+    w.brain.setReport(at(time), w.now);
+    w.run(900);
+    return w.spoken;
+  };
+  CHECK(restarted(start + 3600) == 0);
+  CHECK(restarted(start + 3600, true) == 0);
+  CHECK(restarted(start + 4 * 3600 + 60) > 0);
+  CHECK(restarted(start + 4 * 3600 - 300) > 0);              // it ends while it is running
 }
 
 static void test_emergency() {
@@ -515,6 +670,12 @@ int main(int argc, char **) {
   test_seasons();
   test_welcome();
   test_got_it();
+  test_repeats();
+  test_shares();
+  test_diary();
+  test_event_time();
+  test_silent_sensors();
+  test_got_it_after_a_restart();
   test_emergency();
   test_lost_link();
   test_day();

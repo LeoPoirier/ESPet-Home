@@ -142,6 +142,52 @@ class Outside(unittest.TestCase):
         self.assertEqual(home.report().outside, -10)
 
 
+class Silent(unittest.TestCase):
+    """Sensors that stop answering"""
+
+    def silent(self, home):
+        answer = home.report()
+        self.assertFalse(answer.notifications)
+        return answer.silent
+
+    def test_rooms(self):
+        for kind, expected in (
+            ("temperature", {"too_cold", "too_hot"}),
+            ("carbon_dioxide", {"stale_air"}),
+            ("humidity", {"too_humid", "too_dry"}),
+        ):
+            for state in ("unavailable", "unknown"):
+                with self.subTest(kind=kind, state=state):
+                    home = sensor(Home(), "Kitchen", kind, state)
+                    self.assertEqual(self.silent(home), {(e, "Kitchen") for e in expected})
+                    sensor(home, "Kitchen", kind, {"temperature": 21, "carbon_dioxide": 500, "humidity": 50}[kind], name="other")
+                    self.assertEqual(self.silent(home), set())  # another one still answers
+        home = opening(Home(), "Hall", "unavailable")
+        self.assertEqual(self.silent(home), {("left_open", "Hall"), ("rain_in", "Hall")})
+
+    def test_devices(self):
+        home = sensor(Home(), "Hall", "battery", "unavailable", device="Door sensor")
+        self.assertEqual(self.silent(home), {("low_battery", "Door sensor")})
+        home = sensor(Home(), "Office", "moisture", "unavailable", device="Monstera soil")
+        self.assertEqual(self.silent(home), {("thirsty_plant", "Monstera")})
+        home = Home().add("sensor.f", "unavailable", device="Freezer", device_class="temperature")
+        home.label("espet_freezer", "sensor.f")
+        self.assertEqual(self.silent(home), {("too_warm_inside", "Freezer")})
+        home = Home().add("switch.oven", "unavailable", friendly_name="Oven", labels=["espet_appliance", "espet_chore"])
+        self.assertEqual(self.silent(home), {("left_on", "Oven"), ("chore", "Oven")})
+
+    def test_ignored_missing_and_many(self):
+        home = sensor(Home(), "Kitchen", "temperature", "unavailable", labels=[IGNORE])
+        self.assertEqual(self.silent(home), set())
+        home = Home()
+        home.area_of["sensor.disabled"] = "Kitchen"  # in the registry, but without a state
+        home.label("espet_chore", "sensor.gone")
+        self.assertEqual(self.silent(home), set())
+        for i in range(20):  # Home Assistant is starting
+            sensor(home, f"Room {i}", "temperature", "unavailable")
+        self.assertEqual(self.silent(home), {("*", "*")})
+
+
 class Openings(unittest.TestCase):
     def test_only_after_ten_minutes(self):
         self.assertFalse(opening(Home(), "Hall", minutes=9).report().notifications)

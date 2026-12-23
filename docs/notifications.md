@@ -72,6 +72,8 @@ over Wi-Fi.
 - Temperatures outside 5 to 45 °C are ignored, so a fridge or freezer won't worry the pet.
 - Sensors that belong to a weather service are skipped, even if it is assigned to a room. So is the
   pet's own backlight, and the temperature of a soil sensor, unless it measures the soil and the air separately.
+- When a sensor stops answering, the pet says nothing about it, and doesn't cheer as if the problem was
+  solved. **List all sensors** shows it, with `state is unavailable`.
 - The order depends on severity: 1 per 3 °C or 500 ppm over the limit (5 at most), 1 per 10% humidity,
   1 to 3 for an open door, 4 for rain coming in, 1 for a chore, 0.5 and up for a plant, 0.8 for a light, 0.5 for a battery,
   2 to 5 for a fridge, 2 for an appliance, or 4 when everybody is out,

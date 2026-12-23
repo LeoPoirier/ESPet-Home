@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include "pet_anim.h"
+#include "pet_bubble.h"
 #include "pet_sayings.h"
 #include "report.h"
 
@@ -79,6 +80,8 @@ class Brain {
   bool welcome = true;                   // greet people who come home
   float snooze = 4 * 3600;               // how long "got it" keeps one notification quiet
   float interval = 15;                   // seconds between two things it does
+  int repeatMin = 5, repeatMax = 30;     // turns before it mentions the same thing again: 5, 10, 20, 30, 30...
+  float eventTime = 8;                   // seconds that a sentence and its animation last, at least
   float sleepFrom = 22, sleepTo = 8;     // hours. The same twice = never sleeps
 
   // --- What it knows ---
@@ -100,6 +103,7 @@ class Brain {
   void stopSimulating() {
     faking_ = false;
     known_ = real_.notifications;             // no cheering for a notification that never was
+    repeats_.clear();
     news_.clear();
     solved_ = false;
   }
@@ -125,25 +129,58 @@ class Brain {
   // Someone chose a hat, so it wears that one for the rest of the day
   void keepOwnHat() { ownHatOn_ = active_().date; }
 
+  // What it has just started to do, for the log. Read it after update() and empty it.
+  std::string diary;
+  // How its turns were used since the start, without the ones it slept through
+  enum Use { TOLD, SHARED, WEATHER, SPECIAL, CUTE, USES };
+  uint32_t turns[USES] = {};
+
   // --- What it is asked to do ---
   // Plays once, or for a few seconds if the animation is an endless one
   void play(Anim a, float now) {
+    note_("Asked to play", a);
+    start_(a, now);
+  }
+
+ private:
+  void note_(const char *what, Anim a, const std::string &about = "") {
+    if (!diary.empty()) diary += "; ";
+    diary += std::string(what) + (about.empty() ? "" : " (" + about + ")") + ": " + ANIM_INFO[a].name;
+  }
+  void start_(Anim a, float now) {
     player.play(a, now);
     busyUntil_ = now + (ANIM_INFO[a].length > 0 ? ANIM_INFO[a].length : ANIM_INFO[a].in + 6);
+    eventUntil_ = 0;
     playing_ = true;
   }
+
+ public:
   // "Got it!" It stops mentioning what it has just told you, for a while or until it comes back.
   // False if it wasn't telling anything, or something too important to put off.
   bool gotIt(float now) {
     const int topic = topicOf_(lastTold_.kind);
-    if (topic < 0 || topic >= LEAK || lastTold_.severity >= 9 || now - toldAt_ > 15) return false;
+    if (topic < 0 || topic >= LEAK || lastTold_.severity >= 9 || now - toldAt_ > longer_(15, 5)) return false;
+    const uint32_t key = keyOf_(lastTold_.kind, lastTold_.room);
     for (size_t i = 0; i < quiet_.size(); i++)
-      if (same_(quiet_[i].what, lastTold_)) quiet_.erase(quiet_.begin() + i--);
-    if (quiet_.size() >= 20) quiet_.erase(quiet_.begin());
-    quiet_.push_back({lastTold_, now + snooze});
+      if (quiet_[i].key == key) quiet_.erase(quiet_.begin() + i--);
+    if (quiet_.size() >= MAX_QUIET) quiet_.erase(quiet_.begin());
+    quiet_.push_back({key, clock_(now) + snooze});
+    quietChanged = true;
     lastTold_ = {};
     thank_ = true;
     return true;
+  }
+  // What you said "got it" to, so it can be saved and given back after a restart
+  struct Quiet { uint32_t key; double until; };
+  static constexpr size_t MAX_QUIET = 16;
+  const std::vector<Quiet> &quietList() const { return quiet_; }
+  void restoreQuiet(const std::vector<Quiet> &list) { quiet_ = list; }
+  bool quietChanged = false;             // true when it should be saved. Set it back to false.
+
+  // How long to show a sentence: long enough to read it
+  float sayTime(const std::string &text) const {
+    const float reading = Bubble::readingTime(text);
+    return reading > eventTime ? reading : eventTime;
   }
   // Repeats one animation until release()
   void hold(Anim a, float now) {
@@ -201,7 +238,7 @@ class Brain {
 
     if (thank_) {
       thank_ = false;
-      newsUntil_ = now + 4;
+      newsUntil_ = now + longer_(4);
       return show_(PETTING, GOT_IT, {}, now, say);
     }
 
@@ -210,24 +247,32 @@ class Brain {
     if (!arrived_.empty() && now >= newsUntil_ && !emergency_()) {
       Notification who{"", arrived_, NAN, 0};
       arrived_.clear();
-      newsUntil_ = now + ANIM_INFO[WELCOME].length + 1;
+      newsUntil_ = now + longer_(ANIM_INFO[WELCOME].length + 1);
       return show_(WELCOME, HELLO, who, now, say);
     }
 
     // News interrupts whatever it was doing, even its sleep
-    if (!news_.empty() && now >= newsUntil_) {
+    // An emergency doesn't wait, except for another one
+    const bool urgent = !news_.empty() && news_.front().severity >= 9 && lastTold_.severity < 9;
+    if (!news_.empty() && (now >= newsUntil_ || urgent)) {
       Notification p = news_.front();
       news_.erase(news_.begin());
-      newsUntil_ = now + 8;
+      newsUntil_ = now + longer_(8);
       return tell_(p, now, say);
     }
     if (solved_ && now >= newsUntil_) {
       solved_ = false;
-      newsUntil_ = now + 5;
+      newsUntil_ = now + longer_(5);
       return show_(behaviour == ZEN_PLANT ? JUMP : CELEBRATE, FIXED, {}, now, say);
     }
 
     if (playing_ && now < busyUntil_) return false;
+    const float length = ANIM_INFO[player.current()].length;
+    if (playing_ && length > 0 && now + length / 2 < eventUntil_) {      // a short one, again
+      player.play(player.current(), now);
+      busyUntil_ = now + length;
+      return false;
+    }
     playing_ = false;
     bool lost = now - unlinkedAt_ >= 45;  // a short interruption goes unnoticed
     if (lost != wasLost_) nextAct_ = lost ? now : now + interval;
@@ -236,6 +281,7 @@ class Brain {
     if (lost) {
       if (now < nextAct_) return false;
       nextAct_ = now + 60;
+      note_("No answer from Home Assistant", LOST);
       player.play(LOST, now);
       say = line_(NO_LINK, {}, now);
       return true;
@@ -255,7 +301,7 @@ class Brain {
   std::vector<Notification> known_, news_;     // what it already told you about, and what it still has to
   bool solved_ = false;
   size_t turn_ = 0;
-  float busyUntil_ = 0, nextAct_ = -1, unlinkedAt_ = 0, checkedAt_ = 0, newsUntil_ = 0;
+  float busyUntil_ = 0, nextAct_ = -1, unlinkedAt_ = 0, checkedAt_ = 0, newsUntil_ = 0, eventUntil_ = 0;
   uint32_t seed_ = 2463534242u;
 
   // When it last announced each notification, so a value that hovers around a limit isn't news every minute
@@ -268,16 +314,53 @@ class Brain {
     if (hour < 0 || from == to) return false;
     return from < to ? hour >= from && hour < to : hour >= from || hour < to;
   }
-  static bool same_(const Notification &a, const Notification &b) { return a.kind == b.kind && a.room == b.room; }
-  // What you said "got it" to
-  struct Quiet { Notification what; float until; };
   std::vector<Quiet> quiet_;
   Notification lastTold_;
   float toldAt_ = 0;
   bool thank_ = false;
   bool isQuiet_(const Notification &p, float now) const {
     for (auto &q : quiet_)
-      if (same_(q.what, p) && now < q.until && p.severity < 9) return true;
+      if (q.key == keyOf_(p.kind, p.room) && clock_(now) < q.until && p.severity < 9) return true;
+    return false;
+  }
+  // The same after a restart, unlike millis(). Without the time from Home Assistant it just counts.
+  double clock_(float now) const { return real_.time > 0 ? real_.time + (now - realAt_) : now; }
+  static uint32_t keyOf_(const std::string &kind, const std::string &room) {
+    uint32_t key = 2166136261u;
+    for (char c : kind + ";" + room) key = (key ^ (uint8_t) c) * 16777619u;
+    return key;
+  }
+  float longer_(float seconds, float extra = 0) const {
+    return eventTime + extra > seconds ? eventTime + extra : seconds;
+  }
+
+  // How many turns each notification still has to wait before it is mentioned again
+  struct Repeat { uint32_t key; int gap, left; float seen; };
+  std::vector<Repeat> repeats_;
+  Repeat *repeatOf_(const Notification &p) {
+    for (auto &r : repeats_)
+      if (r.key == keyOf_(p.kind, p.room)) return &r;
+    return nullptr;
+  }
+  bool waits_(const Notification &p) {
+    const Repeat *r = repeatOf_(p);
+    return r != nullptr && r->left > 0;
+  }
+  void told_once_(const Notification &p, float now) {
+    if (Repeat *r = repeatOf_(p)) {
+      r->gap = r->gap * 2 < repeatMax ? r->gap * 2 : repeatMax;
+      r->left = r->gap;
+      return;
+    }
+    if (repeats_.size() >= 2 * Report::MAX_NOTIFICATIONS) repeats_.erase(repeats_.begin());
+    repeats_.push_back({keyOf_(p.kind, p.room), repeatMin, repeatMin, now});
+  }
+
+  // No answer from its sensor, so nobody knows whether it is fixed. An emergency is told again instead.
+  bool silent_(const Notification &p) const {
+    if (p.severity >= 9) return false;
+    for (auto &s : active_().silent)
+      if (s.room == "*" || (s.kind == p.kind && s.room == p.room)) return true;
     return false;
   }
 
@@ -319,7 +402,7 @@ class Brain {
     const std::vector<Notification> &notifications = active_().notifications;
     news_.clear();
     for (auto &p : notifications) {
-      if (topicOf_(p.kind) < 0 || has_(known_, p)) continue;
+      if (topicOf_(p.kind) < 0 || has_(known_, p) || isQuiet_(p, now)) continue;
       Told *told = nullptr;
       for (auto &t : told_)
         if (t.kind == p.kind && t.room == p.room) told = &t;
@@ -335,17 +418,36 @@ class Brain {
     // A full list may have pushed a notification out, which doesn't mean it is fixed
     if (notifications.size() < Report::MAX_NOTIFICATIONS)
       for (auto &p : known_)
-        if (topicOf_(p.kind) >= 0 && !has_(notifications, p) && (faking_ || now - cheeredAt_ > 60)) {
+        if (topicOf_(p.kind) >= 0 && !has_(notifications, p) && !silent_(p) && (faking_ || now - cheeredAt_ > 60)) {
           solved_ = true;
           cheeredAt_ = now;
         }
     // Once it is fixed, the next time is news again
     if (notifications.size() < Report::MAX_NOTIFICATIONS)
       for (size_t i = 0; i < quiet_.size(); i++)
-        if (!has_(notifications, quiet_[i].what)) quiet_.erase(quiet_.begin() + i--);
-    known_ = notifications;
+        if (!hasKey_(quiet_[i].key)) {
+          quiet_.erase(quiet_.begin() + i--);
+          quietChanged = true;
+        }
+    // The same for its turns, but only after a while: a value may hover around its limit
+    for (size_t i = 0; i < repeats_.size(); i++) {
+      if (hasKey_(repeats_[i].key)) repeats_[i].seen = now;
+      else if (now - repeats_[i].seen > 600) repeats_.erase(repeats_.begin() + i--);
+    }
+    // What a silent sensor said before is remembered, to cheer or not when it is back
+    std::vector<Notification> known = notifications;
+    for (auto &p : known_)
+      if (known.size() < 2 * Report::MAX_NOTIFICATIONS && !has_(known, p) && silent_(p)) known.push_back(p);
+    known_ = known;
     if (faking_)
       for (auto &p : fake_.goodNews) news_.push_back(p);
+  }
+  bool hasKey_(uint32_t key) const {
+    for (auto &p : active_().notifications)
+      if (keyOf_(p.kind, p.room) == key) return true;
+    for (auto &s : active_().silent)
+      if (s.room == "*" || keyOf_(s.kind, s.room) == key) return true;
+    return false;
   }
   float cheeredAt_ = -1000;
   uint16_t said_[TOPICS] = {};           // one bit per sentence
@@ -361,20 +463,42 @@ class Brain {
       turn_ = 0;
       return complain_(now, say);
     }
-    if (night(now) && random_(now) % 4 != 0) return false;         // mostly sleeps through
-    if (celebrate_(now, say)) return true;
+    if (night(now) && random_(now) % 4 != 0) {                     // mostly sleeps through
+      note_("Sleeps on", SLEEP);
+      return false;
+    }
+    for (auto &waiting : repeats_)
+      if (waiting.left > 0) waiting.left--;
+    if (celebrate_(now, say)) return used_(SPECIAL);
     int dice = random_(now) % 100;
-    if (!r.notifications.empty() && dice < me.complains && complain_(now, say)) return true;
+    if (dice < me.complains) {
+      if (complain_(now, say)) return used_(TOLD);
+      // Nothing to tell now. Half of these turns go to good news, a quarter to the weather.
+      const int other = random_(now) % 4;
+      dice = other < 2 ? me.complains : other == 2 ? 99 : me.complains + me.goodNews;
+    }
     int sky = weatherOf_(r.weather);
     if (goodNews && !r.goodNews.empty() && dice >= me.complains && dice < me.complains + me.goodNews) {
       const Notification *p = &r.goodNews[random_(now) % r.goodNews.size()];
       if (p->kind + p->room == lastGood_) p = &r.goodNews[random_(now) % r.goodNews.size()];
       lastGood_ = p->kind + p->room;
-      return tell_(*p, now, say);
+      tell_(*p, now, say);
+      return used_(SHARED);
     }
-    if (sky >= 0 && dice >= 100 - me.weather) return show_(WEATHER_SHOWS[sky - SUNNY], sky, {"", "", r.outside, 0}, now, say);
-    play(cute_(now), now);
+    if (sky >= 0 && dice >= 100 - me.weather) {
+      show_(WEATHER_SHOWS[sky - SUNNY], sky, {"", "", r.outside, 0}, now, say);
+      return used_(WEATHER);
+    }
+    const Anim cute = cute_(now);
+    note_("Something cute", cute);
+    start_(cute, now);
+    turns[CUTE]++;
     return false;
+  }
+
+  bool used_(Use use) {
+    turns[use]++;
+    return true;
   }
 
   Anim cute_(float now) {
@@ -412,20 +536,36 @@ class Brain {
     const std::vector<Notification> &notifications = active_().notifications;
     for (size_t i = 0; i < notifications.size(); i++) {
       const Notification &p = notifications[turn_++ % notifications.size()];
-      if (topicOf_(p.kind) >= 0 && (all || !isQuiet_(p, now))) return tell_(p, now, say);
+      if (topicOf_(p.kind) >= 0 && (all || emergency_() || (!isQuiet_(p, now) && !waits_(p))))
+        return tell_(p, now, say, !all);
     }
     return false;
   }
-  bool tell_(const Notification &p, float now, std::string &say) {
+  // `counts` is false when you asked for it
+  bool tell_(const Notification &p, float now, std::string &say, bool counts = true) {
     int topic = topicOf_(p.kind);
     if (topic < 0) return false;
     lastTold_ = p;
     toldAt_ = now;
+    if (counts && topic < LEAK) told_once_(p, now);
     return show_(NOTIFICATION_INFO[topic].show, topic, p, now, say);
   }
   bool show_(Anim a, int topic, const Notification &p, float now, std::string &say) {
-    play(a, now);
-    nextAct_ = now + interval;
+    const char *what = topic < GOOD_TEMP ? "Message" : topic < NOTIFICATIONS ? "Good news" : topic < WEATHER_END ? "The weather"
+                       : topic < GOT_IT ? "Special day" : topic == GOT_IT ? "Got it" : topic == FIXED ? "Something is solved"
+                       : topic == NO_LINK ? "No answer from Home Assistant" : topic == HELLO ? "Welcome home" : "You asked how the house is";
+    std::string about = p.kind + (p.kind.empty() || p.room.empty() ? "" : ", ") + p.room;
+    const Repeat *repeat = topic < LEAK ? repeatOf_(p) : nullptr;
+    if (repeat != nullptr) {
+      char again[32];
+      snprintf(again, sizeof again, ", again after %d turns", repeat->left);
+      about += again;
+    }
+    note_(what, a, about);
+    start_(a, now);
+    eventUntil_ = now + eventTime;
+    if (ANIM_INFO[a].length <= 0 && busyUntil_ < eventUntil_) busyUntil_ = eventUntil_;
+    nextAct_ = now + (interval > eventTime + 2 ? interval : eventTime + 2);
     say = line_(topic, p, now);
     return !say.empty();
   }

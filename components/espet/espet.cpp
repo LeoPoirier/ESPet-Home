@@ -23,6 +23,9 @@ void ESPet::setup() {
     this->screen_->brain.seasons = this->seasons_;
     this->screen_->brain.birthdays = this->birthdays_;
     this->screen_->brain.snooze = this->snooze_;
+    this->screen_->brain.eventTime = this->event_time_;
+    this->screen_->brain.repeatMin = this->repeat_min_;
+    this->screen_->brain.repeatMax = this->repeat_max_;
     this->screen_->brain.sleepFrom = this->sleep_from_;
     this->screen_->brain.sleepTo = this->sleep_to_;
     this->screen_->brain.welcome = this->welcome_;
@@ -32,6 +35,15 @@ void ESPet::setup() {
         saved.hat < pet_core::HATS_COUNT && saved.background < pet_core::SCENES)
       this->settings_ = saved;
     this->apply_(false);
+    this->saved_snoozed_ = global_preferences->make_preference<Snoozed>(fnv1_hash("espet_snoozed"), true);
+    Snoozed snoozed;
+    if (this->saved_snoozed_.load(&snoozed)) {
+      std::vector<pet_core::Brain::Quiet> list;
+      for (size_t i = 0; i < pet_core::Brain::MAX_QUIET; i++)
+        if (snoozed.until[i] != 0)
+          list.push_back({snoozed.key[i], (double) snoozed.until[i]});
+      this->screen_->brain.restoreQuiet(list);
+    }
   }
 #endif
   this->set_interval("link", 1000, [this]() { this->check_link_(); });
@@ -56,6 +68,16 @@ template<typename T> static int find_name(const T *list, int count, const std::s
   return -1;
 }
 
+void ESPet::save_snoozed_() {
+  Snoozed snoozed{};
+  size_t i = 0;
+  for (auto &quiet : this->screen_->brain.quietList()) {
+    snoozed.key[i] = quiet.key;
+    snoozed.until[i++] = (uint32_t) quiet.until;
+  }
+  this->saved_snoozed_.save(&snoozed);
+}
+
 void ESPet::loop() {
   if (this->screen_ == nullptr)
     return;
@@ -69,7 +91,24 @@ void ESPet::loop() {
   std::string line;
   const uint32_t start = micros();
   if (brain.update(seconds(), line))
-    this->say(line);
+    this->say(line, brain.sayTime(line));
+  if (!brain.diary.empty()) {
+    ESP_LOGI(TAG, "%s", brain.diary.c_str());
+    brain.diary.clear();
+    const uint32_t *turns = brain.turns;
+    const uint32_t all = turns[brain.TOLD] + turns[brain.SHARED] + turns[brain.WEATHER] + turns[brain.SPECIAL] + turns[brain.CUTE];
+    if (all != this->turns_logged_ && all % 20 == 0) {  // about every 5 minutes
+      ESP_LOGI(TAG, "Its %u turns so far: %u%% messages, %u%% good news, %u%% weather, %u%% special days, %u%% something cute",
+               (unsigned) all, (unsigned) (turns[brain.TOLD] * 100 / all), (unsigned) (turns[brain.SHARED] * 100 / all),
+               (unsigned) (turns[brain.WEATHER] * 100 / all), (unsigned) (turns[brain.SPECIAL] * 100 / all),
+               (unsigned) (turns[brain.CUTE] * 100 / all));
+      this->turns_logged_ = all;
+    }
+  }
+  if (brain.quietChanged) {
+    brain.quietChanged = false;
+    this->save_snoozed_();
+  }
   this->screen_->draw(seconds());
   const bool quiet = brain.quiet(seconds());
   if (quiet != this->quiet_) {
@@ -82,7 +121,7 @@ void ESPet::loop() {
   if (this->stats_from_ == 0) {
     this->stats_from_ = now;
     this->frames_ = this->busy_us_ = 0;
-  } else if (now - this->stats_from_ >= 10000) {
+  } else if (now - this->stats_from_ >= 60000) {
     ESP_LOGD(TAG, "%.1f frames per second, %.1f ms each: draw %.1f, send %.1f. Background %.1f ms",
              this->frames_ * 1000.0f / (now - this->stats_from_), this->busy_us_ / 1000.0f / this->frames_,
              this->screen_->draw_us / 1000.0f / this->frames_, this->screen_->send_us / 1000.0f / this->frames_,

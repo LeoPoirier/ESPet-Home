@@ -65,6 +65,11 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   void set_seasons(bool on) { this->seasons_ = on; }  // hats and wishes on special days
   void add_birthday(const std::string &name, int date) { this->birthdays_.push_back({name, date}); }  // 1224 = 24 December
   void set_welcome(bool on) { this->welcome_ = on; }  // greet people who come home
+  void set_repeat(int min, int max) {  // turns before it mentions the same thing again
+    this->repeat_min_ = min;
+    this->repeat_max_ = max;
+  }
+  void set_event_time(float seconds) { this->event_time_ = seconds; }  // how long it shows something, at least
   void set_snooze(float seconds) { this->snooze_ = seconds; }  // how long "got it" lasts
   /// Identifies the YAML options: changing them forgets what was saved on the device
   void set_settings_version(uint32_t version) { this->settings_version_ = version; }
@@ -142,9 +147,18 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   bool seasons_{true};
   std::vector<pet_core::Birthday> birthdays_;
   float snooze_{4 * 3600};
+  float event_time_{8};
+  int repeat_min_{5}, repeat_max_{30};
+  // What "got it" was said to. Kept in flash, so a restart doesn't bring the reminders back.
+  struct Snoozed {
+    uint32_t key[pet_core::Brain::MAX_QUIET];
+    uint32_t until[pet_core::Brain::MAX_QUIET];  // seconds since 1970, 0 = empty
+  };
+  void save_snoozed_();
+  ESPPreferenceObject saved_snoozed_;
   std::string fake_notification_, fake_room_, fake_weather_;
   float fake_value_{0}, fake_hour_{-1};
-  uint32_t last_frame_{0};
+  uint32_t last_frame_{0}, turns_logged_{0};
   uint32_t frames_{0}, busy_us_{0}, stats_from_{0};
 #endif
 

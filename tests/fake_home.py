@@ -37,7 +37,7 @@ class States:
         return found.state if found else "unknown"
 
     def __getitem__(self, entity_id):
-        return self._home.entities[entity_id]
+        return self._home.entities.get(entity_id)
 
     def __getattr__(self, domain):
         if domain.startswith("_"):
@@ -137,10 +137,12 @@ class Answer:
         self.rooms, self.hour = int(rooms), float(hour)
         self.outside = float(outside) if outside else None
         self.notifications, self.good = {}, {}
-        self.order, self.facts = [], {}
+        self.order, self.facts, self.silent = [], {}, set()
         for item in items:
             kind, room, value, severity = item.split(";")
-            if kind in ("date", "person"):  # facts, not notifications
+            if kind == "silent":
+                self.silent.add((value, room))
+            elif kind in ("date", "time", "person"):  # facts, not notifications
                 self.facts[kind, room] = float(value)
             elif float(severity) > 0:
                 self.order.append(kind)

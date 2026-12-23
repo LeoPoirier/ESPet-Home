@@ -74,6 +74,7 @@ int snprintf(char *out, size_t size, const char *format, ...) {
 }
 }
 float strtof(const char *, char **) { return 0; }      // only for Home Assistant's answers
+double strtod(const char *, char **) { return 0; }
 int atoi(const char *) { return 0; }
 
 // Memory in blocks of 16, 32, 64... bytes. A freed block is used again for the same size.
@@ -218,7 +219,7 @@ EXPORT(draw) uint32_t *draw(float now) {
   std::string line;
   if (brain->update(now, line)) {
     *said = line;
-    bubble->say(line, now, Bubble::readingTime(line));
+    bubble->say(line, now, brain->sayTime(line));
   }
   Renderer &r = *renderer;
   Scene::setPalette(scene, r);

@@ -1,5 +1,6 @@
 // The speech bubble. It is drawn finer than the pet, so text stays readable. Plain C++, no library.
 #pragma once
+#include <stdlib.h>
 #include <string>
 #include <vector>
 #include "pet_anim.h"
