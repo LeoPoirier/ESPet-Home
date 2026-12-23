@@ -49,6 +49,12 @@ select:
       - Disco
       - Birthday
       - Relieved
+      - Cloud ride
+      - Stargazing
+      - Thunder
+      - Snow day
+      - Foggy
+      - Windy
     initial_option: Auto
     set_action:
       - lambda: id(pet)->hold(x);

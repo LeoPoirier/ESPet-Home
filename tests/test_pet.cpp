@@ -523,6 +523,17 @@ static void test_day() {
   w.brain.setReport(report({}, 14, "sunny"), w.now);
   w.run(1800);
   CHECK(w.spoken > 3 && w.seen.count(SUNBATHE) == 1);
+
+  // Each weather has its own animation, which is never "something cute" or a notification
+  const std::pair<const char *, Anim> shows[] = {{"sunny", SUNBATHE}, {"clear-night", STARGAZE}, {"partlycloudy", CLOUD_RIDE},
+    {"rainy", RAIN}, {"lightning", THUNDER}, {"snowy", SNOW_DAY}, {"fog", IN_FOG}, {"windy", BLOWN}};
+  for (auto &now : shows) {
+    World v;
+    v.brain.setLinked(true);
+    v.brain.setReport(report({}, 14, now.first), v.now);
+    v.run(1800);
+    for (auto &other : shows) CHECK(v.seen.count(other.second) == (other.second == now.second));
+  }
 }
 
 static void test_night() {

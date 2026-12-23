@@ -980,6 +980,32 @@ const char *const FLAME[]  = {".u.", "uyu", "uwu", ".u.", nullptr};
 const char *const FLAME2[] = {"u..", ".uu", "uyu", ".u.", nullptr};
 const char *const ZIG[]    = {"y..", ".y.", "y..", ".y.", nullptr};
 
+// For the weather
+const char *const FLUFF[] = {
+  "...........wwwww.......................",
+  ".........wwwwwwwww......wwwww..........",
+  "...wwww.wwwwwwwwwwww..wwwwwwwww........",
+  "..wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww....",
+  ".wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...",
+  "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww..",
+  "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.",
+  ".wiwwwwwiiwwwwwwwwiiwwwwwwwwiiwwwwwwwi.",
+  "..iiiiiiiiiiiwiiiiiiiiiiiiiiiiiiiiiii..",
+  "....iiiiiii...iiiiiii....iiiiiiiiii....", nullptr};
+const char *const STORM_CLOUD[] = {
+  "............sssss..........", "...ssss...sssssssss........", "..ssssssssssssssssssssss...",
+  ".ssssssssssssssssssssssss..", "ssssssssssssssssssssssssss.", "sssssssssssssssssssssssssss",
+  ".bsssbbsssssbbbssssssbbsss.", "...bbbbbbbbbbbbbbbbbbbbb...", nullptr};
+const char *const LIGHTNING[] = {
+  "....yyy", "...yyy.", "...yyy.", "..yyy..", "..yywyy", ".yyyyyy", "....yy.", "...yy..", "...yy..", "..yy...",
+  "..y....", ".yy....", ".y.....", nullptr};
+const char *const SNOWMAN[] = {
+  "...bbbb...", "...bbbb...", "..bbbbbb..", "...wwww...", "..wbwwbw..", "..wwuuuw..", "...wwww...", "..rrrrrr..",
+  "..wwwwrw..", ".wwwbwrww.", "nwwwwwwwwn", ".wwwbwwww.", ".wwwwwwww.", "..iiiiii..", nullptr};
+const char *const LANTERN[] = {".sss.", "s...s", "nnnnn", "nyyyn", "nywyn", "nyyyn", "nnnnn", nullptr};
+const char *const BLOWN_LEAF[]  = {".gg.", "gggu", ".gu.", nullptr};
+const char *const BLOWN_LEAF2[] = {"u..", "uuu", ".uu", nullptr};
+
 struct Color { const char *name; uint32_t rgb; };
 
 const Color COLORS[] = {
