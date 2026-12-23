@@ -165,20 +165,21 @@ class Renderer {
     const int rows = count_(hat.rows, 44), cols = strlen(hat.rows[0]);
     const float top = -RADIUS + hat.overlap - rows, lift = p.hatY * 0.35f;
     const bool turned = fabsf(sin_) > 0.02f || cos_ < 0;
-    const int32_t c = turned ? (int32_t)(cos_ * 65536) : 65536, s = turned ? (int32_t)(sin_ * 65536) : 0;
+    const float c = turned ? cos_ : 1, sn = turned ? sin_ : 0;
     for (int y = 0; y < h; y++) {
       const float v = (y - floor - iround(p.y + lift)) / p.sy + RADIUS;
       if (!turned && (v < top - 1 || v > top + rows + 1)) continue;
       const float wide = p.sx * flare_(v < -RADIUS ? -RADIUS : v);
       const int mid = center + rowShift_(y) + iround(p.hatX * 0.35f), reach = (int)((turned ? rows : cols / 2 + 1) * wide) + 1;
-      const int32_t vf = (int32_t)(v * 256), step = (int32_t)(256 / wide);
-      for (int x = mid - reach < 0 ? 0 : mid - reach; x <= mid + reach && x < w; x++) {
-        const int32_t uf = (x - mid) * step;
-        const int col = (int)(((int64_t) uf * c + (int64_t) vf * s + (1 << 23)) >> 24) + cols / 2;
-        const int row = (int)(((int64_t) vf * c - (int64_t) uf * s + (1 << 23)) >> 24) - (int)top;
-        if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
-        const int ink = ink_(hat.rows[row][col]);
-        if (ink >= 0) at_(x, y) = ink;
+      const int from = mid - reach < 0 ? 0 : mid - reach, to = mid + reach < w ? mid + reach : w - 1;
+      // Column and row in the drawing, in steps of 1/65536: only additions for each pixel
+      const float u = (from - mid) / wide;
+      int32_t col = (int32_t)((u * c + v * sn + cols / 2 + 0.5f) * 65536), row = (int32_t)((v * c - u * sn - top + 0.5f) * 65536);
+      const int32_t colStep = (int32_t)(c / wide * 65536), rowStep = (int32_t)(-sn / wide * 65536);
+      for (int x = from; x <= to; x++, col += colStep, row += rowStep) {
+        if (col < 0 || row < 0 || col >> 16 >= cols || row >> 16 >= rows) continue;
+        const char letter = hat.rows[row >> 16][col >> 16];
+        if (letter != '.') at_(x, y) = ink_(letter);
       }
     }
   }
