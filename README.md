@@ -49,13 +49,11 @@ never rely on it instead of a real alarm.
 | **[Notifications](docs/notifications.md)** | What it tracks, and how to set up plants, chores, appliances... |
 | **[Options](docs/options.md)** | Looks, daily rhythm, limits, actions and sensors for your automations |
 | **[Development](docs/development.md)** | How the code is organised, tests, and running it on a computer |
+| **[Roadmap](docs/roadmap.md)** | What may come next |
 
-## To do
+## What's next
 
-- [ ] **More customisation**: more to choose from, for its look and its character
-- [ ] **More hardware**: try other microcontrollers and screens
-- [ ] **More scenarios**: more situations it notices and reacts to, such as energy use
-- [ ] **Sensors on the pet**: let it feel the room it is in, with a sensor connected to the board
+A pet that is easier to live with, and more to see and to say. See the [roadmap](docs/roadmap.md).
 
 Ideas and problems are welcome in the [issues](https://github.com/LeoPoirier/ESPet-Home/issues).
 
