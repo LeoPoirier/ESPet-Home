@@ -21,6 +21,7 @@ from esphome.const import (
 import esphome.final_validate as fv
 
 DEPENDENCIES = ["api"]
+AUTO_LOAD = ["json"]  # for the answer about the weather forecast
 
 CONF_ESPET_ID = "espet_id"
 CONF_CO2 = "co2"
@@ -61,6 +62,8 @@ CONF_BIRTHDAYS = "birthdays"
 CONF_SNOOZE = "snooze"
 CONF_REPEAT = "repeat"
 CONF_EVENT_TIME = "event_time"
+CONF_LOOK_AHEAD = "look_ahead"
+CONF_POWER = "power"
 
 # Same names and order as in the pet_*.h files
 BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
@@ -173,6 +176,8 @@ SCREEN_OPTIONS = (
     CONF_SNOOZE,
     CONF_REPEAT,
     CONF_EVENT_TIME,
+    CONF_LOOK_AHEAD,
+    CONF_POWER,
     CONF_GOOD_NEWS,
     CONF_ANIMATION_INTERVAL,
     CONF_PET_SIZE,
@@ -281,6 +286,13 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
             ),
             _repeat,
         ),
+        cv.Optional(CONF_LOOK_AHEAD): cv.boolean,
+        cv.Optional(CONF_POWER): cv.Schema(
+            {
+                cv.Optional(CONF_MAX, default=3000): cv.int_range(min=1, max=100000),
+                cv.Optional(CONF_AFTER, default="15min"): cv.positive_time_period_seconds,
+            }
+        ),
         cv.Optional(CONF_EVENT_TIME): cv.All(
             cv.positive_time_period_seconds,
             cv.Range(max=cv.TimePeriod(seconds=30)),
@@ -353,7 +365,20 @@ def build_details_template(config):
     return f"{first}\n{_own_names()}\n{rest}"
 
 
+def _forecast_entity(config):
+    """A template with the weather entity, the same one as in detect.jinja"""
+    if config[CONF_WEATHER] != "auto":
+        return config[CONF_WEATHER]
+    return (
+        "{{ (states.weather | map(attribute='entity_id') "
+        f"| reject('in', label_entities('{config[CONF_IGNORE_LABEL]}')) | list + [''])[0] }}}}"
+    )
+
+
 async def to_code(config):
+    # What `on_success` and `capture_response` of `homeassistant.action` would enable
+    cg.add_define("USE_API_HOMEASSISTANT_ACTION_RESPONSES")
+    cg.add_define("USE_API_HOMEASSISTANT_ACTION_RESPONSES_JSON")
     # What `custom_services` and `homeassistant_services` under `api:` would enable
     cg.add_define("USE_API_USER_DEFINED_ACTIONS")
     cg.add_define("USE_API_CUSTOM_SERVICES")
@@ -410,6 +435,13 @@ async def to_code(config):
             cg.add(var.set_snooze(config[CONF_SNOOZE].total_seconds))
         if CONF_REPEAT in config:
             cg.add(var.set_repeat(config[CONF_REPEAT][CONF_MIN], config[CONF_REPEAT][CONF_MAX]))
+        forecast = (Path(__file__).parent / "forecast.jinja").read_text(encoding="utf-8")
+        cg.add(var.set_forecast(_forecast_entity(config), "".join(forecast.splitlines())))
+        if CONF_LOOK_AHEAD in config:
+            cg.add(var.set_look_ahead_default(config[CONF_LOOK_AHEAD]))
+        if CONF_POWER in config:
+            power = config[CONF_POWER]
+            cg.add(var.set_power(power[CONF_MAX], power[CONF_AFTER].total_seconds))
         if CONF_EVENT_TIME in config:
             cg.add(var.set_event_time(config[CONF_EVENT_TIME].total_seconds))
         look = [

@@ -90,6 +90,7 @@ class Home:
         env.globals.update(
             states=States(self),
             now=lambda: NOW,
+            as_datetime=datetime.fromisoformat,
             is_number=is_number,
             is_state=lambda e, s: e in self.entities and self.entities[e].state == s,
             state_attr=self._state_attr,
@@ -114,14 +115,19 @@ class Home:
         env.tests["match"] = lambda text, pattern: re.match(pattern, text) is not None
         return env
 
-    def _render(self, name, joiner):
+    def _render(self, name, joiner, **variables):
         # The same clean-up as build_template() in __init__.py
         lines = (COMPONENT / name).read_text(encoding="utf-8").splitlines()
         text = joiner.join(line for line in lines if line)
-        return self.environment().from_string(text).render().strip()
+        return self.environment().from_string(text).render(**variables).strip()
 
     def details(self):
         return self._render("details.jinja", "\n")
+
+    def rain_in(self, forecast):
+        """`forecast` is a list of (minutes from now, condition)"""
+        hours = [{"datetime": (NOW + timedelta(minutes=m)).isoformat(), "condition": c} for m, c in forecast]
+        return int(self._render("forecast.jinja", "", response={"weather.home": {"forecast": hours}}))
 
     def report(self):
         return Answer(self._render("detect.jinja", ""))
@@ -142,7 +148,7 @@ class Answer:
             kind, room, value, severity = item.split(";")
             if kind == "silent":
                 self.silent.add((value, room))
-            elif kind in ("date", "time", "out", "sun", "person"):  # facts, not notifications
+            elif kind in ("date", "time", "out", "sun", "open", "power", "person"):  # facts, not notifications
                 self.facts[kind, room] = float(value)
             elif float(severity) > 0:
                 self.order.append(kind)

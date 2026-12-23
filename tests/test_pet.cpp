@@ -688,6 +688,59 @@ static void test_outside() {
   CHECK(Sky::usualSun(13) > 30 && Sky::usualSun(1) < -30);
 }
 
+// Rain that is coming and a high power use are notifications like the others
+static void test_looking_ahead() {
+  World w;
+  w.brain.setLinked(true);
+  Report dry = report();
+  dry.open = "Bedroom";
+  std::string kinds;
+  auto live = [&](Report r, float minutes, float rain) {
+    int told = 0;
+    w.seen.clear();
+    for (float t = 0; t < minutes; t++) {
+      Report now = r;
+      w.brain.setForecast(rain, w.now);
+      w.brain.complete(now, w.now);
+      w.brain.setReport(now, w.now);
+      kinds = now.notifications.empty() ? "" : now.notifications[0].kind;
+      w.brain.diary.clear();
+      w.run(60);
+      for (size_t at = 0; (at = w.brain.diary.find("Message (", at)) != std::string::npos; at++) told++;
+    }
+    return told;
+  };
+  CHECK(live(dry, 30, -1) == 0);                 // no rain
+  CHECK(live(dry, 30, 110) == 0);                // too early
+  CHECK(live(report(), 30, 40) == 0);            // nothing is open
+  w.brain.lookAhead = false;
+  CHECK(live(dry, 30, 40) == 0);
+  w.brain.lookAhead = true;
+  int told = live(dry, 60, 40);
+  CHECK(kinds == "rain_soon" && told >= 3 && told <= 12);       // after 5, 10, 20, 30 turns...
+  live(dry, 2, -1);
+  CHECK(!w.seen.count(CELEBRATE));               // the rain went elsewhere, nobody closed it
+  live(dry, 20, 40);
+  live(report({{"rain_in", "Bedroom", 3, 4}}), 2, 0);
+  CHECK(!w.seen.count(CELEBRATE));               // it came in
+  live(report(), 20, -1);
+  live(dry, 20, 40);
+  live(report(), 2, 40);
+  CHECK(w.seen.count(CELEBRATE));                // closed in time
+
+  Report much = report(), kettle = report();
+  much.power = 4200;
+  kettle.power = 900;
+  CHECK(live(much, 10, -1) == 0);                // a kettle is no news
+  live(kettle, 5, -1);
+  told = live(much, 75, -1);
+  CHECK(kinds == "high_power" && told >= 3 && told <= 12);
+  live(report(), 2, -1);
+  CHECK(!w.seen.count(CELEBRATE));               // the meter stopped answering
+  live(kettle, 2, -1);
+  CHECK(w.seen.count(CELEBRATE));
+}
+
 static void test_nobody_home() {
   World w;
   w.brain.setLinked(true);
@@ -750,6 +803,7 @@ int main(int argc, char **) {
   test_drawing();
   test_outside();
   test_nobody_home();
+  test_looking_ahead();
   printf(failures ? "%d checks failed\n" : "All good\n", failures);
   return failures ? 1 : 0;
 }

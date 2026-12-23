@@ -51,3 +51,5 @@ button:
 switch:
   - id: !extend espet_good_news
     web_server: {sorting_group_id: espet_group_settings, sorting_weight: 20}
+  - id: !extend espet_look_ahead
+    web_server: {sorting_group_id: espet_group_settings, sorting_weight: 21}

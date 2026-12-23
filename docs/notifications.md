@@ -27,13 +27,15 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 | `thirsty_plant` | soil sensors: `moisture` in %, or `humidity` if there is only that and the entity name has "soil" | below 25% | `good_plant` |
 | `left_on` | anything labelled `espet_appliance` | on for an hour, or at once when everybody is out | |
 | `too_warm_inside` | a `temperature` labelled `espet_freezer` or `espet_fridge` | above -12 °C, above 9 °C | |
+| `rain_soon` | the same door and window sensors, and a weather entity with an **hourly** forecast | open for 2 minutes, and rain within an hour and a half | |
+| `high_power` | `power` sensors labelled `espet_power`, added up | above 3000 W for 15 minutes | |
 | `chore` | anything labelled `espet_chore` | see below | |
 | `water_leak` | `moisture`, wet or dry | at once | |
 | `smoke`, `gas`, `carbon_monoxide` | the type of that name | at once | |
 
 It also uses the **weather** entity, the **time**, and whether **people** are home.
 
-It does not look at locks, covers and blinds, switches, power use, motion or cameras. For anything
+It does not look at locks, covers and blinds, switches, motion or cameras. For anything
 that is not in the table, use a chore.
 
 **Is a sensor missing?** On http://espet.local, open the Debug drawer and press **List all sensors**. The
@@ -58,6 +60,7 @@ It changes nothing.
 | **A plant to water** | Assign its soil sensor to an area. The pet uses the device's name without "soil": rename the device "Monstera soil" and it says "Your Monstera is thirsty!" Change the limit with `plants: {min: 30}`. |
 | **Laundry, dishwasher, bin day** | Give the entity the label `espet_chore`. The pet reminds you, by the entity's name, while its state is `on`, `done`, `finished`, `complete`, `end` or `full`. A calendar is `on` during an event, so it works for bin day. |
 | **A forgotten oven or iron** | Give its switch, or the `power` sensor of its smart plug, the label `espet_appliance`. It counts after an hour, change that with `appliances: {after: 30min}`. When everybody is out it counts at once. A power sensor (above 10 W) only counts when everybody is out. |
+| **Power use** | Give the sensor with the total power of your home the label `espet_power`. It must be a `power` sensor, in W or kW, not `energy` in kWh. With several, it adds them up. Change the limit with `power: {max: 4000}`. |
 | **A fridge or freezer** | Give its thermometer the label `espet_fridge` or `espet_freezer`. |
 | **Lights left on** | Assign the lights to areas, and link a phone to your person in **Settings > People**. While its state is `unknown`, the pet assumes someone is home. |
 | **Anything it should not mention** | The label `espet_ignore`, on an entity, a device or a whole area. |
@@ -76,6 +79,6 @@ over Wi-Fi.
   solved. **List all sensors** shows it, with `state is unavailable`.
 - The order depends on severity: 1 per 3 °C or 500 ppm over the limit (5 at most), 1 per 10% humidity,
   1 to 3 for an open door, 4 for rain coming in, 1 for a chore, 0.5 and up for a plant, 0.8 for a light, 0.5 for a battery,
-  2 to 5 for a fridge, 2 for an appliance, or 4 when everybody is out,
+  2 to 5 for a fridge, 2 for an appliance, or 4 when everybody is out, 1.5 for rain that is coming, 1 for power use,
   9 for a leak, 10 for smoke, gas and carbon monoxide.
 - Home Assistant sends up to 20 notifications, worst first, and up to 30 pieces of good news.

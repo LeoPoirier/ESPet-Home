@@ -12,7 +12,7 @@ enum Behaviour { COMPANION, DRAMA_QUEEN, ZEN_PLANT, BEHAVIOURS };
 enum Topic {
   // Notifications, in the same order as NOTIFICATION_INFO
   TOO_COLD, TOO_HOT, STALE, TOO_HUMID, TOO_DRY, LEFT_OPEN, RAIN_IN, LIGHT_ON, LOW_BATTERY, CHORE, THIRSTY,
-  LEFT_ON, WARM_INSIDE,
+  LEFT_ON, WARM_INSIDE, RAIN_SOON, MUCH_POWER,
   LEAK, SMOKE, GAS, MONOXIDE,
   GOOD_TEMP, GOOD_AIR, GOOD_HUMIDITY, ALL_CLOSED, GOOD_BATTERIES, GOOD_PLANT, NOTIFICATIONS,
   // Weather
@@ -94,6 +94,12 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     { // Fridge or freezer too warm
       "{room} is too warm: {value}!", "{room}: is the door open?", "The ice cream! Check {room}!",
       "{room} is at {value}. Quick!", "Something is melting in {room}..."},
+    { // Rain soon. {room} has something open
+      "Rain is coming, and the {room} is open.", "Close the {room} soon? I smell rain.",
+      "Clouds on their way! The {room} is open.", "It will rain soon. The {room} is open!"},
+    { // Much power
+      "We're using a lot of power: {value}.", "{value}! Is everything on?",
+      "The meter is running fast: {value}.", "{value} right now. Anything to switch off?"},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "The {room} is {value}, the perfect temperature.", "{value} in the {room}. Just right!",
@@ -262,6 +268,12 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     { // Fridge or freezer too warm
       "The ICE CREAM! {room}! RUN!", "{value} in {room}! A TRAGEDY!", "{room} is MELTING! Like my heart!",
       "My frozen peas! {room}! NO!", "{room} has given up on LIFE!"},
+    { // Rain soon
+      "A STORM approaches! Close the {room}!", "The sky will WEEP into the {room}!",
+      "Rain is coming for the {room}! RUN!", "The {room} is open and rain is NEAR!"},
+    { // Much power
+      "{value}! Are we launching a ROCKET?", "{value}! The meter is SPINNING!",
+      "My power bill! {value}!", "{value}! Think of my jewels!"},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "{value} in the {room}. Finally, LUXURY!", "The {room} is worthy of me. {value}.",
@@ -377,6 +389,8 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     {"{room}. Thirst.", "{room}. My friend. Water.", "{value}. Dry roots.", "{room}. Asks for rain.", "{room}"},
     {"{room}. Still on.", "{room}. Let it rest.", "{room}. Flame without cook."},
     {"{room}. {value}.", "{room}. Spring, too early.", "{room}. The ice lets go."},
+    {"Rain comes. {room}.", "{room}. Open. Soon, rain.", "{room}. The sky darkens."},
+    {"{value}. A fast river.", "{value}. Less is more.", "Much flows. {value}."},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     {"{room}. {value}. Good.", "{room}. Balance.", "{room}. Spring.", "{value}. Harmony."},
     {"{room}. Clear air.", "{room}. Mountain top.", "{room}. Breathe in.", "{room}. Forest."},

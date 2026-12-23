@@ -30,7 +30,8 @@ for kind, names in wanted.items():
     if kind == "NOTIFICATIONS":
         for name in names:
             # gas, smoke and carbon_monoxide are Home Assistant's own names
-            if f"'{name}'" not in template:
+            # and the pet adds these two itself
+            if f"'{name}'" not in template and name not in ("rain_soon", "high_power"):
                 ok = False
                 print(f"'{name}' is missing in detect.jinja")
     elif found[kind] != simple:

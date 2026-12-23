@@ -24,6 +24,15 @@ void ESPet::setup() {
     this->screen_->brain.birthdays = this->birthdays_;
     this->screen_->brain.snooze = this->snooze_;
     this->screen_->brain.eventTime = this->event_time_;
+    this->screen_->brain.powerMax = this->power_max_;
+    this->screen_->brain.powerAfter = this->power_after_;
+    // Changing it in the YAML forgets what was chosen on the device
+    this->saved_look_ahead_ =
+        global_preferences->make_preference<bool>(fnv1_hash("espet_look_ahead") + this->look_ahead_default_, true);
+    bool look_ahead;
+    if (this->saved_look_ahead_.load(&look_ahead))
+      this->look_ahead_ = look_ahead;
+    this->screen_->brain.lookAhead = this->look_ahead_;
     this->screen_->brain.repeatMin = this->repeat_min_;
     this->screen_->brain.repeatMax = this->repeat_max_;
     this->screen_->brain.sleepFrom = this->sleep_from_;
@@ -294,6 +303,49 @@ void ESPet::set_good_news(bool on) {
   this->apply_(true);
 }
 
+void ESPet::set_look_ahead(bool on) {
+  this->look_ahead_ = on;
+  this->forecast_asked_ = 0;
+  if (this->screen_ == nullptr)
+    return;
+  this->screen_->brain.lookAhead = on;
+  this->saved_look_ahead_.save(&on);
+}
+
+// Every 15 minutes. Not every weather entity has an hourly forecast: without one it just doesn't look ahead.
+void ESPet::ask_forecast_() {
+  const uint32_t now = millis();
+  if (!this->look_ahead_ || this->screen_ == nullptr || this->forecast_entity_[0] == 0 ||
+      (this->forecast_asked_ != 0 && now - this->forecast_asked_ < 15 * 60 * 1000))
+    return;
+  this->forecast_asked_ = now | 1;
+
+  api::HomeassistantActionRequest request;
+  request.service = ProgmemStringRef(StringRef("weather.get_forecasts"));
+  request.data.init(1);
+  auto &type = request.data.emplace_back();
+  type.key = ProgmemStringRef(StringRef("type"));
+  type.value = ProgmemStringRef(StringRef("hourly"));
+  request.data_template.init(1);
+  auto &entity = request.data_template.emplace_back();
+  entity.key = ProgmemStringRef(StringRef("entity_id"));
+  entity.value = ProgmemStringRef(StringRef(this->forecast_entity_));
+  request.call_id = api::global_api_server->next_action_response_call_id();
+  request.wants_response = true;
+  request.response_template = StringRef(this->forecast_template_);
+  const bool sent = api::global_api_server->send_homeassistant_action(request);
+  api::global_api_server->register_action_response_callback(
+      request.call_id, sent, [this](const api::ActionResponse &response) {
+        const int minutes = response.is_success() ? (response.get_json()["response"] | -1) : -1;
+        if (response.is_success()) {
+          ESP_LOGD(TAG, minutes < 0 ? "No rain in the next two hours" : "Rain in %d minutes", minutes);
+        } else {
+          ESP_LOGD(TAG, "No hourly weather forecast: %s", response.get_error_message().c_str());
+        }
+        this->screen_->brain.setForecast(minutes, seconds());
+      });
+}
+
 // Before setup() there is no screen yet: setup() applies the settings
 void ESPet::apply_(bool save) {
   if (this->screen_ == nullptr)
@@ -457,6 +509,10 @@ void ESPet::on_answer_(std::string data) {
     ESP_LOGW(TAG, "Answer not understood: '%s'", data.c_str());
     return;
   }
+#ifdef USE_DISPLAY
+  if (this->screen_ != nullptr)
+    this->screen_->brain.complete(report, seconds());
+#endif
   this->report_ = report;
   this->has_report_ = true;
   this->unanswered_ = 0;
@@ -472,6 +528,7 @@ void ESPet::on_answer_(std::string data) {
 #ifdef USE_DISPLAY
   if (this->screen_ != nullptr)
     this->screen_->brain.setReport(report, seconds());
+  this->ask_forecast_();
 #endif
   if (report.rooms == 0)
     ESP_LOGW(TAG, "No usable sensors found. Are they assigned to areas in Home Assistant?");

@@ -29,6 +29,7 @@ const NotificationInfo NOTIFICATION_INFO[NOTIFICATIONS] = {
   {"rain_in", RAIN, "%.0f min"},        {"light_on", DISCO, "%.0f"},       {"low_battery", YAWN, "%.0f%%"},
   {"chore", BIN_DAY, "%.0f"},           {"thirsty_plant", MELT, "%.0f%%"},
   {"left_on", STARTLED, "%.0f min"},    {"too_warm_inside", MELT, "%.0f\xC2\xB0"},
+  {"rain_soon", RAIN, "%.0f min"},      {"high_power", STARTLED, "%.1f kW"},
             {"water_leak", STARTLED, "%.0f"},  {"smoke", STARTLED, "%.0f"},
   {"gas", STARTLED, "%.0f"},            {"carbon_monoxide", STARTLED, "%.0f"},
   // Good news
@@ -82,6 +83,8 @@ class Brain {
   float snooze = 4 * 3600;               // how long "got it" keeps one notification quiet
   float interval = 15;                   // seconds between two things it does
   int repeatMin = 5, repeatMax = 30;     // turns before it mentions the same thing again: 5, 10, 20, 30, 30...
+  bool lookAhead = true;                 // say that rain is coming when something is open
+  float powerMax = 3000, powerAfter = 900;   // W, and seconds above it before it says so
   float eventTime = 8;                   // seconds that a sentence and its animation last, at least
   float sleepFrom = 22, sleepTo = 8;     // hours. The same twice = never sleeps
 
@@ -94,6 +97,25 @@ class Brain {
     if (!faking_) learn_(now);
     meet_(r.people, now);
     if (checking_) answered_ = true;
+  }
+  // Adds what Home Assistant can't tell in one answer: something is open and rain is coming, and a high power
+  // use that lasts. From then on they are notifications like the others. Call it before setReport().
+  void complete(Report &r, float now) {
+    if (lookAhead && rainAt_ >= 0 && now - forecastAt_ < 3600 && rainAt_ - now < 5400 && !r.open.empty())
+      insert_(r, {"rain_soon", r.open, rainAt_ > now ? (rainAt_ - now) / 60 : 0, 1.5f});
+    if (std::isnan(r.power)) {
+      r.silent.push_back({"high_power", ""});
+    } else if (r.power <= powerMax) {
+      powerSince_ = -1;
+    } else {
+      if (powerSince_ < 0) powerSince_ = now;
+      if (now - powerSince_ >= powerAfter) insert_(r, {"high_power", "", r.power / 1000, 1});
+    }
+  }
+  // From the weather forecast: minutes until it rains, or -1
+  void setForecast(float minutes, float now) {
+    rainAt_ = minutes < 0 ? -1 : now + minutes * 60;
+    forecastAt_ = now;
   }
   void setLinked(bool linked) { linked_ = linked; }
   // Pretend this is what Home Assistant said, for testing. stopSimulating() goes back to reality.
@@ -330,6 +352,8 @@ class Brain {
   float busyUntil_ = 0, nextAct_ = -1, unlinkedAt_ = 0, checkedAt_ = 0, newsUntil_ = 0, eventUntil_ = 0;
   uint32_t seed_ = 2463534242u;
   float outSince_ = -1;
+  float rainAt_ = -1, forecastAt_ = 0;
+  float powerSince_ = -1;
 
   // When it last announced each notification, so a value that hovers around a limit isn't news every minute
   struct Told { std::string kind, room; float at; };
@@ -445,7 +469,7 @@ class Brain {
     // A full list may have pushed a notification out, which doesn't mean it is fixed
     if (notifications.size() < Report::MAX_NOTIFICATIONS)
       for (auto &p : known_)
-        if (topicOf_(p.kind) >= 0 && !has_(notifications, p) && !silent_(p) && (faking_ || now - cheeredAt_ > 60)) {
+        if (topicOf_(p.kind) >= 0 && !has_(notifications, p) && !silent_(p) && !stillOpen_(p) && (faking_ || now - cheeredAt_ > 60)) {
           solved_ = true;
           cheeredAt_ = now;
         }
@@ -468,6 +492,23 @@ class Brain {
     known_ = known;
     if (faking_)
       for (auto &p : fake_.goodNews) news_.push_back(p);
+  }
+  // The rain has started or isn't coming any more, but nobody closed anything
+  bool stillOpen_(const Notification &p) const {
+    if (p.kind != "rain_soon") return false;
+    for (auto &n : active_().notifications)
+      if (n.kind == "rain_in") return true;
+    return !active_().open.empty();
+  }
+  // Worst first, like the ones from Home Assistant
+  static void insert_(Report &r, const Notification &added) {
+    std::vector<Notification> &list = r.notifications;
+    list.push_back(added);
+    for (size_t i = list.size() - 1; i > 0 && list[i - 1].severity < list[i].severity; i--) {
+      const Notification less = list[i - 1];
+      list[i - 1] = list[i];
+      list[i] = less;
+    }
   }
   bool hasKey_(uint32_t key) const {
     for (auto &p : active_().notifications)

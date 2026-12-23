@@ -5,6 +5,7 @@
 #include "esphome/core/defines.h"
 #include "esphome/core/preferences.h"
 #include "esphome/components/api/custom_api_device.h"
+#include "esphome/components/api/homeassistant_service.h"
 #ifdef USE_LIGHT
 #include "esphome/components/light/light_state.h"
 #endif
@@ -77,6 +78,15 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
     this->repeat_min_ = min;
     this->repeat_max_ = max;
   }
+  void set_forecast(const char *entity, const char *text) {  // which weather, and what to make of its forecast
+    this->forecast_entity_ = entity;
+    this->forecast_template_ = text;
+  }
+  void set_look_ahead_default(bool on) { this->look_ahead_ = this->look_ahead_default_ = on; }
+  void set_power(float max, float after) {  // W, and how many seconds above it
+    this->power_max_ = max;
+    this->power_after_ = after;
+  }
   void set_event_time(float seconds) { this->event_time_ = seconds; }  // how long it shows something, at least
   void set_snooze(float seconds) { this->snooze_ = seconds; }  // how long "got it" lasts
   /// Identifies the YAML options: changing them forgets what was saved on the device
@@ -102,6 +112,8 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   void set_background_size(float percent);  // 100 to 200
   void set_animation_interval(float seconds);
   void set_good_news(bool on);              // also say when things are fine
+  void set_look_ahead(bool on);             // say that rain is coming when something is open
+  bool get_look_ahead() const { return this->look_ahead_; }
   // The current settings, for the controls in packages/settings.yaml
   std::string get_color() const;            // a name, or "#RRGGBB"
   std::string get_eyes() const { return pet_core::EYES[this->settings_.eyes].name; }
@@ -163,6 +175,13 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   std::vector<pet_core::Birthday> birthdays_;
   float snooze_{4 * 3600};
   float event_time_{8};
+  void ask_forecast_();
+  const char *forecast_entity_{""};
+  const char *forecast_template_{""};
+  uint32_t forecast_asked_{0};
+  bool look_ahead_{true}, look_ahead_default_{true};
+  ESPPreferenceObject saved_look_ahead_;
+  float power_max_{3000}, power_after_{900};
   int repeat_min_{5}, repeat_max_{30};
   // What "got it" was said to. Kept in flash, so a restart doesn't bring the reminders back.
   struct Snoozed {
