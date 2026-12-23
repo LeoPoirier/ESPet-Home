@@ -39,3 +39,4 @@ Weather: {{ states.weather | map(attribute='entity_id') | join(', ') or 'none' }
 Outside: {% for e in label_entities(outdoor) %}{{ e }} {% endfor %}{% for d in label_devices(outdoor) %}{{ device_attr(d, 'name') }} {% endfor %}{{ '' if label_entities(outdoor) or label_devices(outdoor) else 'from the weather' }}
 Appliances: {{ label_entities('espet_appliance') | join(', ') or 'none' }}
 Chores: {{ label_entities(chore) | join(', ') or 'none' }}
+Power: {{ label_entities('espet_power') | join(', ') or 'none' }}

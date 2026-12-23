@@ -31,9 +31,16 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 | `water_leak` | `moisture`, wet or dry | at once | |
 | `smoke`, `gas`, `carbon_monoxide` | the type of that name | at once | |
 
+Two things it mentions only once, by day, instead of repeating them:
+
+| It tells you | When |
+|---|---|
+| **Rain is coming** | Something has been open for 2 minutes, and your weather entity expects rain within an hour and a half. The entity needs an **hourly** forecast; without one the pet just doesn't look ahead. |
+| **You use a lot of power** | What has the label `espet_power` has used more than 3000 W for 15 minutes. It says so again after the use has been lower for 15 minutes. |
+
 It also uses the **weather** entity, the **time**, and whether **people** are home.
 
-It does not look at locks, covers and blinds, switches, power use, motion or cameras. For anything
+It does not look at locks, covers and blinds, switches, motion or cameras. For anything
 that is not in the table, use a chore.
 
 **Is a sensor missing?** On http://espet.local, open the Debug drawer and press **List all sensors**. The
@@ -58,6 +65,7 @@ It changes nothing.
 | **A plant to water** | Assign its soil sensor to an area. The pet uses the device's name without "soil": rename the device "Monstera soil" and it says "Your Monstera is thirsty!" Change the limit with `plants: {min: 30}`. |
 | **Laundry, dishwasher, bin day** | Give the entity the label `espet_chore`. The pet reminds you, by the entity's name, while its state is `on`, `done`, `finished`, `complete`, `end` or `full`. A calendar is `on` during an event, so it works for bin day. |
 | **A forgotten oven or iron** | Give its switch, or the `power` sensor of its smart plug, the label `espet_appliance`. It counts after an hour, change that with `appliances: {after: 30min}`. When everybody is out it counts at once. A power sensor (above 10 W) only counts when everybody is out. |
+| **Power use** | Give the sensor with the total power of your home the label `espet_power`. It must be a `power` sensor, in W or kW, not `energy` in kWh. With several, it adds them up. Change the limit with `power: {max: 4000}`. |
 | **A fridge or freezer** | Give its thermometer the label `espet_fridge` or `espet_freezer`. |
 | **Lights left on** | Assign the lights to areas, and link a phone to your person in **Settings > People**. While its state is `unknown`, the pet assumes someone is home. |
 | **Anything it should not mention** | The label `espet_ignore`, on an entity, a device or a whole area. |

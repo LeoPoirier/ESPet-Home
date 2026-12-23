@@ -166,6 +166,35 @@ class SunAndPeople(unittest.TestCase):
                 self.assertEqual(home.report().facts["out", ""], out)
 
 
+class LookAhead(unittest.TestCase):
+    def test_forecast(self):
+        home = Home()
+        self.assertEqual(home.rain_in([]), -1)
+        self.assertEqual(home.rain_in([(-30, "sunny"), (30, "cloudy"), (90, "rainy"), (150, "pouring")]), 90)
+        self.assertEqual(home.rain_in([(-30, "rainy"), (30, "rainy")]), 0)
+        self.assertEqual(home.rain_in([(-90, "rainy"), (30, "sunny"), (150, "rainy")]), -1)
+
+    def test_what_is_open(self):
+        home = opening(Home(), "Hall", minutes=1)
+        self.assertFalse(any(kind == "open" for kind, _ in home.report().facts))  # just passing
+        opening(home, "Bedroom", minutes=5)
+        opening(home, "Office", minutes=3)
+        self.assertEqual(home.report().facts["open", "Bedroom"], 5)
+        home.add("weather.home", "rainy")  # then it rains in, which is a notification
+        self.assertFalse(any(kind == "open" for kind, _ in home.report().facts))
+
+    def test_power(self):
+        home = Home()
+        sensor(home, "Hall", "power", 5000, unit="W")
+        self.assertNotIn(("power", ""), home.report().facts)  # no label
+        home.label("espet_power", "sensor.hall_power")
+        self.assertEqual(home.report().facts["power", ""], 5000)
+        home.add("sensor.heater", 1.25, device_class="power", unit_of_measurement="kW", labels=["espet_power"])
+        home.add("sensor.meter", 99999, device_class="energy", unit_of_measurement="kWh", labels=["espet_power"])
+        self.assertEqual(home.report().facts["power", ""], 6250)
+        self.assertIn("Power: sensor.hall_power", home.details())
+
+
 class Silent(unittest.TestCase):
     """Sensors that stop answering"""
 

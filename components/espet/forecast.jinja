@@ -1,0 +1,9 @@
+{#- What Home Assistant does with the hourly forecast: minutes until it rains, or -1 if it stays dry for two hours -#}
+{%- set ns = namespace(minutes=-1) -%}
+{%- for hour in (response.values() | first).forecast if ns.minutes < 0 -%}
+{%- set minutes = ((as_datetime(hour.datetime) - now()).total_seconds() / 60) | int -%}
+{%- if -60 < minutes <= 120 and hour.condition in ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy', 'hail'] -%}
+{%- set ns.minutes = [minutes, 0] | max -%}
+{%- endif -%}
+{%- endfor -%}
+{{ ns.minutes }}

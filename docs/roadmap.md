@@ -38,8 +38,8 @@ read and change in the Device Builder. See [Install](install.md#other-boards-and
 
 - [x] **A living background**, which follows the real weather and the time of day
 - [x] **More backgrounds**, and more to choose from for its look
-- [ ] **Look ahead**: "Rain is coming and a window is open." Said once, with a switch to turn it off.
-- [ ] **Energy**: says so when your home uses a lot of power. Only consumption, with one label and one limit.
+- [x] **Look ahead**: "Rain is coming and a window is open." Said once, with a switch to turn it off.
+- [x] **Energy**: says so when your home uses a lot of power. Only consumption, with one label and one limit.
 - [x] **Screen off when everybody is out**. Without a phone linked to a person, the screen stays on.
 
 ## Later

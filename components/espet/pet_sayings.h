@@ -21,7 +21,9 @@ enum Topic {
   XMAS = WEATHER_END, NEW_YEAR, HALLOWEEN, PARTY,
   // The rest
   GOT_IT,                         // you pressed the button during a notification
-  FIXED, NO_LINK, CHECKING, ALL_GOOD, HELLO, TOPICS
+  FIXED, NO_LINK, CHECKING, ALL_GOOD, HELLO,
+  // Things it mentions once
+  RAIN_SOON, MUCH_POWER, TOPICS
 };
 
 constexpr int MAX_LINES = 12;
@@ -196,7 +198,13 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     { // Welcome home
       "Welcome home, {room}!", "{room}! You're back!", "I missed you, {room}!",
       "Yay, {room} is home!", "Hello {room}! Good day?", "There you are, {room}!",
-      "{room}! Tell me everything!", "The house is better with you, {room}."}},
+      "{room}! Tell me everything!", "The house is better with you, {room}."},
+    { // Rain soon. {room} has something open
+      "Rain is coming, and the {room} is open.", "Close the {room} soon? I smell rain.",
+      "Clouds on their way! The {room} is open.", "It will rain soon. The {room} is open!"},
+    { // Much power
+      "We're using a lot of power: {value}.", "{value}! Is everything on?",
+      "The meter is running fast: {value}.", "{value} right now. Anything to switch off?"}},
 
   { // ---------------------------------------------------------------- Drama queen
     { // Too cold
@@ -361,7 +369,13 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     { // Welcome home
       "{room}! You ABANDONED me!", "{room}! I aged a THOUSAND years!", "At LAST, {room}! Bow!",
       "{room} LIVES! Rejoice!", "{room}! Where is my gift?!", "I wept for HOURS, {room}!",
-      "{room}! My audience returns!", "Never leave me again, {room}!"}},
+      "{room}! My audience returns!", "Never leave me again, {room}!"},
+    { // Rain soon
+      "A STORM approaches! Close the {room}!", "The sky will WEEP into the {room}!",
+      "Rain is coming for the {room}! RUN!", "The {room} is open and rain is NEAR!"},
+    { // Much power
+      "{value}! Are we launching a ROCKET?", "{value}! The meter is SPINNING!",
+      "My power bill! {value}!", "{value}! Think of my jewels!"}},
 
   { // ---------------------------------------------------------------- Zen plant: few words
     {"{room}", "{room}. Cool earth.", "{value}. Slow sap.", "{room}. Winter mind.", "{value}"},
@@ -398,7 +412,9 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     {"{room}. One more ring.", "Happy birthday, {room}.", "Grow well, {room}."},
     {"Good.", "It is known.", "Let it go."},
     {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."},
-    {"{room}. Home.", "Welcome, {room}.", "{room} returns. Calm.", "Shoes off. Breathe, {room}.", "The door opens. {room}."}},
+    {"{room}. Home.", "Welcome, {room}.", "{room} returns. Calm.", "Shoes off. Breathe, {room}.", "The door opens. {room}."},
+    {"Rain comes. {room}.", "{room}. Open. Soon, rain.", "{room}. The sky darkens."},
+    {"{value}. A fast river.", "{value}. Less is more.", "Much flows. {value}."}},
 };
 
 }  // namespace pet_core

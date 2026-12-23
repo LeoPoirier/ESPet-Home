@@ -82,6 +82,8 @@ class Brain {
   float snooze = 4 * 3600;               // how long "got it" keeps one notification quiet
   float interval = 15;                   // seconds between two things it does
   int repeatMin = 5, repeatMax = 30;     // turns before it mentions the same thing again: 5, 10, 20, 30, 30...
+  bool lookAhead = true;                 // say that rain is coming when something is open
+  float powerMax = 3000, powerAfter = 900;   // W, and seconds above it before it says so
   float eventTime = 8;                   // seconds that a sentence and its animation last, at least
   float sleepFrom = 22, sleepTo = 8;     // hours. The same twice = never sleeps
 
@@ -93,7 +95,21 @@ class Brain {
     else if (outSince_ < 0) outSince_ = now;
     if (!faking_) learn_(now);
     meet_(r.people, now);
+    // Only a high consumption that lasts is worth a word, not a kettle
+    if (std::isnan(r.power) || r.power <= powerMax) {
+      powerSince_ = -1;
+      if (powerLow_ < 0) powerLow_ = now;
+      if (now - powerLow_ >= powerAfter) powerTold_ = false;
+    } else {
+      powerLow_ = -1;
+      if (powerSince_ < 0) powerSince_ = now;
+    }
     if (checking_) answered_ = true;
+  }
+  // From the weather forecast: minutes until it rains, or -1
+  void setForecast(float minutes, float now) {
+    rainAt_ = minutes < 0 ? -1 : now + minutes * 60;
+    forecastAt_ = now;
   }
   void setLinked(bool linked) { linked_ = linked; }
   // Pretend this is what Home Assistant said, for testing. stopSimulating() goes back to reality.
@@ -259,6 +275,21 @@ class Brain {
       return show_(WELCOME, HELLO, who, now, say);
     }
 
+    // Things it mentions once, by day
+    if (now >= newsUntil_ && news_.empty() && !night(now) && !faking_ && linked_ && !emergency_()) {
+      if (lookAhead && rainAt_ >= 0 && now - forecastAt_ < 3600 && rainAt_ - now < 5400 && !real_.open.empty() &&
+          (rainToldAt_ < 0 || now - rainToldAt_ >= 6 * 3600)) {
+        rainToldAt_ = now;
+        newsUntil_ = now + longer_(8);
+        return show_(RAIN, RAIN_SOON, {"", real_.open, NAN, 0}, now, say);
+      }
+      if (!powerTold_ && powerSince_ >= 0 && now - powerSince_ >= powerAfter) {
+        powerTold_ = true;
+        newsUntil_ = now + longer_(8);
+        return show_(STARTLED, MUCH_POWER, {"", "", real_.power / 1000, 0}, now, say);
+      }
+    }
+
     // News interrupts whatever it was doing, even its sleep
     // An emergency doesn't wait, except for another one
     const bool urgent = !news_.empty() && news_.front().severity >= 9 && lastTold_.severity < 9;
@@ -311,6 +342,9 @@ class Brain {
   float busyUntil_ = 0, nextAct_ = -1, unlinkedAt_ = 0, checkedAt_ = 0, newsUntil_ = 0, eventUntil_ = 0;
   uint32_t seed_ = 2463534242u;
   float outSince_ = -1;
+  float rainAt_ = -1, forecastAt_ = 0, rainToldAt_ = -1;
+  float powerSince_ = -1, powerLow_ = -1;
+  bool powerTold_ = false;
 
   // When it last announced each notification, so a value that hovers around a limit isn't news every minute
   struct Told { std::string kind, room; float at; };
@@ -590,9 +624,10 @@ class Brain {
     std::string s = lines[pick];
     char value[24];
     if ((topic == LEFT_OPEN || topic == LEFT_ON) && p.value >= 120) snprintf(value, sizeof value, "%.0f hours", p.value / 60);
+    else if (topic == MUCH_POWER) snprintf(value, sizeof value, "%.1f kW", p.value);
     else if (topic < NOTIFICATIONS) snprintf(value, sizeof value, NOTIFICATION_INFO[topic].value, p.value);
     else snprintf(value, sizeof value, "%.0f\xC2\xB0", p.value);
-    if (topic <= TOO_HOT || topic == WARM_INSIDE || topic == GOOD_TEMP || topic >= NOTIFICATIONS) {      // 21.0 reads better as 21
+    if (topic <= TOO_HOT || topic == WARM_INSIDE || topic == GOOD_TEMP || (topic >= NOTIFICATIONS && topic != MUCH_POWER)) {      // 21.0 reads better as 21
       std::string v = value;
       replace_(v, ".0", "");
       snprintf(value, sizeof value, "%s%s", v.c_str(), "C");

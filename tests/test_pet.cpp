@@ -643,6 +643,59 @@ static void test_outside() {
   CHECK(Sky::usualSun(13) > 30 && Sky::usualSun(1) < -30);
 }
 
+static void test_mentioned_once() {
+  World w;
+  w.brain.setLinked(true);
+  Report dry = report();
+  dry.open = "Bedroom";
+  auto count = [&](Report r, float minutes, float rain, const char *word = "") {
+    int found = 0;
+    for (float t = 0; t < minutes; t++) {
+      w.brain.setForecast(rain, w.now);
+      w.brain.setReport(r, w.now);
+      const int before = w.spoken;
+      w.run(60);
+      found += w.spoken > before && w.last.find(word) != std::string::npos;
+    }
+    return found;
+  };
+  CHECK(count(dry, 30, -1) == 0);                // no rain
+  CHECK(count(dry, 30, 110) == 0);               // too early
+  CHECK(count(report(), 30, 40) == 0);           // nothing is open
+  Report asleep = dry;
+  asleep.hour = 3;
+  CHECK(count(asleep, 30, 40) == 0);
+  w.brain.lookAhead = false;
+  CHECK(count(dry, 30, 40) == 0);
+  w.brain.lookAhead = true;
+  CHECK(count(dry, 120, 40, "edroom") == 1);     // once
+  CHECK(count(dry, 300, 40, "edroom") == 1);     // and once more after six hours
+
+  Report much = report(), kettle = report();
+  much.power = 4200;
+  kettle.power = 900;
+  CHECK(count(much, 10, -1) == 0);               // a kettle is no news
+  CHECK(count(kettle, 5, -1) == 0);
+  CHECK(count(much, 120, -1, "4.2 kW") == 1);
+  CHECK(count(kettle, 5, -1) == 0);
+  CHECK(count(much, 60, -1) == 0);               // it was only low for a moment
+  CHECK(count(kettle, 20, -1) == 0);
+  CHECK(count(much, 60, -1, "4.2 kW") == 1);
+
+  Bubble square(120, false), round(120, true);
+  for (auto &behaviour : SAYINGS)
+    for (int topic : {RAIN_SOON, MUCH_POWER})
+      for (int i = 0; i < MAX_LINES && behaviour[topic][i] != nullptr; i++)
+        for (auto *bubble : {&square, &round}) {
+          std::string s = behaviour[topic][i];
+          for (auto &word : {std::pair<const char *, const char *>{"{room}", "living room"}, {"{value}", "12.5 kW"}})
+            if (s.find(word.first) != std::string::npos) s.replace(s.find(word.first), strlen(word.first), word.second);
+          bubble->say(s, 0, 1);
+          if (bubble->truncated()) printf("Too long: %s\n", s.c_str());
+          CHECK(!bubble->truncated());
+        }
+}
+
 static void test_nobody_home() {
   World w;
   w.brain.setLinked(true);
@@ -703,6 +756,7 @@ int main(int argc, char **) {
   test_drawing();
   test_outside();
   test_nobody_home();
+  test_mentioned_once();
   printf(failures ? "%d checks failed\n" : "All good\n", failures);
   return failures ? 1 : 0;
 }

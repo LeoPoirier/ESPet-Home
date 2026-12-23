@@ -243,3 +243,15 @@ switch:
       - lambda: id(pet)->set_good_news(true);
     turn_off_action:
       - lambda: id(pet)->set_good_news(false);
+  - platform: template
+    id: espet_look_ahead
+    name: Look ahead
+    icon: mdi:weather-partly-rainy
+    entity_category: config
+    disabled_by_default: true
+    restore_mode: DISABLED        # the pet remembers it
+    lambda: return id(pet)->get_look_ahead();
+    turn_on_action:
+      - lambda: id(pet)->set_look_ahead(true);
+    turn_off_action:
+      - lambda: id(pet)->set_look_ahead(false);
