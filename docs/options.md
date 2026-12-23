@@ -18,7 +18,7 @@ behaviour; these are the companion's:
 |---|---|---|
 | **Give a notification**. They take turns, so you hear about all of them. | 45% | |
 | **Share good news** 😌: "The kitchen is 21°C, the perfect temperature" | 20% | 42% |
-| **Talk about the weather**, if Home Assistant has a weather entity | 15% | 26% |
+| **Talk about the weather**, with an animation for each kind (a cloud ride, a snowman, thunder...), if Home Assistant has a weather entity | 15% | 26% |
 | **Something cute**: wander, roll, blow a bubble, chase a fly... | 20% | 31% |
 
 Without good news or a weather entity, those turns become something cute as well.

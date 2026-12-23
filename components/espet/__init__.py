@@ -94,6 +94,7 @@ ANIMATIONS = [
     "sneeze", "roll", "sunbathe", "laundry", "bin_day", "doorbell", "umbrella", "lost",
     "welcome_home", "bubble_gum", "chase_a_fly", "snack", "hiccups", "peekaboo",
     "press_the_glass", "split", "ghost", "balloon", "disco", "birthday", "relieved",
+    "cloud_ride", "stargazing", "thunder", "snow_day", "foggy", "windy",
 ]  # fmt: skip
 
 espet_ns = cg.esphome_ns.namespace("espet")

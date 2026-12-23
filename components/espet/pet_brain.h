@@ -47,7 +47,7 @@ const WeatherInfo WEATHER_INFO[] = {
   {"rainy", RAINY}, {"pouring", RAINY}, {"hail", RAINY}, {"lightning", STORMY}, {"lightning-rainy", STORMY},
   {"snowy", SNOWY}, {"snowy-rainy", SNOWY}, {"fog", FOGGY}, {"windy", WINDY}, {"windy-variant", WINDY},
 };
-const Anim WEATHER_SHOWS[] = {SUNBATHE, LOOK_AROUND, WANDER, RAIN, STARTLED, SHIVER, LOOK_AROUND, DOOR_OPEN};
+const Anim WEATHER_SHOWS[] = {SUNBATHE, STARGAZE, CLOUD_RIDE, RAIN, THUNDER, SNOW_DAY, IN_FOG, BLOWN};
 
 // Special days, and what the pet does then
 struct Occasion {
