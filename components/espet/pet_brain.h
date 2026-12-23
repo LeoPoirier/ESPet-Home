@@ -171,14 +171,32 @@ class Brain {
   // Someone chose a hat, so it wears that one for the rest of the day
   void keepOwnHat() { ownHatOn_ = active_().date; }
 
+  // What it has just started to do, for the log. Read it after update() and empty it.
+  std::string diary;
+  // How its turns were used since the start, without the ones it slept through
+  enum Use { TOLD, SHARED, WEATHER, SPECIAL, CUTE, USES };
+  uint32_t turns[USES] = {};
+
   // --- What it is asked to do ---
   // Plays once, or for a few seconds if the animation is an endless one
   void play(Anim a, float now) {
+    note_("Asked to play", a);
+    start_(a, now);
+  }
+
+ private:
+  void note_(const char *what, Anim a, const std::string &about = "") {
+    if (!diary.empty()) diary += "; ";
+    diary += std::string(what) + (about.empty() ? "" : " (" + about + ")") + ": " + ANIM_INFO[a].name;
+  }
+  void start_(Anim a, float now) {
     player.play(a, now);
     busyUntil_ = now + (ANIM_INFO[a].length > 0 ? ANIM_INFO[a].length : ANIM_INFO[a].in + 6);
     eventUntil_ = 0;
     playing_ = true;
   }
+
+ public:
   // "Got it!" It stops mentioning what it has just told you, for a while or until it comes back.
   // False if it wasn't telling anything, or something too important to put off.
   bool gotIt(float now) {
@@ -320,6 +338,7 @@ class Brain {
     if (lost) {
       if (now < nextAct_) return false;
       nextAct_ = now + 60;
+      note_("No answer from Home Assistant", LOST);
       player.play(LOST, now);
       say = line_(NO_LINK, {}, now);
       return true;
@@ -505,22 +524,42 @@ class Brain {
       turn_ = 0;
       return complain_(now, say);
     }
-    if (night(now) && random_(now) % 4 != 0) return false;         // mostly sleeps through
+    if (night(now) && random_(now) % 4 != 0) {                     // mostly sleeps through
+      note_("Sleeps on", SLEEP);
+      return false;
+    }
     for (auto &waiting : repeats_)
       if (waiting.left > 0) waiting.left--;
-    if (celebrate_(now, say)) return true;
+    if (celebrate_(now, say)) return used_(SPECIAL);
     int dice = random_(now) % 100;
-    if (!r.notifications.empty() && dice < me.complains && complain_(now, say)) return true;
+    if (dice < me.complains) {
+      if (complain_(now, say)) return used_(TOLD);
+      // Nothing to tell now. Half of these turns go to good news, a quarter to the weather.
+      const int other = random_(now) % 4;
+      dice = other < 2 ? me.complains : other == 2 ? 99 : me.complains + me.goodNews;
+    }
     int sky = weatherOf_(r.weather);
     if (goodNews && !r.goodNews.empty() && dice >= me.complains && dice < me.complains + me.goodNews) {
       const Notification *p = &r.goodNews[random_(now) % r.goodNews.size()];
       if (p->kind + p->room == lastGood_) p = &r.goodNews[random_(now) % r.goodNews.size()];
       lastGood_ = p->kind + p->room;
-      return tell_(*p, now, say);
+      tell_(*p, now, say);
+      return used_(SHARED);
     }
-    if (sky >= 0 && dice >= 100 - me.weather) return show_(WEATHER_SHOWS[sky - SUNNY], sky, {"", "", r.outside, 0}, now, say);
-    play(cute_(now), now);
+    if (sky >= 0 && dice >= 100 - me.weather) {
+      show_(WEATHER_SHOWS[sky - SUNNY], sky, {"", "", r.outside, 0}, now, say);
+      return used_(WEATHER);
+    }
+    const Anim cute = cute_(now);
+    note_("Something cute", cute);
+    start_(cute, now);
+    turns[CUTE]++;
     return false;
+  }
+
+  bool used_(Use use) {
+    turns[use]++;
+    return true;
   }
 
   Anim cute_(float now) {
@@ -573,7 +612,18 @@ class Brain {
     return show_(NOTIFICATION_INFO[topic].show, topic, p, now, say);
   }
   bool show_(Anim a, int topic, const Notification &p, float now, std::string &say) {
-    play(a, now);
+    const char *what = topic < GOOD_TEMP ? "Message" : topic < NOTIFICATIONS ? "Good news" : topic < WEATHER_END ? "The weather"
+                       : topic < GOT_IT ? "Special day" : topic == GOT_IT ? "Got it" : topic == FIXED ? "Something is solved"
+                       : topic == NO_LINK ? "No answer from Home Assistant" : topic == HELLO ? "Welcome home" : "You asked how the house is";
+    std::string about = p.kind + (p.kind.empty() || p.room.empty() ? "" : ", ") + p.room;
+    const Repeat *repeat = topic < LEAK ? repeatOf_(p) : nullptr;
+    if (repeat != nullptr) {
+      char again[32];
+      snprintf(again, sizeof again, ", again after %d turns", repeat->left);
+      about += again;
+    }
+    note_(what, a, about);
+    start_(a, now);
     eventUntil_ = now + eventTime;
     if (ANIM_INFO[a].length <= 0 && busyUntil_ < eventUntil_) busyUntil_ = eventUntil_;
     nextAct_ = now + (interval > eventTime + 2 ? interval : eventTime + 2);
