@@ -19,9 +19,9 @@ The rest of the repository:
 
 | Folder | What is in it |
 |---|---|
-| [`boards`](../boards) | one file per board and screen, with the wiring |
-| [`packages`](../packages) | the parts a board file is made of: pet, web page, button, debug tools |
-| [`examples`](../examples) | what you install, and versions that use the code in this folder |
+| [`boards`](../boards) | complete boards as a package, for older installs and for testing |
+| [`packages`](../packages) | the pet's settings, its web page and debug tools |
+| [`examples`](../examples) | the install files, and versions that use the code in this folder |
 | [`web`](../web) | the simulator |
 | [`tests`](../tests), [`tools`](../tools) | the tests, and scripts for the pictures and the font |
 
@@ -37,6 +37,13 @@ esphome run examples/host.yaml
 
 ```sh
 esphome run examples/esp32-c3.yaml
+```
+
+**An install file**, with the code in this folder instead of the one on GitHub:
+
+```sh
+python3 tools/use_local.py examples/install.yaml > examples/local.yaml
+esphome run examples/local.yaml
 ```
 
 **In the simulator.** This needs clang and lld. Then open http://localhost:8000.
@@ -58,7 +65,7 @@ python3 tests/test_names.py /tmp/test_pet     # names are the same everywhere
 python3 tests/test_detect.py                  # detect.jinja on pretend homes, needs jinja2
 ```
 
-GitHub runs all of them, and builds the firmware for both screens, on every pull request.
+GitHub runs all of them, and builds the firmware from the install files, and for an ESP32-S3, on every pull request.
 
 ## Pictures and font
 

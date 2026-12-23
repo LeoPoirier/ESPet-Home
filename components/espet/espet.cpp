@@ -101,6 +101,7 @@ void ESPet::loop() {
   if (quiet != this->quiet_) {
     this->quiet_ = quiet;
     ESP_LOGD(TAG, quiet ? "Good night" : "Wakes up");
+    this->dim_(quiet);
     (quiet ? this->sleep_trigger_ : this->wake_trigger_).trigger();
   }
   this->busy_us_ += micros() - start;
@@ -117,6 +118,19 @@ void ESPet::loop() {
     this->stats_from_ = now;
     this->frames_ = this->busy_us_ = 0;
   }
+}
+
+// Dims the screen while the pet sleeps, unless you switched it off yourself
+void ESPet::dim_(bool quiet) {
+#ifdef USE_LIGHT
+  if (this->backlight_ == nullptr || !this->backlight_->remote_values.is_on())
+    return;
+  auto call = this->backlight_->turn_on();
+  call.set_brightness(quiet ? this->night_brightness_ : 1.0f);
+  call.set_transition_length(quiet ? 5000 : 1000);
+  call.set_save(false);
+  call.perform();
+#endif
 }
 
 void ESPet::play(const std::string &animation) {
