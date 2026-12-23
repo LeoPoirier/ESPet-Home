@@ -31,7 +31,7 @@ read and change in the Device Builder. See [Install](install.md#other-boards-and
 
 ## 3. Clearer documentation
 
-- [ ] **Actions and sensors**: explain what they are, what they are for and where to write them, with complete
+- [x] **[Actions and sensors](automations.md)**: explain what they are, what they are for and where to write them, with complete
   examples
 
 ## 4. More to see and to say

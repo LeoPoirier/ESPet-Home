@@ -5,7 +5,7 @@
 - [How it spends its day](#how-it-spends-its-day)
 - [All options](#all-options)
 - [Dimming at night](#dimming-at-night)
-- [Actions](#actions) and [sensors](#sensors) for your own automations
+- [Actions and sensors](#actions-and-sensors) for your own automations
 
 ## How it spends its day
 
@@ -101,45 +101,7 @@ An emergency at night wakes it up. If you switched the light off yourself, it st
 
 For something else, such as a lamp in the room, use `on_sleep` and `on_wake`.
 
-## Actions
+## Actions and sensors
 
-```yaml
-on_...:
-  - espet.check: pet        # "how is the house?"
-  - espet.press: pet        # "got it", like the button
-  - espet.play: birthday
-  - espet.say: "Dinner is ready!"
-  - espet.say:
-      message: !lambda return "It is " + id(outside).state;
-      duration: 10s
-```
-
-Animations: `idle`, `look_around`, `wander`, `sleep`, `yawn`, `jump`, `petting`, `celebrate`,
-`startled`, `sulk`, `shiver`, `melt`, `stale_air`, `door_open`, `faint`, `dance`, `sneeze`, `roll`,
-`sunbathe`, `laundry`, `bin_day`, `doorbell`, `umbrella`, `lost`, `welcome_home`, `bubble_gum`,
-`chase_a_fly`, `snack`, `hiccups`, `peekaboo`, `press_the_glass`, `split`, `ghost`, `balloon`,
-`disco`, `birthday`, `relieved`.
-
-## Sensors
-
-```yaml
-text_sensor:
-  - platform: espet
-    notification:          # the worst one, or ok
-      name: Notification
-    room:
-      name: Room
-    all_notifications:     # the whole list, up to 255 letters
-      name: All notifications
-    all_good_news:
-      name: All good news
-
-sensor:
-  - platform: espet
-    value:                 # °C, %, ppm or minutes, depending on the notification
-      name: Value
-    severity:              # 0 is fine, 1 is annoying, 2 and up is bad
-      name: Severity
-    rooms:                 # rooms with at least one usable sensor
-      name: Rooms watched
-```
+Tell the pet to say or do something, and use what it knows about your home in your own automations. Both have
+their own page, with examples: [Automations](automations.md).
