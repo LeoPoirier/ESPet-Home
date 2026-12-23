@@ -65,10 +65,25 @@ CONF_EVENT_TIME = "event_time"
 # Same names and order as in the pet_*.h files
 BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
 COLORS = ["mint", "sky", "lilac", "pink", "coral", "sun", "snow", "night"]
-EYES = ["round", "sparkly", "happy", "sleepy", "grumpy", "surprised"]
-HATS = ["none", "leaf", "crown", "beanie", "top_hat", "party", "santa"]
-BACKGROUNDS = ["plain", "room", "meadow", "beach", "space", "winter", "cyberpunk", "sakura",
-    "outside", "forest", "desert", "underwater",
+EYES = [
+    "round", "sparkly", "happy", "sleepy", "grumpy", "surprised", "hearts", "stars", "dots", "cat",
+    "button", "crosses", "wink", "money", "googly", "hypno", "anime", "cyclops", "red_ninja",
+    "ghost", "tired", "glasses", "cool", "3d_glasses", "eye_patch", "robot", "visor", "monocle",
+]  # fmt: skip
+HATS = [
+    "none", "leaf", "crown", "beanie", "top_hat", "party", "santa", "plumber", "forest_hero",
+    "mystery_block", "mushroom", "invader", "green_gem", "super_hair", "wizard", "witch", "fez",
+    "straw_hat", "galaxy_buns", "detective", "adventurer", "dark_helmet", "astronaut", "pirate",
+    "cowboy", "viking", "chef", "sombrero", "graduate", "propeller", "bunny_ears", "cat_ears",
+    "frog", "rubber_duck", "flower", "unicorn", "pumpkin", "alien_antennae", "halo", "headphones",
+    "traffic_cone", "fried_egg", "arrow", "ninja", "toast",
+]  # fmt: skip
+BACKGROUNDS = [
+    "plain", "room", "meadow", "beach", "space", "winter", "cyberpunk", "sakura", "outside",
+    "forest", "desert", "underwater", "overworld", "dungeon", "invaders", "maze", "falling_blocks",
+    "volcano", "synthwave", "code_rain", "warp_speed", "twin_suns", "haunted_house",
+    "wizard_castle", "giant_ape", "candy_land", "aurora", "dinosaurs", "rainy_window", "farm",
+    "block_world",
 ]  # fmt: skip
 ANIMATIONS = [
     "idle", "look_around", "wander", "sleep", "yawn", "jump", "petting", "celebrate",

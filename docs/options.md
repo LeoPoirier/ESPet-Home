@@ -52,12 +52,12 @@ espet:
   display_id: screen       # without a display, only the sensors below work
   behaviour: companion     # companion, drama_queen, zen_plant
   background: plain        # plain, room, meadow, beach, space, winter, cyberpunk, sakura,
-                           # forest, desert, underwater, outside
+                           # forest, desert, underwater, outside, and 19 more: see looks.md
 
   # Each behaviour has its own look. Change it with:
   color: mint              # mint, sky, lilac, pink, coral, sun, snow, night, or "#RRGGBB"
-  eyes: round              # round, sparkly, happy, sleepy, grumpy, surprised
-  hat: beanie              # none, leaf, crown, beanie, top_hat, party, santa
+  eyes: round              # round, sparkly, happy, sleepy, grumpy, surprised, and 22 more: see looks.md
+  hat: beanie              # none, leaf, crown, beanie, top_hat, party, santa, and 38 more: see looks.md
 
   pet_size: 100%           # 50% to 150%. Hats may leave the screen when it is very big
   background_size: 100%    # 100% to 200%
