@@ -4,7 +4,9 @@
 
 - [How it spends its day](#how-it-spends-its-day)
 - [All options](#all-options)
+- [The outside background](#the-outside-background)
 - [Dimming at night](#dimming-at-night)
+- [Screen off when everybody is out](#screen-off-when-everybody-is-out)
 - [Actions and sensors](#actions-and-sensors) for your own automations
 
 ## How it spends its day
@@ -16,7 +18,7 @@ behaviour; these are the companion's:
 |---|---|---|
 | **Give a notification**. They take turns, so you hear about all of them. | 45% | |
 | **Share good news** 😌: "The kitchen is 21°C, the perfect temperature" | 20% | 42% |
-| **Talk about the weather**, if Home Assistant has a weather entity | 15% | 26% |
+| **Talk about the weather**, with an animation for each kind (a cloud ride, a snowman, thunder...), if Home Assistant has a weather entity | 15% | 26% |
 | **Something cute**: wander, roll, blow a bubble, chase a fly... | 20% | 31% |
 
 Without good news or a weather entity, those turns become something cute as well.
@@ -49,18 +51,20 @@ espet:
   id: pet
   display_id: screen       # without a display, only the sensors below work
   behaviour: companion     # companion, drama_queen, zen_plant
-  background: plain        # plain, room, meadow, beach, space, winter, cyberpunk, sakura
+  background: plain        # plain, room, meadow, beach, space, winter, cyberpunk, sakura,
+                           # forest, desert, underwater, outside, and 19 more: see looks.md
 
   # Each behaviour has its own look. Change it with:
   color: mint              # mint, sky, lilac, pink, coral, sun, snow, night, or "#RRGGBB"
-  eyes: round              # round, sparkly, happy, sleepy, grumpy, surprised
-  hat: beanie              # none, leaf, crown, beanie, top_hat, party, santa
+  eyes: round              # round, sparkly, happy, sleepy, grumpy, surprised, and 22 more: see looks.md
+  hat: beanie              # none, leaf, crown, beanie, top_hat, party, santa, and 38 more: see looks.md
 
   pet_size: 100%           # 50% to 150%. Hats may leave the screen when it is very big
   background_size: 100%    # 100% to 200%
   scale: 4                 # screen pixels per art pixel; chosen for you if left out
   backlight: backlight     # the id of your backlight, to dim it at night. See below
   night_brightness: 40%
+  off_when_away: false     # true = screen off when everybody is out. See below
   round: false             # true keeps the speech bubble inside a round screen
 
   good_news: true          # also say when things are fine
@@ -93,6 +97,12 @@ espet:
 
 What you change on the web page wins over the look in your YAML, until you change the YAML.
 
+## The outside background
+
+With `background: outside` the pet stands in front of what it is like outside: clouds, rain, snow, fog, wind or
+thunder from your weather entity, and the sun or the moon where they are at that time. The colours of dawn and dusk
+follow the real sunrise and sunset, from Home Assistant's `sun.sun`. There is nothing to set up.
+
 ## Dimming at night
 
 Give the pet the light that is your backlight, and it dims it while it sleeps:
@@ -106,6 +116,21 @@ espet:
 An emergency at night wakes it up. If you switched the light off yourself, it stays off.
 
 For something else, such as a lamp in the room, use `on_sleep` and `on_wake`.
+
+## Screen off when everybody is out
+
+```yaml
+espet:
+  backlight: backlight
+  off_when_away: true
+```
+
+The screen goes off five minutes after the last person left, and on again when someone is back, within a minute.
+An emergency switches it on too.
+
+It only does this when it is sure. **Every** person in **Settings > People** needs a linked phone or another
+tracker: with nobody there, or with one person whose state is `unknown`, the screen stays on. Guests and children
+who aren't in that list don't count, so leave this off if they are often home alone.
 
 ## Actions and sensors
 

@@ -9,7 +9,8 @@ enum Anim {
   IDLE, LOOK_AROUND, WANDER, SLEEP, YAWN, JUMP, PETTING, CELEBRATE, STARTLED, SULK,
   SHIVER, MELT, STALE_AIR, DOOR_OPEN, FAINT, DANCE, SNEEZE, ROLL,
   SUNBATHE, LAUNDRY, BIN_DAY, DOORBELL, RAIN, LOST, WELCOME, BUBBLE_GUM, CHASE_FLY, SNACK,
-  HICCUPS, PEEKABOO, GLASS, SPLIT, SPOOKY, BALLOON, DISCO, BIRTHDAY, RELIEVED, ANIMS
+  HICCUPS, PEEKABOO, GLASS, SPLIT, SPOOKY, BALLOON, DISCO, BIRTHDAY, RELIEVED,
+  CLOUD_RIDE, STARGAZE, THUNDER, SNOW_DAY, IN_FOG, BLOWN, ANIMS
 };
 
 struct AnimInfo {
@@ -32,6 +33,8 @@ const AnimInfo ANIM_INFO[ANIMS] = {
   {"Press the glass", 0, 5.0f, 0}, {"Split", 0, 6.0f, 0},  {"Ghost", 1.0f, 0, 0.8f},
   {"Balloon", 0, 6.4f, 0},    {"Disco", 0.4f, 0, 0.5f},    {"Birthday", 0, 7.0f, 0},
   {"Relieved", 0, 4.4f, 0},
+  {"Cloud ride", 0.9f, 0, 0.7f}, {"Stargazing", 0.8f, 0, 0.6f}, {"Thunder", 0.5f, 0, 0.6f},
+  {"Snow day", 0.8f, 0, 0.7f}, {"Foggy", 1.0f, 0, 0.8f},  {"Windy", 0.6f, 0, 0.6f},
 };
 
 constexpr float TAU = 6.2831853f;
@@ -722,6 +725,151 @@ inline void animate(Anim a, float t, float k, Pose &p) {
         p.hatY = b > 0.7f ? -1.5f : 0;
       }
       confetti(p, t - 3.2f, 30);
+      break;
+    }
+
+    // The weather. Sunny is SUNBATHE and rain is RAIN, above.
+    case CLOUD_RIDE: {                                  // drifts by on a cloud of its own
+      const float bob = sinf(t * TAU / 3.2f), drift = sinf(t * TAU / 7.5f);
+      p.zoom = 1 - 0.15f * k;
+      p.x = 7 * k * drift;
+      p.y = (-12 + 1.5f * bob) * k;
+      p.turn = 4 * k * cosf(t * TAU / 7.5f);            // looks where it's going
+      p.squash(-0.05f * k * bob);
+      if (k > 0.6f && fract(t / 7.5f) > 0.8f) p.eyes = HAPPY_EYES;
+      p.sprite(FLUFF, p.x, -14 + 1.5f * bob + 24 * (1 - k));
+      for (int i = 0; i < 3; i++) {                     // the small ones it passes
+        const float f = fract(t * 0.09f + i / 3.0f);
+        if (k > 0.5f) p.sprite(PUFF, (34 - 68 * f) * p.wide, (-50 + 9 * i) * p.tall, 0, 1, true);
+      }
+      break;
+    }
+
+    case STARGAZE: {
+      const float wish = fract(t / 5.0f);               // a shooting star every 5 seconds
+      p.tint = 0x2C3A78;
+      p.tintAmount = 0.32f * k;
+      p.lookY = -4 * k;
+      p.turn = wish < 0.22f ? (-7 + 14 * wish / 0.22f) * k : 7 * k * (1 - ramp(wish, 0.22f, 0.5f)) - 7 * k * ramp(wish, 0.7f, 1);
+      if (k > 0.4f) p.eyes = wish > 0.24f && wish < 0.42f ? (int)HAPPY_EYES : (int)SPARKLY_EYES;
+      if (k > 0.5f) {
+        for (int i = 0; i < 20; i++) {
+          const float glow = sinf(t * (1.5f + 2 * rnd(i + 50)) + i * 2);
+          const float x = (-28 + 56 * rnd(i)) * p.wide, y = (-52 + 30 * rnd(i + 20)) * p.tall;
+          if (glow < -0.6f || (fabsf(x) < 21 && y > -42)) continue;
+          p.bar(x, y, 1, 1, i % 4 ? WHITE : YELLOW);
+          if (glow > 0.8f && i % 3 == 0) { p.bar(x - 1, y, 3, 1, WHITE); p.bar(x, y - 1, 1, 3, WHITE); }
+        }
+        if (wish < 0.22f) {
+          const float f = wish / 0.22f, x = (-32 + 64 * f) * p.wide, y = (-53 + 11 * f) * p.tall;
+          for (int i = 1; i < 6; i++) p.bar(x - i * 3, y - i * 0.55f + 1, 3, 1, i < 3 ? YELLOW : ICE);
+          p.sprite(STAR, x, y);
+        }
+      }
+      break;
+    }
+
+    case THUNDER: {
+      const float f = fract(t / 2.6f) * 2.6f;           // seconds since the last flash
+      const bool flash = k > 0.5f && t > 0.6f && (f < 0.09f || (f > 0.16f && f < 0.28f));
+      const float fright = k * (1 - ramp(f, 0.5f, 1.8f));
+      const float side = (int)(t / 2.6f) & 1 ? 1 : -1;
+      p.zoom = 1 - 0.12f * k;
+      p.tint = flash ? 0xFFF6C0 : 0x3A4468;
+      p.tintAmount = flash ? 0.75f : 0.30f * k;
+      p.squash(-0.20f * fright);
+      p.y = f > 0.05f && f < 0.35f ? -5 * k * bump(part(f, 0.05f, 0.35f)) : 0;
+      p.x = -2 * side * k + (f > 0.35f && f < 1.5f ? (sinf(t * 60) > 0 ? 0.8f : -0.8f) * k : 0);
+      p.hatY = f < 0.45f ? -5 * k * bump(part(f, 0.05f, 0.45f)) : 0;
+      if (k > 0.4f) p.eyes = f < 0.4f ? (int)SURPRISED_EYES : f < 1.5f ? (int)SQUINT_EYES : -1;
+      if (f > 1.5f) p.lookY = -3 * k, p.turn = 5 * k * side;     // is it over?
+      p.sprite(STORM_CLOUD, 15 * p.wide, -53 - 12 * (1 - k), 0, 1, true);
+      p.sprite(STORM_CLOUD, -15 * p.wide, -55 - 12 * (1 - k), 0, 1, true);
+      if (flash) p.sprite(LIGHTNING, 23 * p.wide * side, -46, 0, 1.6f, true);
+      if (k > 0.5f)
+        for (int i = 0; i < 16; i++) {
+          const float s = t * (1.7f + 0.5f * rnd(i)) + rnd(i + 30), x = (-29 + 58 * rnd((int)floorf(s) * 11 + i)) * p.wide;
+          const float y = -46 + 47 * fract(s);
+          if (fabsf(x) > 19 || y < -38) p.bar(x, y, 1, 3, ICE);
+        }
+      break;
+    }
+
+    case SNOW_DAY: {                                    // it snows until the pet has a hat of it, and then...
+      const float f = fract(t / 6.0f) * 6, shake = ramp(f, 4.6f, 4.8f) - ramp(f, 5.4f, 5.6f);
+      const float pile = k * part(f, 0.6f, 4.4f) * (f < 4.8f);
+      p.zoom = 1 - 0.18f * k;
+      p.x = -10 * k * p.wide + 2.5f * shake * sinf(t * 45);
+      p.ripple = 0.8f * shake;
+      p.phase = t * 40;
+      p.lookY = -3 * k * (1 - shake);
+      p.turn = 4 * k * sinf(t * 0.9f);
+      if (shake > 0.3f) p.eyes = SQUINT_EYES;
+      else if (k > 0.5f && f < 4.6f && fract(f / 2.3f) > 0.55f) { p.mouthW = 2.4f; p.mouthH = 2.4f; p.eyes = CLOSED_EYES; }   // catches one
+      p.sprite(SNOWMAN, 19 * p.wide, -13 + 16 * (1 - k));
+      const float top = -36 * p.zoom;
+      for (int i = 0; i < 4; i++)
+        if (pile * 4 > i) p.bar(p.x - 7 + i * 1.5f, top + 1 - i, 15 - i * 3, 1, WHITE);
+      if (f > 4.8f && f < 5.7f)
+        for (int i = 0; i < 10; i++) {
+          const float g = f - 4.8f;
+          p.bar(p.x + (rnd(i) - 0.5f) * 90 * g, top - 24 * g * rnd(i + 9) + 50 * g * g, 2, 2, WHITE);
+        }
+      if (k > 0.4f) {
+        for (int i = 0; i < 9; i++) {
+          const float s = t * 0.28f + i / 9.0f, g = fract(s);
+          p.sprite(i % 3 ? SNOW : FLAKE, (-29 + 58 * rnd((int)floorf(s) * 7 + i)) * p.wide + 3 * sinf(g * 8 + i), (-56 + 55 * g) * p.tall, 0, 1, i & 1);
+        }
+        for (int i = 0; i < 10; i++) p.bar((-30 + 6 * i) * p.wide, 0, 6 * p.wide + 1, 1 + i % 2, WHITE);
+      }
+      break;
+    }
+
+    case IN_FOG: {                                      // looks for its way with a lantern
+      const float walk = sinf(t * TAU / 8);
+      p.zoom = 1 - 0.12f * k;
+      p.x = 8 * k * walk;
+      p.y = -1.5f * k * fabsf(sinf(t * 3.2f));
+      p.turn = 6 * k * cosf(t * TAU / 8);
+      p.tint = 0xAEB9C6;
+      p.tintAmount = 0.38f * k;
+      if (k > 0.5f && fract(t / 4.0f) > 0.75f) p.eyes = SURPRISED_EYES;
+      p.sprite(LANTERN, p.x + (p.turn > 0 ? 17 : -17) * k, -17 + p.y + 20 * (1 - k), 0.15f * sinf(t * 3.2f));
+      for (int i = 0; i < 15; i++) {                    // banks of fog, in front of everything
+        const float f = fract(rnd(i) + t * (0.03f + 0.04f * rnd(i + 30)) * (i & 1 ? 1 : -1) + 4);
+        const int length = (int)((14 + 16 * rnd(i + 60)) * k);
+        const float x = (-46 + 92 * f) * p.wide - length / 2, y = (-50 + 3.7f * i) * p.tall;
+        p.bar(x, y, length, 1, i % 3 ? GREY : WHITE);
+        p.bar(x + 4, y + 1, length * 2 / 3, 1, i % 3 ? WHITE : GREY);
+      }
+      break;
+    }
+
+    case BLOWN: {
+      const float f = fract(t / 4.2f) * 4.2f;           // pushed back, then hops to its place again
+      const float gust = ramp(f, 0.3f, 0.9f) - ramp(f, 2.4f, 2.8f), pushed = 6 * p.wide * (ramp(f, 0.4f, 2.3f) - ramp(f, 2.9f, 3.9f));
+      const float flutter = sinf(t * 21);
+      p.zoom = 1 - 0.1f * k;
+      p.x = k * pushed;
+      p.lean = k * (0.08f + 0.20f * gust);
+      p.turn = -5 * k;
+      p.ripple = 0.7f * k * gust;
+      p.phase = t * 24;
+      if (f > 2.9f && f < 3.9f) p.y = -5 * k * fabsf(sinf((f - 2.9f) * TAU * 1.5f));
+      p.hatY = -k * gust * (4 + flutter);               // hold on to your hat!
+      p.hatX = k * gust * 5;
+      p.hatAngle = k * gust * (0.45f + 0.10f * flutter);
+      if (gust > 0.3f && k > 0.5f) p.eyes = SQUINT_EYES;
+      if (k > 0.4f) {
+        for (int i = 0; i < 12; i++) {
+          const float s = t * (0.9f + 0.7f * rnd(i)) + rnd(i + 20), g = fract(s);
+          p.bar((-44 + 88 * g) * p.wide, (-52 + 50 * rnd((int)floorf(s) * 5 + i)) * p.tall, 6 + i % 3 * 3, 1, i % 3 ? ICE : WHITE);
+        }
+        for (int i = 0; i < 6; i++) {
+          const float s = t * (0.45f + 0.25f * rnd(i + 5)) + i / 6.0f, g = fract(s);
+          p.sprite(i & 1 ? BLOWN_LEAF : BLOWN_LEAF2, (-36 + 72 * g) * p.wide, (-46 + 40 * rnd((int)floorf(s) * 3 + i)) * p.tall + 5 * sinf(g * 11 + i), g * 9, 1, i % 3 == 0);
+        }
+      }
       break;
     }
 

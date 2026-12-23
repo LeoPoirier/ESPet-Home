@@ -41,6 +41,7 @@ CONF_ROUND = "round"
 CONF_SCALE = "scale"
 CONF_BACKLIGHT = "backlight"
 CONF_NIGHT_BRIGHTNESS = "night_brightness"
+CONF_OFF_WHEN_AWAY = "off_when_away"
 CONF_ANIMATION_INTERVAL = "animation_interval"
 CONF_PET_SIZE = "pet_size"
 CONF_GOOD_NEWS = "good_news"
@@ -64,15 +65,33 @@ CONF_EVENT_TIME = "event_time"
 # Same names and order as in the pet_*.h files
 BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
 COLORS = ["mint", "sky", "lilac", "pink", "coral", "sun", "snow", "night"]
-EYES = ["round", "sparkly", "happy", "sleepy", "grumpy", "surprised"]
-HATS = ["none", "leaf", "crown", "beanie", "top_hat", "party", "santa"]
-BACKGROUNDS = ["plain", "room", "meadow", "beach", "space", "winter", "cyberpunk", "sakura"]
+EYES = [
+    "round", "sparkly", "happy", "sleepy", "grumpy", "surprised", "hearts", "stars", "dots", "cat",
+    "button", "crosses", "wink", "money", "googly", "hypno", "anime", "cyclops", "red_ninja",
+    "ghost", "tired", "glasses", "cool", "3d_glasses", "eye_patch", "robot", "visor", "monocle",
+]  # fmt: skip
+HATS = [
+    "none", "leaf", "crown", "beanie", "top_hat", "party", "santa", "plumber", "forest_hero",
+    "mystery_block", "mushroom", "invader", "green_gem", "super_hair", "wizard", "witch", "fez",
+    "straw_hat", "galaxy_buns", "detective", "adventurer", "dark_helmet", "astronaut", "pirate",
+    "cowboy", "viking", "chef", "sombrero", "graduate", "propeller", "bunny_ears", "cat_ears",
+    "frog", "rubber_duck", "flower", "unicorn", "pumpkin", "alien_antennae", "halo", "headphones",
+    "traffic_cone", "fried_egg", "arrow", "ninja", "toast",
+]  # fmt: skip
+BACKGROUNDS = [
+    "plain", "room", "meadow", "beach", "space", "winter", "cyberpunk", "sakura", "outside",
+    "forest", "desert", "underwater", "overworld", "dungeon", "invaders", "maze", "falling_blocks",
+    "volcano", "synthwave", "code_rain", "warp_speed", "twin_suns", "haunted_house",
+    "wizard_castle", "giant_ape", "candy_land", "aurora", "dinosaurs", "rainy_window", "farm",
+    "block_world",
+]  # fmt: skip
 ANIMATIONS = [
     "idle", "look_around", "wander", "sleep", "yawn", "jump", "petting", "celebrate",
     "startled", "sulk", "shiver", "melt", "stale_air", "door_open", "faint", "dance",
     "sneeze", "roll", "sunbathe", "laundry", "bin_day", "doorbell", "umbrella", "lost",
     "welcome_home", "bubble_gum", "chase_a_fly", "snack", "hiccups", "peekaboo",
     "press_the_glass", "split", "ghost", "balloon", "disco", "birthday", "relieved",
+    "cloud_ride", "stargazing", "thunder", "snow_day", "foggy", "windy",
 ]  # fmt: skip
 
 espet_ns = cg.esphome_ns.namespace("espet")
@@ -147,6 +166,7 @@ def _weather(value):
 SCREEN_OPTIONS = (
     CONF_BACKLIGHT,
     CONF_NIGHT_BRIGHTNESS,
+    CONF_OFF_WHEN_AWAY,
     CONF_ON_SLEEP,
     CONF_ON_WAKE,
     CONF_WELCOME,
@@ -174,8 +194,9 @@ def _screen_options_need_a_screen(config):
     for key in SCREEN_OPTIONS:
         if key in config and CONF_DISPLAY_ID not in config:
             raise cv.Invalid(f"'{key}' needs '{CONF_DISPLAY_ID}'", path=[key])
-    if CONF_NIGHT_BRIGHTNESS in config and CONF_BACKLIGHT not in config:
-        raise cv.Invalid(f"'{CONF_NIGHT_BRIGHTNESS}' needs '{CONF_BACKLIGHT}'", path=[CONF_NIGHT_BRIGHTNESS])
+    for key in (CONF_NIGHT_BRIGHTNESS, CONF_OFF_WHEN_AWAY):
+        if key in config and CONF_BACKLIGHT not in config:
+            raise cv.Invalid(f"'{key}' needs '{CONF_BACKLIGHT}'", path=[key])
     return config
 
 
@@ -228,6 +249,7 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_DISPLAY_ID): cv.use_id(display.Display),
         cv.Optional(CONF_BACKLIGHT): cv.use_id(light.LightState),
         cv.Optional(CONF_NIGHT_BRIGHTNESS): _percent(1, 100),
+        cv.Optional(CONF_OFF_WHEN_AWAY): cv.boolean,
         cv.Optional(CONF_BEHAVIOUR): _name(BEHAVIOURS),
         cv.Optional(CONF_BACKGROUND): _name(BACKGROUNDS),
         cv.Optional(CONF_COLOR): _color,
@@ -365,6 +387,8 @@ async def to_code(config):
             cg.add(var.set_backlight(await cg.get_variable(config[CONF_BACKLIGHT])))
         if CONF_NIGHT_BRIGHTNESS in config:
             cg.add(var.set_night_brightness(config[CONF_NIGHT_BRIGHTNESS] / 100))
+        if CONF_OFF_WHEN_AWAY in config:
+            cg.add(var.set_off_when_away(config[CONF_OFF_WHEN_AWAY]))
         # The behaviour goes first: it brings a look, which the others then change
         for key in (CONF_BEHAVIOUR, CONF_COLOR, CONF_EYES, CONF_HAT, CONF_BACKGROUND):
             if key in config:

@@ -74,9 +74,12 @@
       <fieldset><legend>Hat</legend><div class="choices" id="hat"></div></fieldset>
       <fieldset><legend>Eyes</legend><div class="choices" id="eyes"></div></fieldset>
       <fieldset><legend>Background</legend><div class="choices" id="background"></div></fieldset>
-      <fieldset><legend>Animation, time and screen</legend>
+      <fieldset><legend>Outside</legend>
+        <div class="pair"><select id="weather" aria-label="The weather"></select>
+          <select id="hour" aria-label="The time"></select></div></fieldset>
+      <fieldset><legend>Animation and screen</legend>
         <div class="pair"><select id="animation" aria-label="Animation"></select>
-          <div class="choices" id="more"><button id="night" aria-pressed="false">Night</button><button id="roundy" aria-pressed="false">Round screen</button></div></div></fieldset>
+          <div class="choices" id="more"><button id="roundy" aria-pressed="false">Round screen</button></div></div></fieldset>
       <form id="talk"><fieldset><legend>Make it say something</legend>
         <div class="pair"><input type="text" id="words" maxlength="100" placeholder="Dinner is ready!" aria-label="What it says"><button class="go">Say it</button></div></fieldset></form>
       <div class="yaml"><pre id="yaml"></pre><button id="copy">Copy</button></div>
@@ -95,7 +98,7 @@
 
 <script type="module">
 const $ = id => document.getElementById(id);
-const KIND = {behaviour: 0, color: 1, eyes: 2, hat: 3, background: 4, animation: 5, trouble: 6};
+const KIND = {behaviour: 0, color: 1, eyes: 2, hat: 3, background: 4, animation: 5, trouble: 6, weather: 7};
 const TROUBLE = {too_cold: 'It is cold', too_hot: 'It is hot', stale_air: 'The air is stuffy', too_humid: 'It is damp', too_dry: 'It is dry',
   left_open: 'A door is open', rain_in: 'It rains in', light_on: 'A light was left on', low_battery: 'A battery is low', chore: 'A chore is waiting',
   thirsty_plant: 'A plant is thirsty', water_leak: 'Water leak!', smoke: 'Smoke!', gas: 'Gas!', carbon_monoxide: 'Carbon monoxide!',
@@ -145,7 +148,11 @@ const petting = names(5).indexOf('Petting');
 $('screen').onclick = () => pet.set(5, petting, now());
 $('screen').onkeydown = e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); pet.set(5, petting, now()); } };
 const toggle = (b, act) => b.onclick = () => { const on = b.ariaPressed != 'true'; b.ariaPressed = on; act(on); };
-toggle($('night'), on => pet.clock(on ? 2 : 15, now()));
+const WEATHER = {sunny: 'Clear', partlycloudy: 'Some clouds', rainy: 'Rain', 'lightning-rainy': 'Thunder', snowy: 'Snow', fog: 'Fog', windy: 'Wind'};
+$('weather').append(...names(KIND.weather).map((n, i) => new Option(WEATHER[n] ?? words(n), i)));
+$('weather').onchange = e => pet.set(KIND.weather, +e.target.value, now());
+$('hour').append(new Option('Afternoon', 15), new Option('Sunset', 19.2), new Option('Night', 2), new Option('Sunrise', 7.8));
+$('hour').onchange = e => pet.clock(+e.target.value, now());
 toggle($('roundy'), on => { pet.start(on ? 1 : 0, now()); $('device').classList.toggle('round', on); });
 $('talk').onsubmit = e => { e.preventDefault(); write($('words').value || $('words').placeholder); pet.say(now()); };
 $('copy').onclick = async () => { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); };

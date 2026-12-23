@@ -10,6 +10,7 @@
 #include "pet_anim.h"
 #include "pet_bubble.h"
 #include "pet_sayings.h"
+#include "pet_scene.h"
 #include "report.h"
 
 namespace pet_core {
@@ -45,7 +46,7 @@ const WeatherInfo WEATHER_INFO[] = {
   {"rainy", RAINY}, {"pouring", RAINY}, {"hail", RAINY}, {"lightning", STORMY}, {"lightning-rainy", STORMY},
   {"snowy", SNOWY}, {"snowy-rainy", SNOWY}, {"fog", FOGGY}, {"windy", WINDY}, {"windy-variant", WINDY},
 };
-const Anim WEATHER_SHOWS[] = {SUNBATHE, LOOK_AROUND, WANDER, RAIN, STARTLED, SHIVER, LOOK_AROUND, DOOR_OPEN};
+const Anim WEATHER_SHOWS[] = {SUNBATHE, STARGAZE, CLOUD_RIDE, RAIN, THUNDER, SNOW_DAY, IN_FOG, BLOWN};
 
 // Special days, and what the pet does then
 struct Occasion {
@@ -88,6 +89,8 @@ class Brain {
   void setReport(const Report &r, float now) {
     real_ = r;
     realAt_ = now;
+    if (!r.out) outSince_ = -1;
+    else if (outSince_ < 0) outSince_ = now;
     if (!faking_) learn_(now);
     meet_(r.people, now);
     if (checking_) answered_ = true;
@@ -114,6 +117,29 @@ class Brain {
   }
   bool night(float now) const { return within_(hour(now), sleepFrom, sleepTo); }
 
+  // Everybody has been out for five minutes, and nothing is urgent: the screen can be off.
+  // Never when that isn't sure, for example when somebody has no phone linked.
+  bool nobodyHome(float now) const {
+    return linked_ && !faking_ && !holding_ && !checking_ && outSince_ >= 0 && now - outSince_ >= 300 && !emergency_();
+  }
+  // For the background that shows the weather
+  Sky sky(float now) const {
+    const Report &r = active_();
+    Sky sky;
+    if (hour(now) >= 0) sky.hour = hour(now);
+    sky.sun = std::isnan(r.sun) ? Sky::usualSun(sky.hour) : r.sun;
+    switch (weatherOf_(r.weather)) {
+      case CLOUDY: sky.clouds = r.weather == "cloudy" ? 0.9f : 0.45f; break;
+      case RAINY: sky.clouds = 0.9f; sky.rain = true; break;
+      case STORMY: sky.clouds = 1; sky.storm = true; sky.rain = r.weather == "lightning-rainy"; break;
+      case SNOWY: sky.clouds = 0.85f; sky.snow = true; break;
+      case FOGGY: sky.clouds = 0.8f; sky.fog = true; break;
+      case WINDY: sky.clouds = 0.4f; sky.wind = true; break;
+      case CLEAR_NIGHT: sky.clouds = 0.05f; break;
+      default: break;
+    }
+    return sky;
+  }
   // Night, and nothing urgent: the screen can be dimmed
   bool quiet(float now) const {
     const Report &r = active_();
@@ -303,6 +329,7 @@ class Brain {
   size_t turn_ = 0;
   float busyUntil_ = 0, nextAct_ = -1, unlinkedAt_ = 0, checkedAt_ = 0, newsUntil_ = 0, eventUntil_ = 0;
   uint32_t seed_ = 2463534242u;
+  float outSince_ = -1;
 
   // When it last announced each notification, so a value that hovers around a limit isn't news every minute
   struct Told { std::string kind, room; float at; };

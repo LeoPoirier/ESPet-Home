@@ -47,6 +47,7 @@ never rely on it instead of a real alarm.
 |---|---|
 | **[Install](docs/install.md)** | Wiring, flashing, connecting it to Home Assistant, updates, problems |
 | **[Notifications](docs/notifications.md)** | What it tracks, and how to set up plants, chores, appliances... |
+| **[Backgrounds, hats and eyes](docs/looks.md)** | See them all |
 | **[Options](docs/options.md)** | Looks, daily rhythm and limits |
 | **[Automations](docs/automations.md)** | Make it say something, or use what it knows in Home Assistant |
 | **[Development](docs/development.md)** | How the code is organised, tests, and running it on a computer |

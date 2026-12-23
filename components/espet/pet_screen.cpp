@@ -48,8 +48,10 @@ void PetScreen::render_(float now) {
   if (this->scene_drawn_ < 0 || now - this->scene_drawn_ > 0.25f) {  // clouds and waves are slow
     this->scene_drawn_ = now;
     const uint32_t start = micros();
-    pet_core::Scene::setPalette(this->scene_, r);
-    pet_core::Scene::draw(this->scene_, now, r.w, r.h, r.floor, this->background_.data(), this->scene_size_);
+    const pet_core::Sky sky = this->brain.sky(now);
+    pet_core::Scene::setPalette(this->scene_, r, sky);
+    pet_core::Scene::draw(this->scene_, now, r.w, r.h, r.floor, this->background_.data(), this->scene_size_,
+                          sky);
     this->background_us = micros() - start;
   }
 

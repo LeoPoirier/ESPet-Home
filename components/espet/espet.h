@@ -65,6 +65,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   void set_backlight(light::LightState *backlight) { this->backlight_ = backlight; }
 #endif
   void set_night_brightness(float brightness) { this->night_brightness_ = brightness; }  // 0 to 1
+  void set_off_when_away(bool on) { this->off_when_away_ = on; }  // needs a backlight
   void set_sleep(float from, float to) {
     this->sleep_from_ = from;
     this->sleep_to_ = to;
@@ -149,6 +150,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   void apply_(bool save);
   void pretend_();
   void dim_(bool quiet);
+  void leave_(bool away);
   Settings settings_{(int32_t) pet_core::COLORS[0].rgb, 0, 0, 3, 0, 1, 100, 100, 15};
   ESPPreferenceObject saved_;
   uint32_t settings_version_{0};
@@ -156,6 +158,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   bool welcome_{true};
   int held_{-1};
   bool quiet_{false};
+  bool off_when_away_{false}, away_{false}, switched_off_{false};
   bool seasons_{true};
   std::vector<pet_core::Birthday> birthdays_;
   float snooze_{4 * 3600};

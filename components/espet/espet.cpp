@@ -117,6 +117,11 @@ void ESPet::loop() {
     this->dim_(quiet);
     (quiet ? this->sleep_trigger_ : this->wake_trigger_).trigger();
   }
+  const bool away = this->off_when_away_ && this->has_report_ && brain.nobodyHome(seconds());
+  if (away != this->away_) {
+    this->away_ = away;
+    this->leave_(away);
+  }
   this->busy_us_ += micros() - start;
   this->frames_++;
   if (this->stats_from_ == 0) {
@@ -131,6 +136,28 @@ void ESPet::loop() {
     this->stats_from_ = now;
     this->frames_ = this->busy_us_ = 0;
   }
+}
+
+// Switches the screen off when everybody is out, and on again when someone is back. If you switched it
+// yourself in the meantime, that counts.
+void ESPet::leave_(bool away) {
+#ifdef USE_LIGHT
+  if (this->backlight_ == nullptr)
+    return;
+  const bool on = this->backlight_->remote_values.is_on();
+  if (away ? !on : (on || !this->switched_off_)) {
+    this->switched_off_ = false;
+    return;
+  }
+  this->switched_off_ = away;
+  ESP_LOGD(TAG, away ? "Everybody is out: screen off" : "Screen on");
+  auto call = away ? this->backlight_->turn_off() : this->backlight_->turn_on();
+  if (!away)
+    call.set_brightness(this->quiet_ ? this->night_brightness_ : 1.0f);
+  call.set_transition_length(1000);
+  call.set_save(false);
+  call.perform();
+#endif
 }
 
 // Dims the screen while the pet sleeps, unless you switched it off yourself
@@ -327,7 +354,10 @@ void ESPet::pretend_() {
       report.outside = 12;
   }
   if (this->fake_hour_ >= 0)
+  {
     report.hour = this->fake_hour_;
+    report.sun = NAN;  // it follows from the hour
+  }
   this->screen_->brain.simulate(report, seconds());
 }
 #else

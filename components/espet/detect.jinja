@@ -19,7 +19,7 @@
 {%- set raining = sky in ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy', 'hail'] -%}
 {%- set weather_devices = states.weather | map(attribute='entity_id') | map('device_id') | select('string') | list -%}
 {%- set people = states.person | rejectattr('state', 'in', ['unknown', 'unavailable']) | list -%}
-{%- set away = people | count > 0 and people | selectattr('state', 'eq', 'home') | list | count == 0 -%}
+{%- set away = people | count > 0 and people | count == states.person | list | count and people | selectattr('state', 'eq', 'home') | list | count == 0 -%}
 {#- Sensors that exist but don't answer, by notification: the pet must not think that it is fixed -#}
 {%- set dead = ['unavailable', 'unknown'] -%}
 {%- set ns = namespace(silent=[], list=[], good=[], rooms=0, openings=0, open=0, battery=101) -%}
@@ -139,6 +139,10 @@
 {{ ns.rooms }}|{{ (now().hour + now().minute / 60) | round(2) }}|{{ sky }}|{{ temp | round(1) if is_number(temp) else '' }}
 |date;;{{ now().month * 100 + now().day }};0
 |time;;{{ now().timestamp() | int }};0
+|out;;{{ 1 if away else 0 }};0
+{%- if is_number(state_attr('sun.sun', 'elevation')) -%}
+|sun;;{{ state_attr('sun.sun', 'elevation') | round(1) }};0
+{%- endif -%}
 {%- for x in (ns.list | selectattr('s', 'gt', 0) | sort(attribute='s', reverse=true) | list)[:20] -%}
 |{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};{{ x.s | round(2) }}
 {%- endfor -%}

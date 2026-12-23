@@ -125,16 +125,18 @@ static Look look;
 static int scene = ROOM;
 static float hour = 15;
 static int notification = -1;
+static const char *weather = "sunny";
+static const char *const WEATHER[] = {"sunny", "partlycloudy", "rainy", "lightning-rainy", "snowy", "fog", "windy"};
 static std::string *room, *said;
 static char input[256];
 
-enum Kind { K_BEHAVIOUR, K_COLOR, K_EYES, K_HAT, K_BACKGROUND, K_ANIMATION, K_NOTIFICATION };
+enum Kind { K_BEHAVIOUR, K_COLOR, K_EYES, K_HAT, K_BACKGROUND, K_ANIMATION, K_NOTIFICATION, K_WEATHER };
 
 static void tell(float now) {
   Report r;
   r.hour = hour;
   r.rooms = 1;
-  r.weather = "sunny";
+  r.weather = weather;
   r.outside = 24;
   if (notification >= 0) {
     // In the order of NOTIFICATION_INFO; the rest needs no value
@@ -163,7 +165,7 @@ EXPORT(start) void start(int round, float now) {
   bubble = new Bubble(SIZE / TEXT, round);
 }
 EXPORT(count) int count(int kind) {
-  const int counts[] = {BEHAVIOURS, COLORS_COUNT, EYES_COUNT, HATS_COUNT, SCENES, ANIMS, NOTIFICATIONS};
+  const int counts[] = {BEHAVIOURS, COLORS_COUNT, EYES_COUNT, HATS_COUNT, SCENES, ANIMS, NOTIFICATIONS, 7};
   return counts[kind];
 }
 EXPORT(name) const char *name(int kind, int i) {
@@ -174,6 +176,7 @@ EXPORT(name) const char *name(int kind, int i) {
     case K_HAT: return HATS[i].name;
     case K_BACKGROUND: return SCENE_INFO[i].name;
     case K_ANIMATION: return ANIM_INFO[i].name;
+    case K_WEATHER: return WEATHER[i];
     default: return NOTIFICATION_INFO[i].name;
   }
 }
@@ -197,6 +200,7 @@ EXPORT(set) void set(int kind, int i, float now) {
     case K_HAT: look.hat = i; break;
     case K_BACKGROUND: scene = i; break;
     case K_ANIMATION: brain->play((Anim) i, now); break;
+    case K_WEATHER: weather = WEATHER[i]; tell(now); break;
     default: {                                        // a fresh mind reacts at once
       const int behaviour = brain->behaviour;
       *brain = Brain();
@@ -222,8 +226,9 @@ EXPORT(draw) uint32_t *draw(float now) {
     bubble->say(line, now, brain->sayTime(line));
   }
   Renderer &r = *renderer;
-  Scene::setPalette(scene, r);
-  Scene::draw(scene, now, r.w, r.h, r.floor, background->data());
+  const Sky sky = brain->sky(now);
+  Scene::setPalette(scene, r, sky);
+  Scene::draw(scene, now, r.w, r.h, r.floor, background->data(), 1, sky);
   Pose pose = brain->player.pose(now);
   const float open = bubble->openness(now);
   if (open > 0) {                                     // the same as PetScreen::render_()
