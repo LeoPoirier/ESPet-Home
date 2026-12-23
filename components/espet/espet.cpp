@@ -270,16 +270,18 @@ void ESPet::set_background(const std::string &name) {
   this->apply_(true);
 }
 
-// A behaviour comes with its own look
+// A behaviour comes with its own look, except varied
 void ESPet::set_behaviour(const std::string &name) {
   int i = find_name(pet_core::CHARACTERS, pet_core::BEHAVIOURS, name, "behaviour");
   if (i < 0)
     return;
   const pet_core::Character &character = pet_core::CHARACTERS[i];
   this->settings_.behaviour = i;
-  this->settings_.rgb = pet_core::COLORS[character.color].rgb;
-  this->settings_.eyes = character.eyes;
-  this->settings_.hat = character.hat;
+  if (i != pet_core::VARIED) {
+    this->settings_.rgb = pet_core::COLORS[character.color].rgb;
+    this->settings_.eyes = character.eyes;
+    this->settings_.hat = character.hat;
+  }
   this->apply_(true);
 }
 

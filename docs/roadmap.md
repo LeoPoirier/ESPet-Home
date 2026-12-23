@@ -54,6 +54,7 @@ your own YAML, which you can read and change in the Device Builder. See [Install
 - [x] **A living background**, which follows the real weather and the time of day
 - [x] **Cosmetic overload**: 22 more backgrounds, 38 hats and 22 pairs of eyes. [See them all](looks.md)
 - [x] **Clearer and more varied sentences**: it always says which room, and the zen plant has more to say
+- [x] **A varied character**, which mixes the sentences of the three others
 - [x] **An animation for each weather**: a cloud ride, stargazing, thunder, a snow day, fog, wind...
 - [x] **Look ahead**: "Rain is coming and a window is open." With a switch to turn it off.
 - [x] **Energy**: says so when your home uses a lot of power. Only consumption, with one label and one limit.

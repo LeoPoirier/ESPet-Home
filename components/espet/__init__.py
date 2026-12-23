@@ -66,7 +66,7 @@ CONF_LOOK_AHEAD = "look_ahead"
 CONF_POWER = "power"
 
 # Same names and order as in the pet_*.h files
-BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
+BEHAVIOURS = ["companion", "drama_queen", "zen_plant", "varied"]
 COLORS = ["mint", "sky", "lilac", "pink", "coral", "sun", "snow", "night"]
 EYES = [
     "round", "sparkly", "happy", "sleepy", "grumpy", "surprised", "hearts", "stars", "dots", "cat",

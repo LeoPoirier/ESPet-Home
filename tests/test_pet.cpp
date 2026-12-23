@@ -135,7 +135,7 @@ static void test_good_news() {
 // Every sentence fits in the bubble, and none comes back before the others had their turn
 static void test_sentences() {
   Bubble square(120, false), round(120, true);
-  for (int b = 0; b < BEHAVIOURS; b++)
+  for (int b = 0; b < VOICES; b++)
     for (int i = 0; i < NOTIFICATIONS; i++) {
       World w;
       w.brain.behaviour = b;
@@ -638,6 +638,32 @@ static void test_manual() {
   CHECK(w.brain.player.current() == PETTING);
 }
 
+// Varied uses the sentences of all three
+static void test_varied() {
+  World w;
+  w.brain.behaviour = VARIED;
+  w.brain.setLinked(true);
+  int times[VOICES] = {};
+  for (int n = 0; n < 60; n++) {
+    w.brain.simulate(report(), w.now);
+    w.run(20);
+    w.last = "";
+    w.brain.simulate(report({{"too_cold", "Office", 14, 2}}), w.now);
+    w.run(0.1f);
+    int voice = -1;
+    for (int b = 0; b < VOICES; b++)
+      for (int i = 0; i < MAX_LINES && SAYINGS[b][TOO_COLD][i] != nullptr; i++) {
+        std::string s = SAYINGS[b][TOO_COLD][i];
+        if (s.find("{room}") != std::string::npos) s.replace(s.find("{room}"), 6, "Office");
+        if (s.find("{value}") != std::string::npos) s.replace(s.find("{value}"), 7, "14\xC2\xB0" "C");
+        if (s == w.last) voice = b;
+      }
+    CHECK(voice >= 0);
+    if (voice >= 0) times[voice]++;
+  }
+  for (int t : times) CHECK(t >= 8);
+}
+
 static void test_zen() {
   World w;
   w.brain.behaviour = ZEN_PLANT;
@@ -867,6 +893,7 @@ int main(int argc, char **) {
   test_check();
   test_manual();
   test_zen();
+  test_varied();
   test_drawing();
   test_worn_eyes();
   test_art();

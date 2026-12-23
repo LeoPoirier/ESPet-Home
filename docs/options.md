@@ -52,11 +52,11 @@ adds how all its turns were used.
 espet:
   id: pet
   display_id: screen       # without a display, only the sensors below work
-  behaviour: companion     # companion, drama_queen, zen_plant
+  behaviour: companion     # companion, drama_queen, zen_plant, or varied: a mix of the three
   background: plain        # plain, room, meadow, beach, space, winter, cyberpunk, sakura,
                            # forest, desert, underwater, outside, and 19 more: see looks.md
 
-  # Each behaviour has its own look. Change it with:
+  # Each behaviour has its own look, except varied, which keeps yours. Change it with:
   color: mint              # mint, sky, lilac, pink, coral, sun, snow, night, or "#RRGGBB"
   eyes: round              # round, sparkly, happy, sleepy, grumpy, surprised, and 22 more: see looks.md
   hat: beanie              # none, leaf, crown, beanie, top_hat, party, santa, and 38 more: see looks.md

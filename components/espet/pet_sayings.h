@@ -7,7 +7,7 @@
 
 namespace pet_core {
 
-enum Behaviour { COMPANION, DRAMA_QUEEN, ZEN_PLANT, BEHAVIOURS };
+enum Behaviour { COMPANION, DRAMA_QUEEN, ZEN_PLANT, VOICES, VARIED = VOICES, BEHAVIOURS };   // varied borrows the sentences of the others
 
 enum Topic {
   // Notifications, in the same order as NOTIFICATION_INFO
@@ -25,7 +25,7 @@ enum Topic {
 };
 
 constexpr int MAX_LINES = 12;
-const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
+const char *const SAYINGS[VOICES][TOPICS][MAX_LINES] = {
   { // ---------------------------------------------------------------- Companion
     { // Too cold
       "Brr, the {room} is a bit cold.", "{value} in the {room}. Blanket time?",

@@ -14,7 +14,7 @@ external_components:
   - source: {type: local, path: ../components}
 
 espet:
-  behaviour: companion      # companion, drama_queen, zen_plant
+  behaviour: companion      # companion, drama_queen, zen_plant, varied
   background: room          # plain, room, meadow, beach, space, winter, cyberpunk, sakura
   backlight: backlight      # the light below. It is dimmed while the pet sleeps
   night_brightness: 40%

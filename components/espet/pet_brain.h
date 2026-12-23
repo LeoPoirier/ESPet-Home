@@ -70,6 +70,7 @@ const Character CHARACTERS[BEHAVIOURS] = {
   {"companion", 0, ROUND_EYES, 3, 45, 20, 15},
   {"drama_queen", 3, SPARKLY_EYES, 2, 60, 15, 15},
   {"zen_plant", 0, ROUND_EYES, 1, 25, 10, 10},
+  {"varied", 0, ROUND_EYES, 3, 45, 20, 15},      // keeps the look you have
 };
 
 class Brain {
@@ -518,8 +519,8 @@ class Brain {
     return false;
   }
   float cheeredAt_ = -1000;
-  uint16_t said_[TOPICS] = {};           // one bit per sentence
-  int saidBy_ = -1;
+  uint16_t said_[VOICES][TOPICS] = {};   // one bit per sentence
+  int voice_ = COMPANION;                // who spoke last
 
   std::string lastGood_;
 
@@ -662,22 +663,20 @@ class Brain {
   }
   std::string line_(int topic, const Notification &p, float now) {
     // Every sentence gets its turn before one comes back
-    if (saidBy_ != behaviour) {
-      saidBy_ = behaviour;
-      for (uint16_t &said : said_) said = 0;
-    }
-    const char *const *lines = SAYINGS[behaviour][topic];
+    voice_ = behaviour == VARIED ? (voice_ + 1 + random_(now) % (VOICES - 1)) % VOICES : behaviour;   // varied: another one each time
+    const char *const *lines = SAYINGS[voice_][topic];
+    uint16_t &said = said_[voice_][topic];
     int fits[MAX_LINES], count = 0;
     for (int round = 0; round < 2 && count == 0; round++) {
       for (int i = 0; i < MAX_LINES && lines[i] != nullptr; i++) {
         bool needsValue = strstr(lines[i], "{value}") != nullptr;      // the weather may have none
-        if (!(said_[topic] >> i & 1) && !(needsValue && std::isnan(p.value))) fits[count++] = i;
+        if (!(said >> i & 1) && !(needsValue && std::isnan(p.value))) fits[count++] = i;
       }
-      if (count == 0) said_[topic] = 0;
+      if (count == 0) said = 0;
     }
     if (count == 0) return "";
     int pick = fits[random_(now) % count];
-    said_[topic] |= 1 << pick;
+    said |= 1 << pick;
     std::string s = lines[pick];
     char value[24];
     if ((topic == LEFT_OPEN || topic == LEFT_ON) && p.value >= 120) snprintf(value, sizeof value, "%.0f hours", p.value / 60);

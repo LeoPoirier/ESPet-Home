@@ -18,8 +18,8 @@ Everything stays on your local network. No cloud and no AI.
 - **Tells you what needs attention**: cold or stuffy rooms, open doors, thirsty plants, finished
   laundry, a warm freezer, low batteries and [more](docs/notifications.md). It has good news too.
 - **Takes "got it" for an answer.** Press the button and it leaves you alone about that for 4 hours.
-- **Has a character**: `companion`, `drama_queen` or `zen_plant`, each with its own look, patience and
-  sentences.
+- **Has a character**: `companion`, `drama_queen`, `zen_plant` or a mix of them (`varied`), with its own
+  patience and sentences.
 - **Has a day of its own.** It sleeps at night, snacks at mealtimes, talks about the weather, greets
   people who come home, and dresses up on special days.
 - **Looks the way you like**: 37 animations that work with every colour, eyes, hat and background.
@@ -40,6 +40,8 @@ The same home, told in three ways:
 | **You solved it** | "I knew I could count on you." | "I'll put you in my will!" | *(a happy jump, in silence)* |
 | **You come home** | "Alex! Tell me everything!" | "Alex! I aged a THOUSAND years!" | "Shoes off. Breathe, Alex." |
 | **All is well** | "The house is purring." | "Nothing wrong?! How BORING." | "Nothing to add." |
+
+**Can't choose?** `varied` mixes all three: you never know who will answer. It keeps the look you chose.
 
 They also differ in patience: the drama queen brings up problems the most often, the zen plant the least.
 Emergencies use the same clear words for all three. Everything they can say is in

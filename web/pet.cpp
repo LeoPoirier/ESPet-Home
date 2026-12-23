@@ -193,7 +193,7 @@ EXPORT(set) void set(int kind, int i, float now) {
   switch (kind) {
     case K_BEHAVIOUR:                                 // comes with its own look, as on the board
       brain->behaviour = i;
-      look = {COLORS[CHARACTERS[i].color].rgb, CHARACTERS[i].eyes, CHARACTERS[i].hat};
+      if (i != VARIED) look = {COLORS[CHARACTERS[i].color].rgb, CHARACTERS[i].eyes, CHARACTERS[i].hat};
       break;
     case K_COLOR: look.color = COLORS[i].rgb; break;
     case K_EYES: look.eyes = i; break;
