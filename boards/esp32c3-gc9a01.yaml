@@ -3,7 +3,7 @@
 #   Screen  CLK  DIN  CS  DC  RST  BL  VCC  GND
 #   ESP     4    6    7   5   10   3   3V3  GND
 #
-# Your own file only needs your Wi-Fi, see the README. Anything you write there wins over this.
+# Your own file only needs your Wi-Fi, see docs/install.md. Anything you write there wins over this.
 substitutions:
   name: espet
   friendly_name: ESPet
