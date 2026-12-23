@@ -22,8 +22,8 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 | `dusty_air` | `pm25`, or `pm10` if the room has no `pm25` | above 35 µg/m³ (52 for `pm10`) | |
 | `fumes`: paint, glue, perfume | `volatile_organic_compounds`, `volatile_organic_compounds_parts` | above 3000 µg/m³, or about 670 ppb | |
 | `too_humid`, `too_dry` | `humidity` | above 70%, below 30% | `good_humidity` |
-| `left_open` | `door`, `window`, `garage_door`, `opening` | open for 10 minutes | `all_closed` |
-| `rain_in` | the same ones | open while it rains | |
+| `left_open` | `door`, `window`, `garage_door`, `opening`, and covers of the type `garage`, `gate` or `door` | open for 10 minutes | `all_closed` |
+| `rain_in` | the same ones, except gates | open while it rains | |
 | `light_on` | any light | on while every person is away | |
 | `low_battery` | `battery`, in % or just "low" | below 10%, or low | `good_batteries`, all above 20% |
 | `thirsty_plant` | soil sensors: `moisture` in %, or `humidity` if there is only that and the entity name has "soil" | below 15% | `good_plant` |
@@ -38,7 +38,7 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 It also uses the **weather** entity, the **time**, and whether **people** are home. When **music** is playing on a
 media player it dances now and then, but not for films or television.
 
-It does not look at locks, covers and blinds, switches, motion or cameras. For anything
+It does not look at locks, blinds, shutters and other covers, switches, motion or cameras. For anything
 that is not in the table, use a chore.
 
 **Is a sensor missing?** On http://espet.local, open the Debug drawer and press **List all sensors**. The
@@ -64,6 +64,7 @@ It changes nothing.
 | **Laundry, dishwasher, bin day** | Give the entity the label `espet_chore`. The pet reminds you, by the entity's name, while its state is `on`, `done`, `finished`, `complete`, `end` or `full`. A calendar is `on` during an event, so it works for bin day. |
 | **A forgotten oven or iron** | Give its switch, or the `power` sensor of its smart plug, the label `espet_appliance`. It counts after an hour, change that with `appliances: {after: 30min}`. When everybody is out it counts at once. A power sensor (above 10 W) only counts when everybody is out. |
 | **Power use** | Give the sensor with the total power of your home the label `espet_power`. It must be a `power` sensor, in W or kW, not `energy` in kWh. With several, it adds them up. Change the limit with `power: {max: 4000}`. |
+| **A garage door or a gate** | Assign it to an area. If it is a cover, check that "Show as" is garage, gate or door: that is how the pet tells it from a blind. |
 | **The doorbell** | Add `doorbell: event.front_door` under `espet:`, with the event or the `binary_sensor` of your doorbell. The pet tells you at once, also at night. For two, write `doorbell: [event.front_door, event.back_door]`. |
 | **A fridge or freezer** | Give its thermometer the label `espet_fridge` or `espet_freezer`. |
 | **Lights left on** | Assign the lights to areas, and link a phone to your person in **Settings > People**. While its state is `unknown`, the pet assumes someone is home. |

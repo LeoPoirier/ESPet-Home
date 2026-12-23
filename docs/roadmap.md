@@ -57,6 +57,7 @@ your own YAML, which you can read and change in the Device Builder. See [Install
 - [x] **Clearer and more varied sentences**: it always says which room, and the zen plant has more to say
 - [x] **A varied character**, which mixes the sentences of the three others
 - [x] **Fine dust and fumes** (VOC), batteries that are just "low", and dancing to music, without any setup
+- [x] **Garage doors and gates** left open, without mixing them up with blinds
 - [x] **The doorbell**, announced at once, with one line of YAML
 - [x] **An animation for each weather**: a cloud ride, stargazing, thunder, a snow day, fog, wind...
 - [x] **Look ahead**: "Rain is coming and a window is open." With a switch to turn it off.

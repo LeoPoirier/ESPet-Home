@@ -257,6 +257,36 @@ class Openings(unittest.TestCase):
         self.assertNotIn(("all_closed", ""), home.report().good)
 
 
+class Covers(unittest.TestCase):
+    def cover(self, kind, state="open", minutes=20, home=None):
+        more = {"device_class": kind} if kind else {}
+        return (home or Home()).add(f"cover.{kind}", state, "Garage", minutes=minutes, **more)
+
+    def test_doors_but_no_blinds(self):
+        for kind in ("garage", "gate", "door"):
+            with self.subTest(kind):
+                self.assertEqual(self.cover(kind).report().notifications["left_open", "Garage"][0], 20)
+                self.assertFalse(self.cover(kind, minutes=5).report().notifications)
+                self.assertEqual(self.cover(kind, "closed").report().good["all_closed", ""], 1)
+                self.assertIn(f"Garage | {kind} | open", self.cover(kind).details())
+        for kind in ("blind", "shutter", "shade", "curtain", "awning", "window", "damper", None):
+            with self.subTest(kind):
+                answer = self.cover(kind).report()
+                self.assertEqual((answer.rooms, answer.notifications, answer.good), (0, {}, {}))
+                self.assertFalse(self.cover(kind, "unavailable").report().silent)
+
+    def test_rain(self):
+        rain = lambda: Home().add("weather.town", "rainy", temperature=9)
+        self.assertEqual(self.cover("garage", minutes=1, home=rain()).report().order, ["rain_in"])
+        self.assertFalse(self.cover("gate", minutes=1, home=rain()).report().notifications)  # it is outside
+        self.assertEqual(self.cover("gate", home=rain()).report().order, ["left_open"])
+        self.assertNotIn(("open", "Garage"), self.cover("gate").report().facts)
+
+    def test_silent(self):
+        for kind in ("garage", "gate"):
+            self.assertIn(("left_open", "Garage"), self.cover(kind, "unavailable").report().silent)
+
+
 class Lights(unittest.TestCase):
     def home(self, *people):
         home = Home().add("light.office", "on", "Office")

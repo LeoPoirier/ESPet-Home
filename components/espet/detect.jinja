@@ -24,10 +24,12 @@
 {%- set dead = ['unavailable', 'unknown'] -%}
 {%- set ns = namespace(silent=[], airing=[], list=[], good=[], rooms=0, openings=0, open=0, battery=101) -%}
 {%- for area in areas() if area not in label_areas(ignore) -%}
-{%- set found = namespace(dead=[], temps=[], climate=[], co2=[], hum=[], pm25=[], pm10=[], voc=[], open=0, any=false, lights=0) -%}
+{%- set found = namespace(dead=[], temps=[], climate=[], co2=[], hum=[], pm25=[], pm10=[], voc=[], open=0, gate=0, any=false, lights=0) -%}
 {%- set room = area_name(area) -%}
 {%- for e in area_entities(area) if e not in skip and device_id(e) not in skip_devices and device_id(e) not in weather_devices and device_attr(e, 'name') not in own -%}
 {%- set kind = state_attr(e, 'device_class') -%}
+{#- Garage doors and gates are covers, and so are blinds: those don't count -#}
+{%- set kind = none if e.startswith('cover.') and kind not in ['garage', 'gate', 'door'] else kind -%}
 {%- set soil = 'soil' in e and (device_entities(device_id(e)) if device_id(e) else []) | select('match', 'sensor[.]') | map('state_attr', 'device_class') | select('eq', 'moisture') | list | count == 0 -%}
 {%- set on = is_state(e, 'on') -%}
 {%- if states[e] is not none and states(e) in dead -%}
@@ -73,6 +75,14 @@
 {%- if 5 <= c <= 45 -%}{%- set found.climate = found.climate + [c] -%}{%- endif -%}
 {%- elif e.startswith('light.') and on -%}
 {%- set found.lights = found.lights + 1 -%}
+{%- elif e.startswith('cover.') and kind and states(e) in ['open', 'opening', 'closing', 'closed'] -%}
+{%- set found.any = true -%}
+{%- set ns.openings = ns.openings + 1 -%}
+{%- if states(e) != 'closed' -%}
+{%- set ns.open = ns.open + 1 -%}
+{%- set seconds = [(now() - states[e].last_changed).total_seconds(), 1] | max -%}
+{%- if kind == 'gate' -%}{%- set found.gate = [found.gate, seconds] | max -%}{%- else -%}{%- set found.open = [found.open, seconds] | max -%}{%- endif -%}
+{%- endif -%}
 {%- elif e.startswith('binary_sensor.') and states(e) in ['on', 'off'] -%}
 {%- if kind in ['door', 'window', 'garage_door', 'opening'] -%}
 {%- set found.any = true -%}
@@ -97,7 +107,7 @@
 {%- if not found.pm25 and not found.pm10 and ('pm25' in found.dead or 'pm10' in found.dead) -%}{%- set ns.silent = ns.silent + [['dusty_air', room]] -%}{%- endif -%}
 {%- if not found.voc and found.dead | select('match', 'volatile_organic') | list -%}{%- set ns.silent = ns.silent + [['fumes', room]] -%}{%- endif -%}
 {%- if not found.hum and 'humidity' in found.dead -%}{%- set ns.silent = ns.silent + [['too_humid', room], ['too_dry', room]] -%}{%- endif -%}
-{%- if found.dead | select('in', ['door', 'window', 'garage_door', 'opening']) | list -%}{%- set ns.silent = ns.silent + [['left_open', room], ['rain_in', room]] -%}{%- endif -%}
+{%- if found.dead | select('in', ['door', 'window', 'garage_door', 'opening', 'garage', 'gate']) | list -%}{%- set ns.silent = ns.silent + [['left_open', room], ['rain_in', room]] -%}{%- endif -%}
 {%- if found.any or temps or found.co2 or found.hum or found.pm25 or found.pm10 or found.voc -%}{%- set ns.rooms = ns.rooms + 1 -%}{%- endif -%}
 {%- if temps -%}
 {%- set t = temps | median -%}
@@ -126,8 +136,8 @@
 {%- if found.open >= 120 and not raining -%}{%- set ns.airing = ns.airing + [[found.open, room]] -%}{%- endif -%}
 {%- if found.open and raining -%}
 {%- set ns.list = ns.list + [{'p': 'rain_in', 'r': room, 'v': (found.open / 60) | int, 's': 4}] -%}
-{%- elif found.open and found.open >= open_after -%}
-{%- set minutes = (found.open / 60) | int -%}
+{%- elif [found.open, found.gate] | max >= [open_after, 1] | max -%}
+{%- set minutes = ([found.open, found.gate] | max / 60) | int -%}
 {%- set ns.list = ns.list + [{'p': 'left_open', 'r': room, 'v': minutes, 's': [1 + minutes / 60, 3] | min}] -%}
 {%- endif -%}
 {%- if away and found.lights -%}
