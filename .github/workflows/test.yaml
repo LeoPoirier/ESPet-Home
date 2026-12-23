@@ -1,0 +1,43 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install jinja2
+      - name: The pet
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined tests/test_pet.cpp -o /tmp/test_pet
+          /tmp/test_pet
+      - name: Names are the same everywhere
+        run: python3 tests/test_names.py /tmp/test_pet
+      - name: The questions to Home Assistant
+        run: python3 tests/test_detect.py
+
+  firmware:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [esp32-c3, round-gc9a01]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install esphome==2026.12.2
+      - name: Pretend Wi-Fi
+        run: |
+          printf 'wifi_ssid: test\nwifi_password: test-password\n' > examples/secrets.yaml
+      - run: esphome compile examples/${{ matrix.example }}.yaml
