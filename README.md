@@ -48,14 +48,12 @@ never rely on it instead of a real alarm.
 | **[Notifications](docs/notifications.md)** | What it tracks, and how to set up plants, chores, appliances... |
 | **[Options](docs/options.md)** | Looks, daily rhythm, limits, actions and sensors for your automations |
 | **[Development](docs/development.md)** | How the code is organised, tests, and running it on a computer |
+| **[Roadmap](docs/roadmap.md)** | What may come next |
 
-## To do
+## What's next
 
-- [ ] **More customisation**: more to choose from, for its look and its character
-- [ ] **More hardware**: other microcontrollers and screens, not only the ESP32-C3 with two screens
-- [ ] **More scenarios**: more situations it notices and reacts to, such as energy use
-- [ ] **External buttons**: connect your own, next to the BOOT button of the board
-- [ ] **Sensors on the pet**: let it feel the room it is in, with a sensor connected to the board
+Hardware set up in your own YAML, a pet that repeats itself less, clearer documentation, and a background
+that follows the weather. See the [roadmap](docs/roadmap.md).
 
 Ideas and problems are welcome in the [issues](https://github.com/LeoPoirier/ESPet-Home/issues).
 
