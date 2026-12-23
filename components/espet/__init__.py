@@ -442,7 +442,8 @@ async def say_to_code(config, action_id, template_arg, args):
         var.set_message(await cg.templatable(config[CONF_MESSAGE], args, cg.std_string))
     )
     if CONF_DURATION in config:
-        cg.add(var.set_duration(float(config[CONF_DURATION].total_seconds)))
+        seconds = float(config[CONF_DURATION].total_seconds)
+        cg.add(var.set_duration(await cg.templatable(seconds, args, cg.float_)))
     return var
 
 
