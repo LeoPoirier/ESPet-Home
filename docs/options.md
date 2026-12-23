@@ -19,6 +19,8 @@ behaviour; these are the companion's:
 | **Talk about the weather**, if Home Assistant has a weather entity | 15% |
 | **Something cute**: wander, roll, blow a bubble, chase a fly... | the rest |
 
+- **It doesn't nag.** After it told you something, it skips that for 5 turns, then 10, then 20, and never
+  more than 30. That is about 1 to 8 minutes, plus a little luck. Change it with `repeat`.
 - **New notifications** don't wait for their turn: it tells you at once, and cheers when it's fixed.
 - **Good news** can be switched off in the settings.
 - **Someone comes home** after five minutes or more: it runs up to say hello, within a minute. This needs a
@@ -58,7 +60,9 @@ espet:
   birthdays:               # month-day
     Alex: "03-14"
   welcome: true            # greet people by their first name when they come home
-  snooze: 4h               # how long "got it" lasts
+  snooze: 4h               # how long "got it" lasts, also after a restart
+  repeat: {min: 5, max: 30}  # turns before it says the same thing again. It doubles each time, up to max
+  event_time: 8s           # how long a sentence and its animation last, at least. 30s at most
   animation_interval: 15s
   sleep: {from: 22, to: 8} # hours. The same twice = never sleeps
 

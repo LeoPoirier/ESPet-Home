@@ -23,6 +23,9 @@ void ESPet::setup() {
     this->screen_->brain.seasons = this->seasons_;
     this->screen_->brain.birthdays = this->birthdays_;
     this->screen_->brain.snooze = this->snooze_;
+    this->screen_->brain.eventTime = this->event_time_;
+    this->screen_->brain.repeatMin = this->repeat_min_;
+    this->screen_->brain.repeatMax = this->repeat_max_;
     this->screen_->brain.sleepFrom = this->sleep_from_;
     this->screen_->brain.sleepTo = this->sleep_to_;
     this->screen_->brain.welcome = this->welcome_;
@@ -32,6 +35,15 @@ void ESPet::setup() {
         saved.hat < pet_core::HATS_COUNT && saved.background < pet_core::SCENES)
       this->settings_ = saved;
     this->apply_(false);
+    this->saved_snoozed_ = global_preferences->make_preference<Snoozed>(fnv1_hash("espet_snoozed"), true);
+    Snoozed snoozed;
+    if (this->saved_snoozed_.load(&snoozed)) {
+      std::vector<pet_core::Brain::Quiet> list;
+      for (size_t i = 0; i < pet_core::Brain::MAX_QUIET; i++)
+        if (snoozed.until[i] != 0)
+          list.push_back({snoozed.key[i], (double) snoozed.until[i]});
+      this->screen_->brain.restoreQuiet(list);
+    }
   }
 #endif
   this->set_interval("link", 1000, [this]() { this->check_link_(); });
@@ -56,6 +68,16 @@ template<typename T> static int find_name(const T *list, int count, const std::s
   return -1;
 }
 
+void ESPet::save_snoozed_() {
+  Snoozed snoozed{};
+  size_t i = 0;
+  for (auto &quiet : this->screen_->brain.quietList()) {
+    snoozed.key[i] = quiet.key;
+    snoozed.until[i++] = (uint32_t) quiet.until;
+  }
+  this->saved_snoozed_.save(&snoozed);
+}
+
 void ESPet::loop() {
   if (this->screen_ == nullptr)
     return;
@@ -69,7 +91,11 @@ void ESPet::loop() {
   std::string line;
   const uint32_t start = micros();
   if (brain.update(seconds(), line))
-    this->say(line);
+    this->say(line, brain.sayTime(line));
+  if (brain.quietChanged) {
+    brain.quietChanged = false;
+    this->save_snoozed_();
+  }
   this->screen_->draw(seconds());
   const bool quiet = brain.quiet(seconds());
   if (quiet != this->quiet_) {

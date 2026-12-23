@@ -56,6 +56,8 @@ CONF_CHORE_LABEL = "chore_label"
 CONF_SEASONS = "seasons"
 CONF_BIRTHDAYS = "birthdays"
 CONF_SNOOZE = "snooze"
+CONF_REPEAT = "repeat"
+CONF_EVENT_TIME = "event_time"
 
 # Same names and order as in the pet_*.h files
 BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
@@ -82,6 +84,12 @@ SayAction = espet_ns.class_("SayAction", automation.Action)
 def _min_below_max(config):
     if config[CONF_MIN] >= config[CONF_MAX]:
         raise cv.Invalid("min must be lower than max")
+    return config
+
+
+def _repeat(config):
+    if config[CONF_MIN] > config[CONF_MAX]:
+        raise cv.Invalid("min can't be higher than max")
     return config
 
 
@@ -139,6 +147,8 @@ SCREEN_OPTIONS = (
     CONF_ON_WAKE,
     CONF_WELCOME,
     CONF_SNOOZE,
+    CONF_REPEAT,
+    CONF_EVENT_TIME,
     CONF_GOOD_NEWS,
     CONF_ANIMATION_INTERVAL,
     CONF_PET_SIZE,
@@ -232,6 +242,19 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_SEASONS): cv.boolean,
         cv.Optional(CONF_BIRTHDAYS): cv.Schema({cv.string_strict: _birthday}),
         cv.Optional(CONF_SNOOZE): cv.positive_time_period_seconds,
+        cv.Optional(CONF_REPEAT): cv.All(
+            cv.Schema(
+                {
+                    cv.Optional(CONF_MIN, default=5): cv.int_range(min=1, max=100),
+                    cv.Optional(CONF_MAX, default=30): cv.int_range(min=1, max=100),
+                }
+            ),
+            _repeat,
+        ),
+        cv.Optional(CONF_EVENT_TIME): cv.All(
+            cv.positive_time_period_seconds,
+            cv.Range(max=cv.TimePeriod(seconds=30)),
+        ),
         cv.Optional(CONF_ROUND): cv.boolean,
         cv.Optional(CONF_SCALE): cv.int_range(min=1, max=20),
     }
@@ -349,6 +372,10 @@ async def to_code(config):
             cg.add(var.add_birthday(name, date))
         if CONF_SNOOZE in config:
             cg.add(var.set_snooze(config[CONF_SNOOZE].total_seconds))
+        if CONF_REPEAT in config:
+            cg.add(var.set_repeat(config[CONF_REPEAT][CONF_MIN], config[CONF_REPEAT][CONF_MAX]))
+        if CONF_EVENT_TIME in config:
+            cg.add(var.set_event_time(config[CONF_EVENT_TIME].total_seconds))
         look = [
             str(config.get(key))
             for key in (

@@ -218,7 +218,7 @@ EXPORT(draw) uint32_t *draw(float now) {
   std::string line;
   if (brain->update(now, line)) {
     *said = line;
-    bubble->say(line, now, Bubble::readingTime(line));
+    bubble->say(line, now, brain->sayTime(line));
   }
   Renderer &r = *renderer;
   Scene::setPalette(scene, r);

@@ -19,15 +19,22 @@ struct Person {
   bool home{false};
 };
 
+// A sensor that doesn't answer: Home Assistant can't tell whether this notification is still true
+struct Silent {
+  std::string kind, room;
+};
+
 // What Home Assistant answered
 struct Report {
   static constexpr size_t MAX_NOTIFICATIONS = 20;  // the template sends no more than this
   std::vector<Notification> notifications;             // worst first, empty when all is well
   std::vector<Notification> goodNews;        // what is fine, in any order
   std::vector<Person> people;                // the ones it knows the place of
+  std::vector<Silent> silent;                // what it can't tell now. One with the room "*" = everything
   int rooms{0};                              // rooms that have at least one usable sensor
   float hour{-1};                            // local time, 13.5 = 13:30. -1 = unknown
   int date{0};                               // 1224 = the 24th of December. 0 = unknown
+  double time{0};                            // seconds since 1970. 0 = unknown
   std::string weather;                       // a Home Assistant weather condition, or empty
   float outside{NAN};                        // degrees C
 };
@@ -45,6 +52,8 @@ inline std::vector<std::string> split(const std::string &text, char by) {
 
 // Parses "rooms|hour|weather|outside" followed by any number of "|kind;room;value;severity".
 // The date comes the same way: "|date;;1224;0"
+// So does the exact time: "|time;;1798038600;0"
+// "|silent;Kitchen;too_cold;0" has the name of a notification in place of the value.
 // People come the same way: "|person;Alex;1;0" is home, "|person;Alex;0;0" is away.
 inline bool parse_report(const std::string &text, Report &out) {
   auto parts = split(text, '|');
@@ -62,6 +71,14 @@ inline bool parse_report(const std::string &text, Report &out) {
       return false;
     if (field[0] == "date") {
       report.date = atoi(field[2].c_str());
+      continue;
+    }
+    if (field[0] == "time") {
+      report.time = strtod(field[2].c_str(), nullptr);
+      continue;
+    }
+    if (field[0] == "silent") {
+      report.silent.push_back({field[2], field[1]});
       continue;
     }
     if (field[0] == "person") {
