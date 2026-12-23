@@ -18,6 +18,9 @@ espet:
   background: room          # plain, room, meadow, beach, space, winter, cyberpunk, sakura
   backlight: backlight      # the light below. It is dimmed while the pet sleeps
   night_brightness: 40%
+  off_when_away: true
+  repeat: {min: 3, max: 10}
+  event_time: 10s
 
 # ---------- The board ----------
 esp32:
@@ -93,3 +96,6 @@ touchscreen:
   - platform: ft63x6
     on_touch:
       - espet.press: pet
+      - espet.say:
+          message: Hello!
+          duration: 10s

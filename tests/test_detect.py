@@ -142,6 +142,30 @@ class Outside(unittest.TestCase):
         self.assertEqual(home.report().outside, -10)
 
 
+class SunAndPeople(unittest.TestCase):
+    def test_sun(self):
+        self.assertNotIn(("sun", ""), Home().report().facts)
+        home = Home().add("sun.sun", "below_horizon", elevation=-12.53)
+        self.assertEqual(home.report().facts["sun", ""], -12.5)
+
+    def test_everybody_is_out(self):
+        for states, out in (
+            ([], 0),  # nobody is set up
+            (["home"], 0),
+            (["not_home"], 1),
+            (["Work", "not_home"], 1),
+            (["home", "not_home"], 0),
+            (["unknown"], 0),
+            (["not_home", "unknown"], 0),  # someone without a phone may be home
+            (["not_home", "unavailable"], 0),
+        ):
+            with self.subTest(states):
+                home = Home()
+                for i, state in enumerate(states):
+                    home.add(f"person.p{i}", state)
+                self.assertEqual(home.report().facts["out", ""], out)
+
+
 class Silent(unittest.TestCase):
     """Sensors that stop answering"""
 

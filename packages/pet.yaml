@@ -111,6 +111,10 @@ select:
       - Winter
       - Cyberpunk
       - Sakura
+      - Outside
+      - Forest
+      - Desert
+      - Underwater
     lambda: return id(pet)->get_background();
     set_action:
       - lambda: id(pet)->set_background(x);

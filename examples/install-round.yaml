@@ -23,9 +23,11 @@ external_components:
 
 espet:
   behaviour: companion      # companion, drama_queen, zen_plant
-  background: room          # plain, room, meadow, beach, space, winter, cyberpunk, sakura
+  background: room          # plain, room, meadow, beach, space, winter, cyberpunk, sakura,
+                            # forest, desert, underwater, or outside: your weather and time of day
   backlight: backlight      # the light below. It is dimmed while the pet sleeps
   night_brightness: 40%
+  off_when_away: true       # screen off when everybody is out, if all people in Home Assistant have a phone
   round: true               # keeps the speech bubble inside the circle
 
 # ---------- The board ----------

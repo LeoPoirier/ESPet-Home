@@ -618,6 +618,59 @@ static void test_drawing() {
   }
 }
 
+// The background that shows the weather, and the screen that goes off when everybody is out
+static void test_outside() {
+  World w;
+  w.brain.setLinked(true);
+  const char *const all[] = {"", "sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "lightning", "lightning-rainy", "snowy", "fog", "windy"};
+  const int sizes[][2] = {{60, 60}, {67, 120}, {80, 60}, {30, 20}};
+  for (auto &size : sizes) {
+    Renderer r(size[0], size[1]);
+    std::vector<uint8_t> background(size[0] * size[1]);
+    for (auto *weather : all)
+      for (float hour = -1; hour < 24; hour += 2.5f) {
+        w.brain.setReport(report({}, hour, weather), w.now);
+        const Sky sky = w.brain.sky(w.now);
+        Scene::setPalette(OUTSIDE, r, sky);
+        for (float t = 0; t < 8; t += 0.4f) Scene::draw(OUTSIDE, t, r.w, r.h, r.floor, background.data(), 1 + (int)t % 2, sky);
+        for (uint8_t ink : background) CHECK(ink >= SCENE && ink < INKS);
+      }
+  }
+  Report r = report({}, 17, "snowy");
+  r.sun = -3;
+  w.brain.setReport(r, w.now);
+  CHECK(w.brain.sky(w.now).sun == -3 && w.brain.sky(w.now).snow && !w.brain.sky(w.now).rain);
+  CHECK(Sky::usualSun(13) > 30 && Sky::usualSun(1) < -30);
+}
+
+static void test_nobody_home() {
+  World w;
+  w.brain.setLinked(true);
+  auto out = [&](bool out, std::vector<Notification> list = {}) {
+    Report r = report(list);
+    r.out = out;
+    w.brain.setReport(r, w.now);
+  };
+  out(false);
+  w.run(400);
+  CHECK(!w.brain.nobodyHome(w.now));
+  out(true);
+  w.run(200);
+  CHECK(!w.brain.nobodyHome(w.now));             // a phone may lose its place for a moment
+  out(true);
+  w.run(110);
+  CHECK(w.brain.nobodyHome(w.now));
+  out(true, {{"smoke", "Attic", 0, 10}});
+  CHECK(!w.brain.nobodyHome(w.now));
+  out(true);
+  w.brain.setLinked(false);
+  CHECK(!w.brain.nobodyHome(w.now));
+  w.brain.setLinked(true);
+  CHECK(w.brain.nobodyHome(w.now));
+  out(false);
+  CHECK(!w.brain.nobodyHome(w.now));
+}
+
 int main(int argc, char **) {
   if (argc > 1) {  // print the names, for test_names.py
     for (auto &a : ANIM_INFO) printf("ANIMATIONS %s\n", a.name);
@@ -648,6 +701,8 @@ int main(int argc, char **) {
   test_manual();
   test_zen();
   test_drawing();
+  test_outside();
+  test_nobody_home();
   printf(failures ? "%d checks failed\n" : "All good\n", failures);
   return failures ? 1 : 0;
 }
