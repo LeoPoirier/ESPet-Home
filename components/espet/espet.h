@@ -158,7 +158,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   ESPPreferenceObject saved_snoozed_;
   std::string fake_notification_, fake_room_, fake_weather_;
   float fake_value_{0}, fake_hour_{-1};
-  uint32_t last_frame_{0};
+  uint32_t last_frame_{0}, turns_logged_{0};
   uint32_t frames_{0}, busy_us_{0}, stats_from_{0};
 #endif
 

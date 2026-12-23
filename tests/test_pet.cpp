@@ -351,6 +351,40 @@ static void test_repeats() {
   CHECK(many.size() > turns.size() * 2);
 }
 
+// Waiting for a turn must not turn into cute animations all day
+static void test_shares() {
+  auto shares = [](std::vector<Notification> list) {
+    World w;
+    w.brain.setLinked(true);
+    Report r = report(list, 14, "cloudy");
+    r.goodNews = {{"good_temperature", "Office", 21, 0}, {"good_plant", "Ivy", 40, 0}};
+    for (int i = 0; i < 1000; i++) {
+      w.brain.setReport(r, w.now);
+      w.run(15);
+      w.brain.diary.clear();
+    }
+    uint32_t all = 0;
+    for (uint32_t n : w.brain.turns) all += n;
+    CHECK(all > 900);
+    CHECK(w.brain.turns[Brain::SHARED] * 100 / all >= 30 && w.brain.turns[Brain::WEATHER] * 100 / all >= 18);
+    return w.brain.turns[Brain::CUTE] * 100 / all;
+  };
+  const uint32_t none = shares({}), one = shares({{"thirsty_plant", "Fern", 22, 0.8f}});
+  CHECK(none >= 24 && none <= 37);
+  CHECK(one >= 22 && one <= 35);
+}
+
+static void test_diary() {
+  World w;
+  w.brain.setLinked(true);
+  w.brain.setReport(report({{"thirsty_plant", "Fern", 22, 0.8f}}), w.now);
+  w.run(1);
+  CHECK(w.brain.diary == "Message (thirsty_plant, Fern, again after 5 turns): Melt");
+  w.brain.diary.clear();
+  w.brain.play(PETTING, w.now);
+  CHECK(w.brain.diary == "Asked to play: Petting");
+}
+
 static void test_event_time() {
   World w;
   w.brain.setLinked(true);
@@ -637,6 +671,8 @@ int main(int argc, char **) {
   test_welcome();
   test_got_it();
   test_repeats();
+  test_shares();
+  test_diary();
   test_event_time();
   test_silent_sensors();
   test_got_it_after_a_restart();

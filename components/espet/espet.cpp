@@ -92,6 +92,19 @@ void ESPet::loop() {
   const uint32_t start = micros();
   if (brain.update(seconds(), line))
     this->say(line, brain.sayTime(line));
+  if (!brain.diary.empty()) {
+    ESP_LOGI(TAG, "%s", brain.diary.c_str());
+    brain.diary.clear();
+    const uint32_t *turns = brain.turns;
+    const uint32_t all = turns[brain.TOLD] + turns[brain.SHARED] + turns[brain.WEATHER] + turns[brain.SPECIAL] + turns[brain.CUTE];
+    if (all != this->turns_logged_ && all % 20 == 0) {  // about every 5 minutes
+      ESP_LOGI(TAG, "Its %u turns so far: %u%% messages, %u%% good news, %u%% weather, %u%% special days, %u%% something cute",
+               (unsigned) all, (unsigned) (turns[brain.TOLD] * 100 / all), (unsigned) (turns[brain.SHARED] * 100 / all),
+               (unsigned) (turns[brain.WEATHER] * 100 / all), (unsigned) (turns[brain.SPECIAL] * 100 / all),
+               (unsigned) (turns[brain.CUTE] * 100 / all));
+      this->turns_logged_ = all;
+    }
+  }
   if (brain.quietChanged) {
     brain.quietChanged = false;
     this->save_snoozed_();
@@ -108,7 +121,7 @@ void ESPet::loop() {
   if (this->stats_from_ == 0) {
     this->stats_from_ = now;
     this->frames_ = this->busy_us_ = 0;
-  } else if (now - this->stats_from_ >= 10000) {
+  } else if (now - this->stats_from_ >= 60000) {
     ESP_LOGD(TAG, "%.1f frames per second, %.1f ms each: draw %.1f, send %.1f. Background %.1f ms",
              this->frames_ * 1000.0f / (now - this->stats_from_), this->busy_us_ / 1000.0f / this->frames_,
              this->screen_->draw_us / 1000.0f / this->frames_, this->screen_->send_us / 1000.0f / this->frames_,
