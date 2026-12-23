@@ -85,7 +85,7 @@ espet:
   humidity: {min: 30, max: 70}
   co2: {max: 1000}
   battery: {min: 10}
-  plants: {min: 25}        # soil moisture in %
+  plants: {min: 15}        # soil moisture in %
   openings: {after: 10min}
   appliances: {after: 60min}
   look_ahead: true         # say that rain is coming when something is open

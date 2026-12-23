@@ -321,6 +321,11 @@ class Plants(unittest.TestCase):
         self.assertEqual(set(answer.notifications), {("thirsty_plant", "Monstera")})
         self.assertEqual(answer.good["good_humidity", "Living"], 50)
 
+    def test_thirsty_below_15(self):
+        for value, thirsty in ((14, True), (15, False), (22, False)):
+            home = sensor(Home(), "Living", "moisture", value, name="fern_soil_moisture", device="Fern soil")
+            self.assertEqual(("thirsty_plant", "Fern") in home.report().notifications, thirsty, value)
+
     def test_soil_humidity_alone(self):
         home = sensor(Home(), "Living", "humidity", 60, name="basil_soil_humidity", device="Basil soil")
         self.assertEqual(set(home.report().good), {("good_plant", "Basil")})

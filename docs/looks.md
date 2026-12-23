@@ -25,7 +25,8 @@ wait for it!
 
 ## 28 eyes
 
-Glasses, masks and visors stay on during every animation.
+Glasses, masks and visors stay on during every animation. You still see its eyes move behind the glasses, the
+monocle and the eye patch.
 
 ![All the eyes](../pictures/eyes.png)
 

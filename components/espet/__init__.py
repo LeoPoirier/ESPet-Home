@@ -240,7 +240,7 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
             {cv.Optional(CONF_MIN, default=10): cv.int_range(min=0, max=100)}
         ),
         cv.Optional(CONF_PLANTS, default={}): cv.Schema(
-            {cv.Optional(CONF_MIN, default=25): cv.int_range(min=0, max=100)}
+            {cv.Optional(CONF_MIN, default=15): cv.int_range(min=0, max=100)}
         ),
         cv.Optional(CONF_APPLIANCES, default={}): cv.Schema(
             {cv.Optional(CONF_AFTER, default="60min"): cv.positive_time_period_seconds}
