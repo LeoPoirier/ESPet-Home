@@ -1,7 +1,17 @@
 {%- set temp_min, temp_max, co2_max, hum_min, hum_max, battery_min, open_after, ignore, chore, weather = 18, 25, 1000, 30, 70, 10, 600, 'espet_ignore', 'espet_chore', 'auto' -%}
 {%- set own = [] -%}
-{%- set plant_min = 25 -%}
-{%- set skip = label_entities(ignore) -%}
+{%- set plant_min, appliance_after = 25, 60 -%}
+{%- set outdoor = 'espet_outside' -%}
+{%- set outdoors = namespace(temps=[], entities=label_entities(outdoor)) -%}
+{%- for d in label_devices(outdoor) -%}{%- set outdoors.entities = outdoors.entities + device_entities(d) -%}{%- endfor -%}
+{%- for e in outdoors.entities if state_attr(e, 'device_class') == 'temperature' and is_number(states(e)) -%}
+{%- set outdoors.temps = outdoors.temps + [(states(e) | float - 32) / 1.8 if state_attr(e, 'unit_of_measurement') == '°F' else states(e) | float] -%}
+{%- endfor -%}
+{%- set ignored = label_entities(ignore) -%}
+{%- set cold = namespace(freezer=label_entities('espet_freezer'), fridge=label_entities('espet_fridge')) -%}
+{%- for d in label_devices('espet_freezer') -%}{%- set cold.freezer = cold.freezer + device_entities(d) -%}{%- endfor -%}
+{%- for d in label_devices('espet_fridge') -%}{%- set cold.fridge = cold.fridge + device_entities(d) -%}{%- endfor -%}
+{%- set skip = ignored + cold.freezer + cold.fridge + outdoors.entities -%}
 {%- set skip_devices = label_devices(ignore) -%}
 {%- set outside = states.weather | map(attribute='entity_id') | reject('in', skip) | list -%}
 {%- set w = (outside + [''])[0] if weather == 'auto' else weather -%}
@@ -87,13 +97,32 @@
 {%- for e in label_entities(chore) if states(e) | lower in ['on', 'finished', 'finish', 'complete', 'completed', 'done', 'end', 'full'] -%}
 {%- set ns.list = ns.list + [{'p': 'chore', 'r': state_attr(e, 'friendly_name') or e, 'v': 0, 's': 1}] -%}
 {%- endfor -%}
+{%- for e in (cold.freezer + cold.fridge) | unique if e not in ignored and state_attr(e, 'device_class') == 'temperature' and is_number(states(e)) -%}
+{%- set c = (states(e) | float - 32) / 1.8 if state_attr(e, 'unit_of_measurement') == '°F' else states(e) | float -%}
+{%- set limit = -12 if e in cold.freezer else 9 -%}
+{%- set name = device_attr(e, 'name_by_user') or device_attr(e, 'name') or state_attr(e, 'friendly_name') or 'Freezer' -%}
+{%- set ns.list = ns.list + [{'p': 'too_warm_inside', 'r': name, 'v': c | round(0) | int, 's': [2 + (c - limit) / 5, 5] | min if c > limit else 0}] -%}
+{%- endfor -%}
+{%- for e in label_entities('espet_appliance') if e not in ignored -%}
+{%- set power = state_attr(e, 'device_class') == 'power' and is_number(states(e)) -%}
+{%- set on = states(e) | float > (0.01 if state_attr(e, 'unit_of_measurement') == 'kW' else 10) if power else states(e) | lower in ['on', 'heat', 'heating', 'cooking', 'running', 'open'] -%}
+{%- set minutes = 0 if power else ((now() - states[e].last_changed).total_seconds() / 60) | int -%}
+{%- if on and (away or minutes >= appliance_after) -%}
+{%- set ns.list = ns.list + [{'p': 'left_on', 'r': state_attr(e, 'friendly_name') or e, 'v': minutes, 's': 4 if away else 2}] -%}
+{%- endif -%}
+{%- endfor -%}
 {%- if ns.openings and not ns.open -%}{%- set ns.good = ns.good + [{'p': 'all_closed', 'r': '', 'v': ns.openings}] -%}{%- endif -%}
 {%- if battery_min * 2 <= ns.battery <= 100 -%}{%- set ns.good = ns.good + [{'p': 'good_batteries', 'r': '', 'v': ns.battery | round(0) | int}] -%}{%- endif -%}
 {%- set temp = state_attr(w, 'temperature') if w else none -%}
 {%- if is_number(temp) and state_attr(w, 'temperature_unit') == '°F' -%}{%- set temp = (temp - 32) / 1.8 -%}{%- endif -%}
+{%- if outdoors.temps -%}{%- set temp = outdoors.temps | median -%}{%- endif -%}
 {{ ns.rooms }}|{{ (now().hour + now().minute / 60) | round(2) }}|{{ sky }}|{{ temp | round(1) if is_number(temp) else '' }}
+|date;;{{ now().month * 100 + now().day }};0
 {%- for x in (ns.list | selectattr('s', 'gt', 0) | sort(attribute='s', reverse=true) | list)[:20] -%}
 |{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};{{ x.s | round(2) }}
+{%- endfor -%}
+{%- for p in people[:8] -%}
+|person;{{ ((p.name | string).split(' ') + [''])[0] | replace('|', '/') | replace(';', ',') | truncate(14, true, '') }};{{ 1 if p.state == 'home' else 0 }};0
 {%- endfor -%}
 {%- for x in (ns.good | shuffle)[:30] -%}
 |{{ x.p }};{{ x.r | replace('|', '/') | replace(';', ',') | truncate(40, true, '') }};{{ x.v }};0

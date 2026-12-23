@@ -26,6 +26,7 @@ const NotificationInfo NOTIFICATION_INFO[NOTIFICATIONS] = {
   {"too_humid", STALE_AIR, "%.0f%%"},     {"too_dry", FAINT, "%.0f%%"},      {"left_open", DOOR_OPEN, "%.0f min"},
   {"rain_in", RAIN, "%.0f min"},        {"light_on", DISCO, "%.0f"},       {"low_battery", YAWN, "%.0f%%"},
   {"chore", BIN_DAY, "%.0f"},           {"thirsty_plant", MELT, "%.0f%%"},
+  {"left_on", STARTLED, "%.0f min"},    {"too_warm_inside", MELT, "%.0f\xC2\xB0"},
             {"water_leak", STARTLED, "%.0f"},  {"smoke", STARTLED, "%.0f"},
   {"gas", STARTLED, "%.0f"},            {"carbon_monoxide", STARTLED, "%.0f"},
   // Good news
@@ -45,6 +46,18 @@ const WeatherInfo WEATHER_INFO[] = {
 };
 const Anim WEATHER_SHOWS[] = {SUNBATHE, LOOK_AROUND, WANDER, RAIN, STARTLED, SHIVER, LOOK_AROUND, DOOR_OPEN};
 
+// Special days, and what the pet does then
+struct Occasion {
+  int from, to;               // 1224 = the 24th of December
+  Topic topic;
+  Anim show;
+};
+const Occasion OCCASIONS[] = {
+  {1224, 1226, XMAS, CELEBRATE}, {1231, 1231, NEW_YEAR, CELEBRATE}, {101, 101, NEW_YEAR, CELEBRATE},
+  {1031, 1031, HALLOWEEN, SPOOKY},
+};
+struct Birthday { std::string name; int date; };
+
 struct Character {
   const char *name;
   int color, eyes, hat;       // default look
@@ -61,6 +74,10 @@ class Brain {
   Player player;
   int behaviour = COMPANION;
   bool goodNews = true;                  // also say when things are fine
+  bool seasons = true;                   // hats and wishes on special days
+  std::vector<Birthday> birthdays;
+  bool welcome = true;                   // greet people who come home
+  float snooze = 4 * 3600;               // how long "got it" keeps one notification quiet
   float interval = 15;                   // seconds between two things it does
   float sleepFrom = 22, sleepTo = 8;     // hours. The same twice = never sleeps
 
@@ -69,6 +86,7 @@ class Brain {
     real_ = r;
     realAt_ = now;
     if (!faking_) learn_(now);
+    meet_(r.people, now);
     if (checking_) answered_ = true;
   }
   void setLinked(bool linked) { linked_ = linked; }
@@ -92,12 +110,40 @@ class Brain {
   }
   bool night(float now) const { return within_(hour(now), sleepFrom, sleepTo); }
 
+  // Night, and nothing urgent: the screen can be dimmed
+  bool quiet(float now) const {
+    const Report &r = active_();
+    return night(now) && (r.notifications.empty() || r.notifications[0].severity < 9);
+  }
+  // The hat of the day, or -1 for its own
+  int seasonHat() const {
+    const int today = active_().date;
+    if (!seasons || today == 0 || today == ownHatOn_) return -1;
+    if (birthday_() != nullptr || today == 1231 || today == 101) return PARTY_HAT;
+    return today >= 1201 && today <= 1226 ? SANTA_HAT : -1;
+  }
+  // Someone chose a hat, so it wears that one for the rest of the day
+  void keepOwnHat() { ownHatOn_ = active_().date; }
+
   // --- What it is asked to do ---
   // Plays once, or for a few seconds if the animation is an endless one
   void play(Anim a, float now) {
     player.play(a, now);
     busyUntil_ = now + (ANIM_INFO[a].length > 0 ? ANIM_INFO[a].length : ANIM_INFO[a].in + 6);
     playing_ = true;
+  }
+  // "Got it!" It stops mentioning what it has just told you, for a while or until it comes back.
+  // False if it wasn't telling anything, or something too important to put off.
+  bool gotIt(float now) {
+    const int topic = topicOf_(lastTold_.kind);
+    if (topic < 0 || topic >= LEAK || lastTold_.severity >= 9 || now - toldAt_ > 15) return false;
+    for (size_t i = 0; i < quiet_.size(); i++)
+      if (same_(quiet_[i].what, lastTold_)) quiet_.erase(quiet_.begin() + i--);
+    if (quiet_.size() >= 20) quiet_.erase(quiet_.begin());
+    quiet_.push_back({lastTold_, now + snooze});
+    lastTold_ = {};
+    thank_ = true;
+    return true;
   }
   // Repeats one animation until release()
   void hold(Anim a, float now) {
@@ -150,7 +196,22 @@ class Brain {
       if (!answered_) return show_(LOST, NO_LINK, {}, now, say);
       if (active_().notifications.empty()) return show_(JUMP, ALL_GOOD, {}, now, say);
       turn_ = 0;
-      return complain_(now, say);
+      return complain_(now, say, true);     // you asked, so you hear everything
+    }
+
+    if (thank_) {
+      thank_ = false;
+      newsUntil_ = now + 4;
+      return show_(PETTING, GOT_IT, {}, now, say);
+    }
+
+    // Someone came home. Only an emergency is more important.
+    if (!arrived_.empty() && now - arrivedAt_ > 120) arrived_.clear();      // too late to say hello
+    if (!arrived_.empty() && now >= newsUntil_ && !emergency_()) {
+      Notification who{"", arrived_, NAN, 0};
+      arrived_.clear();
+      newsUntil_ = now + ANIM_INFO[WELCOME].length + 1;
+      return show_(WELCOME, HELLO, who, now, say);
     }
 
     // News interrupts whatever it was doing, even its sleep
@@ -207,10 +268,50 @@ class Brain {
     if (hour < 0 || from == to) return false;
     return from < to ? hour >= from && hour < to : hour >= from || hour < to;
   }
+  static bool same_(const Notification &a, const Notification &b) { return a.kind == b.kind && a.room == b.room; }
+  // What you said "got it" to
+  struct Quiet { Notification what; float until; };
+  std::vector<Quiet> quiet_;
+  Notification lastTold_;
+  float toldAt_ = 0;
+  bool thank_ = false;
+  bool isQuiet_(const Notification &p, float now) const {
+    for (auto &q : quiet_)
+      if (same_(q.what, p) && now < q.until && p.severity < 9) return true;
+    return false;
+  }
+
   static bool has_(const std::vector<Notification> &list, const Notification &p) {
     for (auto &q : list)
       if (q.kind == p.kind && q.room == p.room) return true;
     return false;
+  }
+
+  bool emergency_() const {
+    const Report &r = active_();
+    return !r.notifications.empty() && r.notifications[0].severity >= 9;
+  }
+
+  // Remembers who is out, to greet them when they are back. Five minutes at least, as a phone
+  // sometimes loses its place for a moment. Someone it sees for the first time gets no greeting:
+  // they were probably home before the pet woke up.
+  struct Out { std::string name; float since; };
+  std::vector<Out> out_;
+  std::string arrived_;
+  float arrivedAt_ = 0;
+  void meet_(const std::vector<esphome::espet::Person> &people, float now) {
+    for (auto &person : people) {
+      size_t i = 0;
+      while (i < out_.size() && out_[i].name != person.name) i++;
+      const bool wasOut = i < out_.size();
+      if (!person.home && !wasOut && out_.size() < 16) out_.push_back({person.name, now});
+      if (!person.home || !wasOut) continue;
+      if (welcome && now - out_[i].since >= 300) {
+        arrived_ += (arrived_.empty() ? "" : " & ") + person.name;
+        arrivedAt_ = now;
+      }
+      out_.erase(out_.begin() + i);
+    }
   }
 
   // Compares the new report with what it knew
@@ -238,6 +339,10 @@ class Brain {
           solved_ = true;
           cheeredAt_ = now;
         }
+    // Once it is fixed, the next time is news again
+    if (notifications.size() < Report::MAX_NOTIFICATIONS)
+      for (size_t i = 0; i < quiet_.size(); i++)
+        if (!has_(notifications, quiet_[i].what)) quiet_.erase(quiet_.begin() + i--);
     known_ = notifications;
     if (faking_)
       for (auto &p : fake_.goodNews) news_.push_back(p);
@@ -252,13 +357,14 @@ class Brain {
   bool act_(float now, std::string &say) {
     const Report &r = active_();
     const Character &me = CHARACTERS[behaviour];
-    if (!r.notifications.empty() && r.notifications[0].severity >= 9) {      // an emergency
+    if (emergency_()) {
       turn_ = 0;
       return complain_(now, say);
     }
     if (night(now) && random_(now) % 4 != 0) return false;         // mostly sleeps through
+    if (celebrate_(now, say)) return true;
     int dice = random_(now) % 100;
-    if (!r.notifications.empty() && dice < me.complains) return complain_(now, say);
+    if (!r.notifications.empty() && dice < me.complains && complain_(now, say)) return true;
     int sky = weatherOf_(r.weather);
     if (goodNews && !r.goodNews.empty() && dice >= me.complains && dice < me.complains + me.goodNews) {
       const Notification *p = &r.goodNews[random_(now) % r.goodNews.size()];
@@ -282,18 +388,39 @@ class Brain {
     return OFTEN[random_(now) % 14];
   }
 
+  int ownHatOn_ = -1;
+  const Birthday *birthday_() const {
+    for (auto &b : birthdays)
+      if (b.date == active_().date) return &b;
+    return nullptr;
+  }
+  // Now and then on a special day
+  bool celebrate_(float now, std::string &say) {
+    const int today = active_().date;
+    if (!seasons || today == 0) return false;
+    const Birthday *birthday = birthday_();
+    const Occasion *occasion = nullptr;
+    for (auto &o : OCCASIONS)
+      if (today >= o.from && today <= o.to) occasion = &o;
+    if ((birthday == nullptr && occasion == nullptr) || random_(now) % 5 != 0) return false;
+    if (birthday != nullptr) return show_(BIRTHDAY, PARTY, {"", birthday->name, NAN, 0}, now, say);
+    return show_(occasion->show, occasion->topic, {"", "", NAN, 0}, now, say);
+  }
+
   // The notifications take turns, worst first
-  bool complain_(float now, std::string &say) {
+  bool complain_(float now, std::string &say, bool all = false) {
     const std::vector<Notification> &notifications = active_().notifications;
     for (size_t i = 0; i < notifications.size(); i++) {
       const Notification &p = notifications[turn_++ % notifications.size()];
-      if (topicOf_(p.kind) >= 0) return tell_(p, now, say);
+      if (topicOf_(p.kind) >= 0 && (all || !isQuiet_(p, now))) return tell_(p, now, say);
     }
     return false;
   }
   bool tell_(const Notification &p, float now, std::string &say) {
     int topic = topicOf_(p.kind);
     if (topic < 0) return false;
+    lastTold_ = p;
+    toldAt_ = now;
     return show_(NOTIFICATION_INFO[topic].show, topic, p, now, say);
   }
   bool show_(Anim a, int topic, const Notification &p, float now, std::string &say) {
@@ -345,10 +472,10 @@ class Brain {
     said_[topic] |= 1 << pick;
     std::string s = lines[pick];
     char value[24];
-    if (topic == LEFT_OPEN && p.value >= 120) snprintf(value, sizeof value, "%.0f hours", p.value / 60);
+    if ((topic == LEFT_OPEN || topic == LEFT_ON) && p.value >= 120) snprintf(value, sizeof value, "%.0f hours", p.value / 60);
     else if (topic < NOTIFICATIONS) snprintf(value, sizeof value, NOTIFICATION_INFO[topic].value, p.value);
     else snprintf(value, sizeof value, "%.0f\xC2\xB0", p.value);
-    if (topic <= TOO_HOT || topic == GOOD_TEMP || topic >= NOTIFICATIONS) {      // 21.0 reads better as 21
+    if (topic <= TOO_HOT || topic == WARM_INSIDE || topic == GOOD_TEMP || topic >= NOTIFICATIONS) {      // 21.0 reads better as 21
       std::string v = value;
       replace_(v, ".0", "");
       snprintf(value, sizeof value, "%s%s", v.c_str(), "C");

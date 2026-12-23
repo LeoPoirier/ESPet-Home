@@ -1,5 +1,6 @@
 """ESPet: a pet that lives on a small screen and feels how your home is doing."""
 
+from datetime import datetime
 from pathlib import Path
 import zlib
 
@@ -29,6 +30,8 @@ CONF_OPENINGS = "openings"
 CONF_AFTER = "after"
 CONF_IGNORE_LABEL = "ignore_label"
 CONF_ON_REPORT = "on_report"
+CONF_ON_SLEEP = "on_sleep"
+CONF_ON_WAKE = "on_wake"
 CONF_ANIMATION = "animation"
 CONF_BACKGROUND = "background"
 CONF_BEHAVIOUR = "behaviour"
@@ -44,16 +47,21 @@ CONF_SLEEP = "sleep"
 CONF_FROM = "from"
 CONF_TO = "to"
 CONF_WEATHER = "weather"
+CONF_WELCOME = "welcome"
 CONF_HUMIDITY = "humidity"
 CONF_BATTERY = "battery"
 CONF_PLANTS = "plants"
+CONF_APPLIANCES = "appliances"
 CONF_CHORE_LABEL = "chore_label"
+CONF_SEASONS = "seasons"
+CONF_BIRTHDAYS = "birthdays"
+CONF_SNOOZE = "snooze"
 
 # Same names and order as in the pet_*.h files
 BEHAVIOURS = ["companion", "drama_queen", "zen_plant"]
 COLORS = ["mint", "sky", "lilac", "pink", "coral", "sun", "snow", "night"]
 EYES = ["round", "sparkly", "happy", "sleepy", "grumpy", "surprised"]
-HATS = ["none", "leaf", "crown", "beanie", "top_hat", "party"]
+HATS = ["none", "leaf", "crown", "beanie", "top_hat", "party", "santa"]
 BACKGROUNDS = ["plain", "room", "meadow", "beach", "space", "winter", "cyberpunk", "sakura"]
 ANIMATIONS = [
     "idle", "look_around", "wander", "sleep", "yawn", "jump", "petting", "celebrate",
@@ -66,6 +74,7 @@ ANIMATIONS = [
 espet_ns = cg.esphome_ns.namespace("espet")
 ESPet = espet_ns.class_("ESPet", cg.PollingComponent)
 PlayAction = espet_ns.class_("PlayAction", automation.Action)
+PressAction = espet_ns.class_("PressAction", automation.Action)
 CheckAction = espet_ns.class_("CheckAction", automation.Action)
 SayAction = espet_ns.class_("SayAction", automation.Action)
 
@@ -96,6 +105,15 @@ def _color(value):
     return _name(COLORS)(value)
 
 
+def _birthday(value):
+    """ "03-14" is the 14th of March. Returns 314."""
+    try:
+        date = datetime.strptime("2000-" + cv.string_strict(value), "%Y-%m-%d")
+    except ValueError as err:
+        raise cv.Invalid('Write a birthday as "month-day", in quotes: "03-14"') from err
+    return date.month * 100 + date.day
+
+
 def _percent(low, high):
     def validator(value):
         if isinstance(value, str) and value.endswith("%"):
@@ -117,6 +135,10 @@ def _weather(value):
 
 
 SCREEN_OPTIONS = (
+    CONF_ON_SLEEP,
+    CONF_ON_WAKE,
+    CONF_WELCOME,
+    CONF_SNOOZE,
     CONF_GOOD_NEWS,
     CONF_ANIMATION_INTERVAL,
     CONF_PET_SIZE,
@@ -129,6 +151,8 @@ SCREEN_OPTIONS = (
     CONF_HAT,
     CONF_ROUND,
     CONF_SCALE,
+    CONF_SEASONS,
+    CONF_BIRTHDAYS,
 )
 
 
@@ -176,10 +200,15 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_PLANTS, default={}): cv.Schema(
             {cv.Optional(CONF_MIN, default=25): cv.int_range(min=0, max=100)}
         ),
+        cv.Optional(CONF_APPLIANCES, default={}): cv.Schema(
+            {cv.Optional(CONF_AFTER, default="60min"): cv.positive_time_period_seconds}
+        ),
         cv.Optional(CONF_WEATHER, default="auto"): _weather,
         cv.Optional(CONF_CHORE_LABEL, default="espet_chore"): _label,
         cv.Optional(CONF_IGNORE_LABEL, default="espet_ignore"): _label,
         cv.Optional(CONF_ON_REPORT): automation.validate_automation(single=True),
+        cv.Optional(CONF_ON_SLEEP): automation.validate_automation(single=True),
+        cv.Optional(CONF_ON_WAKE): automation.validate_automation(single=True),
         cv.Optional(CONF_DISPLAY_ID): cv.use_id(display.Display),
         cv.Optional(CONF_BEHAVIOUR): _name(BEHAVIOURS),
         cv.Optional(CONF_BACKGROUND): _name(BACKGROUNDS),
@@ -187,6 +216,7 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_EYES): _name(EYES),
         cv.Optional(CONF_HAT): _name(HATS),
         cv.Optional(CONF_GOOD_NEWS): cv.boolean,
+        cv.Optional(CONF_WELCOME): cv.boolean,
         cv.Optional(CONF_PET_SIZE): _percent(50, 150),
         cv.Optional(CONF_BACKGROUND_SIZE): _percent(100, 200),
         cv.Optional(CONF_ANIMATION_INTERVAL): cv.All(
@@ -199,6 +229,9 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
                 cv.Required(CONF_TO): cv.int_range(min=0, max=23),
             }
         ),
+        cv.Optional(CONF_SEASONS): cv.boolean,
+        cv.Optional(CONF_BIRTHDAYS): cv.Schema({cv.string_strict: _birthday}),
+        cv.Optional(CONF_SNOOZE): cv.positive_time_period_seconds,
         cv.Optional(CONF_ROUND): cv.boolean,
         cv.Optional(CONF_SCALE): cv.int_range(min=1, max=20),
     }
@@ -248,7 +281,10 @@ def build_template(config):
         f"'{config[CONF_WEATHER]}' -%}}"
     )
     lines[1] = _own_names()
-    lines[2] = f"{{%- set plant_min = {config[CONF_PLANTS][CONF_MIN]} -%}}"
+    lines[2] = (
+        "{%- set plant_min, appliance_after = "
+        f"{config[CONF_PLANTS][CONF_MIN]}, {config[CONF_APPLIANCES][CONF_AFTER].total_seconds // 60} -%}}"
+    )
     return "".join(lines)
 
 
@@ -282,6 +318,11 @@ async def to_code(config):
             config[CONF_ON_REPORT],
         )
 
+    if CONF_ON_SLEEP in config:
+        await automation.build_automation(var.get_sleep_trigger(), [], config[CONF_ON_SLEEP])
+    if CONF_ON_WAKE in config:
+        await automation.build_automation(var.get_wake_trigger(), [], config[CONF_ON_WAKE])
+
     if CONF_DISPLAY_ID in config:
         screen = await cg.get_variable(config[CONF_DISPLAY_ID])
         cg.add(
@@ -298,8 +339,16 @@ async def to_code(config):
                 cg.add(getattr(var, f"set_{key}")(config[key]))
         if CONF_ANIMATION_INTERVAL in config:
             cg.add(var.set_animation_interval(config[CONF_ANIMATION_INTERVAL].total_seconds))
+        if CONF_WELCOME in config:
+            cg.add(var.set_welcome(config[CONF_WELCOME]))
         if CONF_SLEEP in config:
             cg.add(var.set_sleep(config[CONF_SLEEP][CONF_FROM], config[CONF_SLEEP][CONF_TO]))
+        if CONF_SEASONS in config:
+            cg.add(var.set_seasons(config[CONF_SEASONS]))
+        for name, date in config.get(CONF_BIRTHDAYS, {}).items():
+            cg.add(var.add_birthday(name, date))
+        if CONF_SNOOZE in config:
+            cg.add(var.set_snooze(config[CONF_SNOOZE].total_seconds))
         look = [
             str(config.get(key))
             for key in (
@@ -358,6 +407,12 @@ async def say_to_code(config, action_id, template_arg, args):
     return var
 
 
+@automation.register_action(
+    "espet.press",
+    PressAction,
+    automation.maybe_simple_id({cv.GenerateID(): cv.use_id(ESPet)}),
+    synchronous=True,
+)
 @automation.register_action(
     "espet.check",
     CheckAction,

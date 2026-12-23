@@ -47,6 +47,9 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   void list_sensors();
   Trigger<std::string, std::string, float> *get_report_trigger() { return &this->report_trigger_; }
 
+  Trigger<> *get_sleep_trigger() { return &this->sleep_trigger_; }
+  Trigger<> *get_wake_trigger() { return &this->wake_trigger_; }
+
   const Report &report() const { return this->report_; }
 #ifdef USE_DISPLAY
   // --- Configuration ---
@@ -59,12 +62,18 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
     this->sleep_from_ = from;
     this->sleep_to_ = to;
   }
+  void set_seasons(bool on) { this->seasons_ = on; }  // hats and wishes on special days
+  void add_birthday(const std::string &name, int date) { this->birthdays_.push_back({name, date}); }  // 1224 = 24 December
+  void set_welcome(bool on) { this->welcome_ = on; }  // greet people who come home
+  void set_snooze(float seconds) { this->snooze_ = seconds; }  // how long "got it" lasts
   /// Identifies the YAML options: changing them forgets what was saved on the device
   void set_settings_version(uint32_t version) { this->settings_version_ = version; }
 
   // --- For lambdas, actions and debug controls. Names are the ones in the documentation. ---
   /// Play an animation once ("Jump"). Endless ones ("Dance") stop after a few seconds.
   void play(const std::string &animation);
+  /// What the button does: "got it" during a notification, otherwise it pets the pet
+  void press();
   /// Repeat an animation; "Auto" lets the pet decide again.
   void hold(const std::string &animation);
   /// Hold the next animation of the list
@@ -127,7 +136,12 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   ESPPreferenceObject saved_;
   uint32_t settings_version_{0};
   float sleep_from_{22}, sleep_to_{8};
+  bool welcome_{true};
   int held_{-1};
+  bool quiet_{false};
+  bool seasons_{true};
+  std::vector<pet_core::Birthday> birthdays_;
+  float snooze_{4 * 3600};
   std::string fake_notification_, fake_room_, fake_weather_;
   float fake_value_{0}, fake_hour_{-1};
   uint32_t last_frame_{0};
@@ -140,6 +154,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   uint8_t unanswered_{0};
   uint8_t retries_{0};  // seconds spent waiting for the first answer
   Trigger<std::string, std::string, float> report_trigger_;
+  Trigger<> sleep_trigger_, wake_trigger_;
 };
 
 #ifdef USE_DISPLAY
@@ -156,6 +171,11 @@ template<typename... Ts> class SayAction : public Action<Ts...>, public Parented
   void play(const Ts &...x) override {
     this->parent_->say(this->message_.value(x...), this->duration_.value_or(x..., 0.0f));
   }
+};
+
+template<typename... Ts> class PressAction : public Action<Ts...>, public Parented<ESPet> {
+ public:
+  void play(const Ts &...x) override { this->parent_->press(); }
 };
 
 template<typename... Ts> class CheckAction : public Action<Ts...>, public Parented<ESPet> {

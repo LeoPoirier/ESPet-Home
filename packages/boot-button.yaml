@@ -1,5 +1,5 @@
 # The BOOT button of most ESP32-C3 boards.
-#   press         pet it
+#   press         "got it!" while it tells you something, otherwise pet it
 #   double press  "How is the house?"
 #   long press    next animation, to try them all
 binary_sensor:
@@ -24,7 +24,7 @@ binary_sensor:
           - ON for at most 500ms
           - OFF for at least 350ms
         then:
-          - espet.play: petting
+          - espet.press: pet
       - timing:
           - ON for at least 600ms
         then:

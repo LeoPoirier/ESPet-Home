@@ -54,6 +54,10 @@ static void test_parse() {
   CHECK(esphome::espet::parse_report("3|13.5|sunny|21.4|too_cold;Kitchen;14.5;1.17|chore;Laundry;0;1", r));
   CHECK(r.rooms == 3 && r.hour == 13.5f && r.weather == "sunny" && r.notifications.size() == 2);
   CHECK(r.notifications[0].room == "Kitchen" && r.notifications[0].value == 14.5f && r.notifications[1].kind == "chore");
+  CHECK(esphome::espet::parse_report("1|9|||date;;1224;0|good_air;Office;500;0", r));
+  CHECK(r.date == 1224 && r.goodNews.size() == 1);
+  CHECK(esphome::espet::parse_report("1|9|||person;Leo;1;0|person;Aina;0;0|good_air;Office;500;0", r));
+  CHECK(r.people.size() == 2 && r.people[0].home && !r.people[1].home && r.people[1].name == "Aina" && r.goodNews.size() == 1);
   CHECK(esphome::espet::parse_report("0|0.0||", r));
   CHECK(r.notifications.empty() && r.weather.empty() && std::isnan(r.outside));
   for (const char *bad : {"", "3", "3|1|x", "3|1|x|2|", "3|1|x|2|too_cold;Kitchen", "Error: oops"})
@@ -159,15 +163,171 @@ static void test_sentences() {
     }
 }
 
+static void test_seasons() {
+  World w;
+  w.brain.setLinked(true);
+  w.brain.birthdays = {{"Leo", 314}};
+  auto day = [&](int date) {
+    Report r = report();
+    r.date = date;
+    w.seen.clear();
+    w.spoken = 0;
+    w.brain.setReport(r, w.now);
+    w.run(1200);
+  };
+  day(0);
+  CHECK(w.spoken == 0 && w.brain.seasonHat() == -1);
+  day(1130);
+  CHECK(w.spoken == 0 && w.brain.seasonHat() == -1);
+  day(1201);
+  CHECK(w.spoken == 0 && w.brain.seasonHat() == SANTA_HAT);
+  day(1224);
+  CHECK(w.spoken > 3 && w.spoken < 40 && w.seen.count(CELEBRATE) && w.brain.seasonHat() == SANTA_HAT);
+  w.brain.keepOwnHat();
+  CHECK(w.brain.seasonHat() == -1);
+  day(1225);
+  CHECK(w.brain.seasonHat() == SANTA_HAT);
+  day(1227);
+  CHECK(w.spoken == 0 && w.brain.seasonHat() == -1);
+  day(101);
+  CHECK(w.spoken > 3 && w.brain.seasonHat() == PARTY_HAT);
+  day(1031);
+  CHECK(w.spoken > 3 && w.seen.count(SPOOKY));
+  day(314);
+  CHECK(w.spoken > 3 && w.seen.count(BIRTHDAY) && w.last.find("Leo") != std::string::npos);
+  w.brain.seasons = false;
+  day(1224);
+  CHECK(w.spoken == 0 && w.brain.seasonHat() == -1);
+  CHECK(!strcmp(HATS[PARTY_HAT].name, "Party") && !strcmp(HATS[SANTA_HAT].name, "Santa"));
+
+  Bubble square(120, false), round(120, true);
+  for (auto &behaviour : SAYINGS)
+    for (int topic = XMAS; topic <= PARTY; topic++)
+      for (int i = 0; i < MAX_LINES && behaviour[topic][i] != nullptr; i++)
+        for (auto *bubble : {&square, &round}) {
+          std::string s = behaviour[topic][i];
+          if (s.find("{room}") != std::string::npos) s.replace(s.find("{room}"), 6, "Alexandra");
+          bubble->say(s, 0, 1);
+          CHECK(!bubble->truncated());
+        }
+}
+
+static void test_welcome() {
+  World w;
+  w.brain.setLinked(true);
+  auto people = [&](bool leo, bool aina, std::vector<Notification> notifications = {}) {
+    Report r = report(notifications);
+    r.people = {{"Leo", leo}, {"Aina", aina}};
+    w.seen.clear();
+    w.last = "";
+    w.brain.setReport(r, w.now);
+    w.run(3);
+  };
+  people(true, false);
+  CHECK(w.seen.count(WELCOME) == 0);             // home before the pet woke up
+  w.run(400);
+  people(false, true);
+  CHECK(w.seen.count(WELCOME) == 1 && w.last.find("Aina") != std::string::npos && w.last.find("Leo") == std::string::npos);
+  w.run(120);
+  people(true, true);
+  CHECK(w.seen.count(WELCOME) == 0);             // the phone lost its place for a moment
+  people(false, false);
+  w.run(400);
+  people(true, true);
+  CHECK(w.last.find("Leo & Aina") != std::string::npos);
+
+  people(false, true);
+  w.run(400);
+  w.brain.setReport(report(), w.now);            // Home Assistant restarts and knows nobody
+  w.run(60);
+  people(false, true);
+  CHECK(w.seen.count(WELCOME) == 0);
+  people(true, true, {{"smoke", "Attic", 0, 10}});
+  CHECK(w.seen.count(WELCOME) == 0 && w.last == "SMOKE: Attic!");      // not now!
+
+  people(false, true);
+  w.run(400);
+  w.brain.welcome = false;
+  people(true, true);
+  CHECK(w.seen.count(WELCOME) == 0);
+
+  Bubble square(120, false), round(120, true);
+  for (auto &behaviour : SAYINGS)
+    for (int i = 0; i < MAX_LINES && behaviour[HELLO][i] != nullptr; i++)
+      for (auto *bubble : {&square, &round}) {
+        std::string s = behaviour[HELLO][i];
+        s.replace(s.find("{room}"), 6, "Leo & Aina");
+        bubble->say(s, 0, 1);
+        CHECK(!bubble->truncated());
+      }
+}
+
+static void test_got_it() {
+  World w;
+  w.brain.setLinked(true);
+  const Notification plant{"thirsty_plant", "Monstera", 5, 2}, cold{"too_cold", "Kitchen", 14, 1};
+  auto hears = [&](std::vector<Notification> list, const char *name, float seconds = 1800) {
+    int count = 0;
+    for (float t = 0; t < seconds; t += 10) {
+      w.brain.setReport(report(list), w.now);
+      w.last = "";
+      w.run(10);
+      count += w.last.find(name) != std::string::npos;
+    }
+    return count;
+  };
+  CHECK(!w.brain.gotIt(w.now));                  // nothing to put off
+  w.brain.setReport(report({plant}), w.now);
+  w.run(2);
+  CHECK(w.brain.gotIt(w.now));
+  w.run(1);
+  CHECK(w.brain.player.current() == PETTING && w.spoken == 2);
+  CHECK(!w.brain.gotIt(w.now));                  // only once
+  w.run(20);
+  CHECK(hears({plant, cold}, "Monstera") == 0);
+  CHECK(hears({plant, cold}, "itchen") > 5);     // the others go on
+  w.brain.check(w.now);                          // but you hear it when you ask
+  w.brain.setReport(report({plant}), w.now);
+  w.last = "";
+  w.run(5);
+  CHECK(w.last.find("Monstera") != std::string::npos);
+  CHECK(hears({plant}, "Monstera", 4 * 3600) > 0);         // four hours later
+
+  hears({}, "x", 60);                            // watered
+  hears({plant}, "x", 10);
+  w.brain.check(w.now);
+  w.brain.setReport(report({plant}), w.now);
+  w.run(5);
+  CHECK(w.brain.gotIt(w.now));
+  hears({}, "x", 700);
+  CHECK(hears({plant}, "Monstera", 600) > 0);              // dry again is news
+
+  w.brain.setReport(report({{"water_leak", "Cellar", 0, 9}}), w.now);
+  w.run(2);
+  CHECK(!w.brain.gotIt(w.now));                  // not this one
+  w.brain.setReport(report({cold}), w.now);
+  w.run(120);
+  w.brain.check(w.now);
+  w.brain.setReport(report({cold}), w.now);
+  w.run(4);
+  w.run(16);
+  Report quiet = report();
+  quiet.goodNews = {{"good_plant", "Ronron", 60, 0}};
+  w.brain.simulate(quiet, w.now);
+  w.run(1);
+  CHECK(!w.brain.gotIt(w.now));                  // good news isn't a request
+}
+
 static void test_emergency() {
   World w;
   w.brain.setLinked(true);
   w.brain.setReport(report({}, 3), w.now);       // in the middle of the night
   w.run(30);
-  CHECK(w.brain.player.current() == SLEEP);
+  CHECK(w.brain.player.current() == SLEEP && w.brain.quiet(w.now));
   w.brain.setReport(report({{"smoke", "Attic", 0, 10}}, 3), w.now);
   w.run(2);
   CHECK(w.last == "SMOKE: Attic!");
+  CHECK(!w.brain.quiet(w.now));                  // the screen lights up
   int before = w.spoken;
   w.run(60);
   CHECK(w.spoken - before >= 3);                 // and it doesn't let go
@@ -352,6 +512,9 @@ int main(int argc, char **) {
   test_notifications();
   test_good_news();
   test_sentences();
+  test_seasons();
+  test_welcome();
+  test_got_it();
   test_emergency();
   test_lost_link();
   test_day();

@@ -2,7 +2,7 @@
 // repeats one. Keep them under about 45 letters so they fit in the bubble.
 //
 // {room} is the room, or the name of the chore, device or plant. {value} is the number that goes with it;
-// for the weather, the temperature outside. Good news gets a relieved face in front.
+// for the weather, the temperature outside. In a welcome, {room} is who came home. Good news gets a relieved face in front.
 #pragma once
 
 namespace pet_core {
@@ -12,12 +12,16 @@ enum Behaviour { COMPANION, DRAMA_QUEEN, ZEN_PLANT, BEHAVIOURS };
 enum Topic {
   // Notifications, in the same order as NOTIFICATION_INFO
   TOO_COLD, TOO_HOT, STALE, TOO_HUMID, TOO_DRY, LEFT_OPEN, RAIN_IN, LIGHT_ON, LOW_BATTERY, CHORE, THIRSTY,
+  LEFT_ON, WARM_INSIDE,
   LEAK, SMOKE, GAS, MONOXIDE,
   GOOD_TEMP, GOOD_AIR, GOOD_HUMIDITY, ALL_CLOSED, GOOD_BATTERIES, GOOD_PLANT, NOTIFICATIONS,
   // Weather
   SUNNY = NOTIFICATIONS, CLEAR_NIGHT, CLOUDY, RAINY, STORMY, SNOWY, FOGGY, WINDY, WEATHER_END,
+  // Special days. {room} is whose birthday it is
+  XMAS = WEATHER_END, NEW_YEAR, HALLOWEEN, PARTY,
   // The rest
-  FIXED = WEATHER_END, NO_LINK, CHECKING, ALL_GOOD, TOPICS
+  GOT_IT,                         // you pressed the button during a notification
+  FIXED, NO_LINK, CHECKING, ALL_GOOD, HELLO, TOPICS
 };
 
 constexpr int MAX_LINES = 12;
@@ -84,6 +88,12 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "A little drink for {room}?", "{room} looks a bit droopy.", "The soil of {room} is at {value}.",
       "Shall we water {room} together?", "{room} says: glug glug?", "Psst, {room} needs you.",
       "Don't forget {room} today."},
+    { // Appliance left on
+      "Is the {room} still on?", "Did we forget the {room}?", "Psst, the {room} is on.",
+      "The {room} would like a break.", "Shall we switch off the {room}?", "Careful, the {room} is still on!"},
+    { // Fridge or freezer too warm
+      "{room} is too warm: {value}!", "{room}: is the door open?", "The ice cream! Check {room}!",
+      "{room} is at {value}. Quick!", "Something is melting in {room}..."},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "The {room} is {value}, the perfect temperature.", "{value} in the {room}. Just right!",
@@ -153,6 +163,21 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "Hold on to your hat!", "It's windy, {value}.", "Whoosh! Listen to that wind.",
       "A good day to fly a kite!", "The trees are dancing.", "Is anything loose on the balcony?",
       "The wind is singing at the window.", "Windy hair day! {value}."},
+    { // Christmas
+      "Merry Christmas!", "Ho ho ho!", "Is that for me?", "I've been good all year!",
+      "One more cookie for Santa... or me.", "I love it when we're all here.", "Jingle, jingle!"},
+    { // New Year
+      "Happy New Year!", "Best wishes to the whole house!", "This will be our year!",
+      "My resolution: more cuddles.", "10, 9, 8... did I miss it?"},
+    { // Halloween
+      "Boo!", "Trick or treat?", "Did you hear that noise?", "I'm not scared. You are.",
+      "Save me a sweet!"},
+    { // Birthday
+      "Happy birthday, {room}!", "It's {room}'s day!", "Cake for {room}! And for me?",
+      "Make a wish, {room}!", "Three cheers for {room}!"},
+    { // Got it
+      "Okay, I'll stop asking.", "Thanks, I know you'll do it!", "Noted! No more nagging.",
+      "Phew, you're on it.", "Got it. My lips are sealed."},
     { // Fixed
       "Much better, thank you!", "Aww, thanks!", "You're the best!", "That feels so good!",
       "Teamwork!", "The house says thank you.", "Yay, all better!", "I knew I could count on you.",
@@ -167,7 +192,11 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     { // All good
       "All good at home!", "Everything is fine!", "The house is happy, so am I.",
       "Nothing to report. Cuddle?", "Every room is smiling.", "All is well, relax!",
-      "Not a single worry today.", "The house is purring."}},
+      "Not a single worry today.", "The house is purring."},
+    { // Welcome home
+      "Welcome home, {room}!", "{room}! You're back!", "I missed you, {room}!",
+      "Yay, {room} is home!", "Hello {room}! Good day?", "There you are, {room}!",
+      "{room}! Tell me everything!", "The house is better with you, {room}."}},
 
   { // ---------------------------------------------------------------- Drama queen
     { // Too cold
@@ -227,6 +256,12 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "{value}! {room} lives in a DESERT!", "I hear {room} SCREAMING!", "{room} is writing its last will!",
       "Murderer! Look at {room}!", "One drop! For poor {room}!", "{room} wilts. I wilt. We ALL wilt.",
       "Somebody save {room}! Not me. You!"},
+    { // Appliance left on
+      "The {room} is ON! We'll BURN!", "WHO left the {room} on?!", "The {room}! Save ME first!",
+      "Is the {room} plotting against me?!", "Turn off the {room}! I BEG you!"},
+    { // Fridge or freezer too warm
+      "The ICE CREAM! {room}! RUN!", "{value} in {room}! A TRAGEDY!", "{room} is MELTING! Like my heart!",
+      "My frozen peas! {room}! NO!", "{room} has given up on LIFE!"},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "{value} in the {room}. Finally, LUXURY!", "The {room} is worthy of me. {value}.",
@@ -293,6 +328,21 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
       "The wind! My CROWN!", "I'm being blown AWAY!", "{value} and a HURRICANE!",
       "Tie me to the furniture!", "My hair! What hair? It's GONE!", "The wind is shouting my name!",
       "If I fly off, tell them I was GREAT.", "Even the trees are bowing to me."},
+    { // Christmas
+      "Where are my GIFTS?!", "I AM the star on the tree!", "Merry Christmas to ME!",
+      "Santa kneels before me.", "Glitter! MORE glitter!", "Only ONE gift?! Is this a joke?!"},
+    { // New Year
+      "A new year of ME!", "Champagne! Fireworks! APPLAUSE!", "Happy New Year, my people!",
+      "My resolution: none. I'm perfect."},
+    { // Halloween
+      "A GHOST! Oh, a mirror.", "Boo! Did you FAINT?!", "Sweets! Or I SCREAM!",
+      "I'm dressed as a LEGEND."},
+    { // Birthday
+      "{room}'s birthday?! And MINE?!", "BOW! It's {room}'s day!", "CAKE! For {room}! Fine.",
+      "{room}! You don't look a day over 100!"},
+    { // Got it
+      "FINE. I shall suffer in SILENCE.", "You'd BETTER!", "I'll allow it. For NOW.",
+      "Very well. I'm watching you."},
     { // Fixed
       "You SAVED me!", "My hero! *swoons*", "I shall live another day!", "I'll put you in my will!",
       "A medal for you! A small one.", "I was THIS close to the end!", "Bravo! Encore!",
@@ -307,7 +357,11 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     { // All good
       "Nothing wrong?! How BORING.", "Perfection. Like me.", "All is well. Applause, please.",
       "No tragedy? What will I DO?", "My kingdom is flawless.", "Peace at last. I give it an hour.",
-      "Everything is fine. I'm suspicious."}},
+      "Everything is fine. I'm suspicious."},
+    { // Welcome home
+      "{room}! You ABANDONED me!", "{room}! I aged a THOUSAND years!", "At LAST, {room}! Bow!",
+      "{room} LIVES! Rejoice!", "{room}! Where is my gift?!", "I wept for HOURS, {room}!",
+      "{room}! My audience returns!", "Never leave me again, {room}!"}},
 
   { // ---------------------------------------------------------------- Zen plant: few words
     {"{room}", "{room}. Cool earth.", "{value}. Slow sap.", "{room}. Winter mind.", "{value}"},
@@ -321,6 +375,8 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     {"{room}", "{room}. {value}", "{room}. Fading.", "{room}. All things end."},
     {"{room}", "{room}. Now, or later.", "{room}. One step.", "{room}. It waits."},
     {"{room}. Thirst.", "{room}. My friend. Water.", "{value}. Dry roots.", "{room}. Asks for rain.", "{room}"},
+    {"{room}. Still on.", "{room}. Let it rest.", "{room}. Flame without cook."},
+    {"{room}. {value}.", "{room}. Spring, too early.", "{room}. The ice lets go."},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     {"{room}. {value}. Good.", "{room}. Balance.", "{room}. Spring.", "{value}. Harmony."},
     {"{room}. Clear air.", "{room}. Mountain top.", "{room}. Breathe in.", "{room}. Forest."},
@@ -336,7 +392,13 @@ const char *const SAYINGS[BEHAVIOURS][TOPICS][MAX_LINES] = {
     {"{value}. Snow.", "White silence.", "{value}", "Sleep, seeds."},
     {"{value}. Fog.", "Nothing to see. Good.", "{value}", "The path appears."},
     {"{value}. Wind.", "Sway.", "{value}", "The reed bends."},
-    {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."}},
+    {"Peace on earth.", "Evergreen.", "Lights in the dark.", "Merry. Quietly."},
+    {"A new ring in the wood.", "Another spring comes.", "Happy new year."},
+    {"Boo. Softly.", "The pumpkin smiles.", "Spirits pass. Wave."},
+    {"{room}. One more ring.", "Happy birthday, {room}.", "Grow well, {room}."},
+    {"Good.", "It is known.", "Let it go."},
+    {""}, {"..."}, {"..."}, {"Om.", "All is.", "Peace.", "Now."},
+    {"{room}. Home.", "Welcome, {room}.", "{room} returns. Calm.", "Shoes off. Breathe, {room}.", "The door opens. {room}."}},
 };
 
 }  // namespace pet_core

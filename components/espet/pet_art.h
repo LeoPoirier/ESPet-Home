@@ -183,6 +183,20 @@ const Hat HATS[] = {
     ".olhhhhhaaadho.",
     ".oddddddddddao.",
     "..ooooooooooo.."}},
+  {"Santa", 6, 0x6B1426, 0xB4213A, 0xE8364F, 0xFF7C84, 0xD5DCE6, {
+    "........ooooo..........",
+    "......oollhhhoo........",
+    ".....ollhhhhhhhoo......",
+    "....ollhhhhhhhhhhoo....",
+    "....olhhhhhhhhhdohho...",
+    "...ollhhhhhhhhhhdoddo..",
+    "...olhhhhhhhhhhhdoowww.",
+    "..ollhhhhhhhhhhhddwwwww",
+    "..olhhhhhhhhhhhhhdwwwwa",
+    ".owwwwwwwwwwwwwwwwowaa.",
+    ".owwawwwwawwwwawwwo....",
+    ".owaawaawaawaawaawo....",
+    "..oooooooooooooooo....."}},
 };
 
 // Small effects
@@ -253,6 +267,7 @@ const Color COLORS[] = {
   {"Coral", 0xFF7F66}, {"Sun", 0xFFC94D}, {"Snow", 0xE4EBF2}, {"Night", 0x5A679E},
 };
 
+enum { PARTY_HAT = 5, SANTA_HAT };
 constexpr int EYES_COUNT   = CLOSED_EYES;     // the ones you can choose
 constexpr int HATS_COUNT   = sizeof HATS / sizeof *HATS;
 constexpr int COLORS_COUNT = sizeof COLORS / sizeof *COLORS;

@@ -4,9 +4,10 @@
 python3 tests/test_detect.py
 """
 
+import re
 import unittest
 
-from fake_home import Home
+from fake_home import COMPONENT, Home
 
 IGNORE = "espet_ignore"
 
@@ -26,6 +27,13 @@ class Rooms(unittest.TestCase):
 
     def kinds(self):
         return set(self.home.report().notifications)
+
+    def test_options_are_set_once(self):
+        # __init__.py replaces the first three lines, so a later line would undo the options
+        lines = [l for l in (COMPONENT / "detect.jinja").read_text().splitlines() if l]
+        for names in re.findall(r"set ([a-z_0-9, ]+) =", "\n".join(lines[:3])):
+            for name in names.split(", "):
+                self.assertFalse(re.search(rf"set ([a-z_0-9]+, )*{name}[ ,]", "\n".join(lines[3:])), name)
 
     def test_empty_home(self):
         answer = self.home.report()
@@ -97,6 +105,43 @@ class Ignored(unittest.TestCase):
         self.assertEqual((answer.weather, answer.outside), ("sunny", 9))
 
 
+class Outside(unittest.TestCase):
+    def home(self, value=2.5, **more):
+        home = Home().add("weather.town", "cloudy", temperature=9)
+        return sensor(home, "Balcony", "temperature", value, device="Outdoor", **more)
+
+    def test_from_the_weather_without_a_label(self):
+        answer = self.home().report()
+        self.assertEqual(answer.outside, 9)
+        self.assertIn("Outside: from the weather", self.home().details())
+
+    def test_own_thermometer(self):
+        for thing in ("sensor.balcony_temperature", "device:Outdoor"):
+            with self.subTest(thing):
+                home = self.home(6)
+                home.label("espet_outside", thing)
+                answer = home.report()
+                self.assertEqual((answer.outside, answer.weather, answer.rooms), (6, "cloudy", 0))
+                self.assertFalse(answer.notifications)
+                self.assertIn("label espet_outside", home.details())
+
+    def test_other_sensors_of_the_device_are_outside_too(self):
+        home = sensor(self.home(), "Balcony", "humidity", 95, device="Outdoor")
+        home.label("espet_outside", "device:Outdoor")
+        self.assertEqual(home.report().outside, 2.5)
+        self.assertFalse(home.report().notifications)
+
+    def test_unavailable_falls_back_to_the_weather(self):
+        home = self.home("unavailable")
+        home.label("espet_outside", "device:Outdoor")
+        self.assertEqual(home.report().outside, 9)
+
+    def test_fahrenheit_and_frost(self):
+        home = self.home(14, unit="°F")
+        home.label("espet_outside", "device:Outdoor")
+        self.assertEqual(home.report().outside, -10)
+
+
 class Openings(unittest.TestCase):
     def test_only_after_ten_minutes(self):
         self.assertFalse(opening(Home(), "Hall", minutes=9).report().notifications)
@@ -124,6 +169,48 @@ class Lights(unittest.TestCase):
         self.assertIn(("light_on", "Office"), self.home("not_home", "Work").report().notifications)
         for people in ((), ("unknown",), ("home", "not_home")):
             self.assertFalse(self.home(*people).report().notifications, people)
+
+
+class Appliances(unittest.TestCase):
+    def oven(self, state="on", minutes=5, person="home", **more):
+        home = Home().add("person.leo", person)
+        return home.add("switch.oven", state, minutes=minutes, labels=["espet_appliance"], friendly_name="Oven", **more)
+
+    def test_after_an_hour(self):
+        self.assertFalse(self.oven(minutes=59).report().notifications)
+        self.assertEqual(self.oven(minutes=75).report().notifications["left_on", "Oven"], (75, 2))
+        self.assertFalse(self.oven("off", minutes=75).report().notifications)
+        self.assertFalse(self.oven("unavailable", minutes=75).report().notifications)
+
+    def test_at_once_when_nobody_is_home(self):
+        self.assertEqual(self.oven(person="not_home").report().notifications["left_on", "Oven"], (5, 4))
+
+    def test_power(self):
+        def iron(watts, person, unit="W"):
+            home = Home().add("person.leo", person)
+            home.add("sensor.iron", watts, minutes=90, labels=["espet_appliance"], friendly_name="Iron",
+                     device_class="power", unit_of_measurement=unit)
+            return bool(home.report().notifications)
+
+        self.assertTrue(iron(900, "not_home"))
+        self.assertTrue(iron(0.9, "not_home", "kW"))
+        self.assertFalse(iron(2, "not_home"))
+        self.assertFalse(iron(900, "home"))
+        self.assertFalse(iron("unavailable", "not_home"))
+
+
+class Cold(unittest.TestCase):
+    def test_limits(self):
+        for label, value, unit, warm in (("espet_freezer", -18, None, False), ("espet_freezer", -8, None, True),
+                                         ("espet_freezer", 0, "°F", False), ("espet_fridge", 5, None, False),
+                                         ("espet_fridge", 12, None, True), ("espet_fridge", "unknown", None, False)):
+            with self.subTest(f"{label} {value}"):
+                home = sensor(Home(), "Kitchen", "temperature", value, device="Big one", unit=unit)
+                home.label(label, "device:Big one")
+                answer = home.report()
+                self.assertEqual(set(answer.notifications), {("too_warm_inside", "Big one")} if warm else set())
+                self.assertEqual(answer.rooms, 0)          # not the temperature of the kitchen
+                self.assertIn("fridge or freezer", home.details())
 
 
 class Plants(unittest.TestCase):

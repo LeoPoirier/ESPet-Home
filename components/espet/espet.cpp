@@ -20,8 +20,12 @@ void ESPet::setup() {
   if (this->display_ != nullptr) {
     App.set_loop_interval(5);  // the usual 16 ms would make the animations uneven
     this->screen_ = std::make_unique<PetScreen>(this->display_, this->scale_, this->round_);
+    this->screen_->brain.seasons = this->seasons_;
+    this->screen_->brain.birthdays = this->birthdays_;
+    this->screen_->brain.snooze = this->snooze_;
     this->screen_->brain.sleepFrom = this->sleep_from_;
     this->screen_->brain.sleepTo = this->sleep_to_;
+    this->screen_->brain.welcome = this->welcome_;
     this->saved_ = global_preferences->make_preference<Settings>(fnv1_hash("espet") ^ this->settings_version_, true);
     Settings saved;
     if (this->saved_.load(&saved) && saved.behaviour < pet_core::BEHAVIOURS && saved.eyes < pet_core::EYES_COUNT &&
@@ -67,6 +71,12 @@ void ESPet::loop() {
   if (brain.update(seconds(), line))
     this->say(line);
   this->screen_->draw(seconds());
+  const bool quiet = brain.quiet(seconds());
+  if (quiet != this->quiet_) {
+    this->quiet_ = quiet;
+    ESP_LOGD(TAG, quiet ? "Good night" : "Wakes up");
+    (quiet ? this->sleep_trigger_ : this->wake_trigger_).trigger();
+  }
   this->busy_us_ += micros() - start;
   this->frames_++;
   if (this->stats_from_ == 0) {
@@ -89,6 +99,11 @@ void ESPet::play(const std::string &animation) {
   int i = find_name(pet_core::ANIM_INFO, pet_core::ANIMS, animation, "animation");
   if (i >= 0)
     this->screen_->brain.play((pet_core::Anim) i, seconds());
+}
+
+void ESPet::press() {
+  if (this->screen_ != nullptr && !this->screen_->brain.gotIt(seconds()))
+    this->play("petting");
 }
 
 void ESPet::hold(const std::string &animation) {
@@ -153,6 +168,8 @@ void ESPet::set_hat(const std::string &name) {
   if (i < 0)
     return;
   this->settings_.hat = i;
+  if (this->screen_ != nullptr)
+    this->screen_->brain.keepOwnHat();
   this->apply_(true);
 }
 

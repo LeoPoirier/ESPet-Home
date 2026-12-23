@@ -5,6 +5,8 @@ A small pet for your home, made with [ESPHome](https://esphome.io) and
 feels how your home is doing: it shivers when the kitchen is cold, coughs when the
 office is stuffy, and gets blown about when a door is left open.
 
+![The three behaviours in a cold kitchen: the companion, the drama queen and the zen plant](pictures/behaviours.gif)
+
 Everything stays on your local network. No cloud and no AI.
 
 > **Status: early.** Developed with ESPHome 2026.12.2 and Home Assistant 2026.12.3, on an
@@ -21,8 +23,13 @@ Everything stays on your local network. No cloud and no AI.
   take turns.
 - **Backgrounds** that adapt to the screen: `plain`, `room`, `meadow`, `beach`, `space`, `winter`,
   `cyberpunk`, `sakura`. The pet and the background can be resized.
+- **A warm welcome**: it greets people by name when they come home.
 - **A day of its own**: it sleeps at night, snacks at mealtimes and talks about the weather.
 - **Any colour screen** that ESPHome supports, square, tall, wide or round.
+
+![Eight of the animations, with different colours, hats and backgrounds](pictures/animations.gif)
+
+![On a round screen](pictures/round.gif)
 
 ## Install
 
@@ -67,7 +74,11 @@ It finds sensors by itself, so there is no list to fill in. See
 
 ### The BOOT button
 
-Press to pet it, press twice to ask "how is the house?", hold for the next animation.
+Press while it tells you about something, and it knows you're **on it**: it won't mention that again for 4 hours,
+unless you ask how the house is. Emergencies can't be put off. "Got it" does the same on the web page and in
+Home Assistant.
+
+At other times, press to pet it. Press twice to ask "how is the house?", hold for the next animation.
 
 ### In your own configuration
 
@@ -99,7 +110,13 @@ behaviour; these are the companion's:
 
 - **New notifications** don't wait for their turn: it tells you at once, and cheers when it's fixed.
 - **Good news** can be switched off in the settings.
+- **Someone comes home** after five minutes or more: it runs up to say hello, within a minute. This needs a
+  person with a linked phone in **Settings > People**.
 - **From 22:00 to 8:00 it sleeps**, and only gets up for about one turn in four.
+- **While it sleeps the screen is dimmed**. Change how much with `night_brightness`, see [Options](#options).
+- **On special days** it joins in: a Santa hat from 1 to 26 December, and wishes at Christmas, New Year,
+  Halloween and on the `birthdays` you give it. Choose another hat and it keeps yours for the rest of
+  the day. `seasons: false` switches all of this off.
 - **At mealtimes** (8 to 9, 12 to 14 and 20 to 21) it often has a snack.
 - **"Ask Home Assistant now"** makes it look around, then always answer, even when nothing changed.
 - **Emergencies** (smoke, gas, carbon monoxide, water) wake it up and it repeats them every turn, with
@@ -118,7 +135,7 @@ espet:
   # Each behaviour has its own look. Change it with:
   color: mint              # mint, sky, lilac, pink, coral, sun, snow, night, or "#RRGGBB"
   eyes: round              # round, sparkly, happy, sleepy, grumpy, surprised
-  hat: beanie              # none, leaf, crown, beanie, top_hat, party
+  hat: beanie              # none, leaf, crown, beanie, top_hat, party, santa
 
   pet_size: 100%           # 50% to 150%. Hats may leave the screen when it is very big
   background_size: 100%    # 100% to 200%
@@ -126,6 +143,11 @@ espet:
   round: false             # true keeps the speech bubble inside a round screen
 
   good_news: true          # also say when things are fine
+  seasons: true            # hats and wishes on special days, see below
+  birthdays:               # month-day
+    Alex: "03-14"
+  welcome: true            # greet people by their first name when they come home
+  snooze: 4h               # how long "got it" lasts
   animation_interval: 15s
   sleep: {from: 22, to: 8} # hours. The same twice = never sleeps
 
@@ -136,6 +158,7 @@ espet:
   battery: {min: 10}
   plants: {min: 25}        # soil moisture in %
   openings: {after: 10min}
+  appliances: {after: 60min}
   weather: auto            # the first weather entity it finds, one of yours, or none
   ignore_label: espet_ignore
   chore_label: espet_chore
@@ -147,11 +170,22 @@ espet:
 
 What you change on the web page wins over the look in your YAML, until you change the YAML.
 
+The board files dim the screen while the pet sleeps. In your own file, change how much with:
+
+```yaml
+substitutions:
+  night_brightness: 40%    # 100% = no change
+```
+
+They use `on_sleep` and `on_wake`, which you can use too, for example for a lamp. An emergency at night
+also counts as waking up.
+
 ### Actions
 
 ```yaml
 on_...:
   - espet.check: pet        # "how is the house?"
+  - espet.press: pet        # "got it", like the button
   - espet.play: birthday
   - espet.say: "Dinner is ready!"
   - espet.say:
@@ -214,6 +248,8 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 | `light_on` | any light | on while every person is away | |
 | `low_battery` | `battery` | below 10% | `good_batteries`, all above 20% |
 | `thirsty_plant` | soil sensors: `moisture` in %, or `humidity` if there is only that and the entity name has "soil" | below 25% | `good_plant` |
+| `left_on` | anything labelled `espet_appliance` | on for an hour, or at once when everybody is out | |
+| `too_warm_inside` | a `temperature` labelled `espet_freezer` or `espet_fridge` | above -12 °C, above 9 °C | |
 | `chore` | anything labelled `espet_chore` | see below | |
 | `water_leak` | `moisture`, wet or dry | at once | |
 | `smoke`, `gas`, `carbon_monoxide` | the type of that name | at once | |
@@ -236,14 +272,16 @@ It changes nothing.
 | You want | Do this |
 |---|---|
 | **A room's temperature** | Assign the sensor, or its device, to the room's area. |
-| **The outside temperature** | It comes from your weather entity, and so does the weather itself. The first one is used; to choose, add `weather: weather.my_town` under `espet:`. A thermometer of your own can't be used for this yet. |
-| **An outdoor thermometer** | Give it the label `espet_ignore`, or the pet will think it is a cold room. |
+| **The outside temperature** | It comes from your weather entity, and so does the weather itself. The first one is used; to choose, add `weather: weather.my_town` under `espet:`. A thermometer of your own is better, see the next line. |
+| **An outdoor thermometer** | Give the device the label `espet_outside`. The pet then uses it when it talks about the weather, and no longer thinks it is a cold room. It uses the median if there are several. |
 | **The entrance door** | Assign its sensor to an area called "Entrance", and check that its type is `door`. The pet says the name of the area: "Something is open in the Entrance." |
 | **An inside door that may stay open** | Give it the label `espet_ignore`. |
 | **More or less time before an open door counts** | `openings: {after: 5min}` under `espet:`. It applies to all doors and windows. |
 | **Other limits** | `temperature: {min: 16, max: 24}` and so on, see [Options](#options). They apply to all rooms. |
 | **A plant to water** | Assign its soil sensor to an area. The pet uses the device's name without "soil": rename the device "Monstera soil" and it says "Your Monstera is thirsty!" Change the limit with `plants: {min: 30}`. |
 | **Laundry, dishwasher, bin day** | Give the entity the label `espet_chore`. The pet reminds you, by the entity's name, while its state is `on`, `done`, `finished`, `complete`, `end` or `full`. A calendar is `on` during an event, so it works for bin day. |
+| **A forgotten oven or iron** | Give its switch, or the `power` sensor of its smart plug, the label `espet_appliance`. It counts after an hour, change that with `appliances: {after: 30min}`. When everybody is out it counts at once. A power sensor (above 10 W) only counts when everybody is out. |
+| **A fridge or freezer** | Give its thermometer the label `espet_fridge` or `espet_freezer`. |
 | **Lights left on** | Assign the lights to areas, and link a phone to your person in **Settings > People**. While its state is `unknown`, the pet assumes someone is home. |
 | **Anything it should not mention** | The label `espet_ignore`, on an entity, a device or a whole area. |
 
@@ -259,6 +297,7 @@ over Wi-Fi.
   pet's own backlight, and the temperature of a soil sensor, unless it measures the soil and the air separately.
 - The order depends on severity: 1 per 3 °C or 500 ppm over the limit (5 at most), 1 per 10% humidity,
   1 to 3 for an open door, 4 for rain coming in, 1 for a chore, 0.5 and up for a plant, 0.8 for a light, 0.5 for a battery,
+  2 to 5 for a fridge, 2 for an appliance, or 4 when everybody is out,
   9 for a leak, 10 for smoke, gas and carbon monoxide.
 - Home Assistant sends up to 20 notifications, worst first, and up to 30 pieces of good news.
 
@@ -291,6 +330,8 @@ python3 tests/test_detect.py     # needs jinja2
 
 The last one renders `detect.jinja` on pretend homes. GitHub runs all of them, and builds the firmware
 for both screens, on every pull request.
+The pictures on this page are drawn by the same code. After a change, make them again with
+`python3 tools/make_pictures.py` (needs g++ and Pillow).
 
 The text font is the public domain 6x10 "misc-fixed" from
 [Markus Kuhn's collection](https://www.cl.cam.ac.uk/~mgk25/ucs-fonts.html).
@@ -305,11 +346,11 @@ The text font is the public domain 6x10 "misc-fixed" from
 - [x] Settings and debug drawers on the web page
 - [x] Chores, such as finished laundry
 - [x] Install from GitHub with one short file
-- [ ] Accept a request with a button, such as turning off a light
+- [x] Accept a request with the button
 - [ ] Ready-made firmware to flash from the browser, without the Device Builder
 - [x] Good news, and sentences that don't repeat
 - [x] Thirsty plants
-- [ ] More notifications: energy use, a forgotten oven or iron, freezer too warm
+- [ ] More notifications: energy use
 
 ## Licence
 

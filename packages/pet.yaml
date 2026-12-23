@@ -71,6 +71,13 @@ button:
     disabled_by_default: true
     on_press:
       - espet.check: pet
+  - platform: template
+    id: espet_got_it
+    name: Got it
+    icon: mdi:check
+    disabled_by_default: true
+    on_press:
+      - espet.press: pet
 
 select:
   - platform: template
@@ -163,6 +170,7 @@ select:
       - Beanie
       - Top hat
       - Party
+      - Santa
     lambda: return id(pet)->get_hat();
     set_action:
       - lambda: id(pet)->set_hat(x);
