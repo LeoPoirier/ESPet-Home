@@ -23,7 +23,7 @@ enum Ink : uint8_t {
 struct Eyes {
   const char *name;
   const char *rows[8];
-  bool worn = false;            // glasses and the like, which stay on when it blinks
+  bool worn = false;            // glasses and the like: animations don't change them
 };
 
 const Eyes EYES[] = {
@@ -278,9 +278,16 @@ const Eyes EYES[] = {
     "bbbbbwb...bbbbbwb",
     "bbbbbbb...bbbbbbb",
     ".bbbbb.....bbbbb."}},
+  {"Cyclops, closed", {
+    ".................",
+    ".................",
+    ".................",
+    "....b.......b....",
+    "....bb.....bb....",
+    ".....bbbbbbb....."}},
 };
 enum { ROUND_EYES, SPARKLY_EYES, HAPPY_EYES, SLEEPY_EYES, GRUMPY_EYES, SURPRISED_EYES,
-       CLOSED_EYES = SURPRISED_EYES + 23, SQUINT_EYES, DIZZY_EYES, SUNGLASSES, HUGE_EYES };
+       CYCLOPS_LOOK = SURPRISED_EYES + 12, CLOSED_EYES = SURPRISED_EYES + 23, SQUINT_EYES, DIZZY_EYES, SUNGLASSES, HUGE_EYES, CYCLOPS_CLOSED };
 
 struct Hat {
   const char *name;
@@ -1017,6 +1024,13 @@ enum { PARTY_HAT = 5, SANTA_HAT };
 constexpr int EYES_COUNT   = CLOSED_EYES;     // the ones you can choose
 constexpr int HATS_COUNT   = sizeof HATS / sizeof *HATS;
 constexpr int COLORS_COUNT = sizeof COLORS / sizeof *COLORS;
+
+// Which eyes to draw when an animation asks for others (-1 = it doesn't)
+inline int eyesFor(int chosen, int asked) {
+  if (asked < 0 || EYES[chosen].worn) return chosen;
+  if (chosen != CYCLOPS_LOOK) return asked;
+  return asked == CLOSED_EYES || asked == SLEEPY_EYES || asked == HAPPY_EYES || asked == SQUINT_EYES ? (int)CYCLOPS_CLOSED : chosen;
+}
 
 // ---- Rendering ---------------------------------------------------------------------
 

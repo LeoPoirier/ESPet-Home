@@ -82,7 +82,7 @@ class Renderer {
     else memset(px_, BACK, w * h);
 
     if (p.ring > 1) ring_(p.ring);
-    props_(p, true);
+    props_(look, p, true);
     if (p.twin > 0) {
       for (int side = -1; side <= 1; side += 2) {
         Pose q = p;
@@ -99,7 +99,7 @@ class Renderer {
       for (int r = 0; r < b.h; r++)
         for (int c = 0; c < b.w; c++) plot_(center + iround(b.x) + c, floor + iround(b.y) + r, b.ink);
     }
-    props_(p, false);
+    props_(look, p, false);
   }
 
  private:
@@ -108,9 +108,10 @@ class Renderer {
   const Pose *p_ = nullptr;
   float cos_ = 1, sin_ = 0;
 
-  void props_(const Pose &p, bool behind) {
+  void props_(const Look &look, const Pose &p, bool behind) {
     for (int i = 0; i < p.nSprites; i++) {
       const Pose::Sprite &s = p.sprites[i];
+      if (s.rows == EYES[SUNGLASSES].rows && EYES[look.eyes].worn) continue;    // one pair is enough
       if (s.behind == behind)
         stamp_(s.rows, center + s.x, floor + s.y, strlen(s.rows[0]) / 2, 0, s.angle, false, 16, s.scale);
     }
@@ -134,7 +135,7 @@ class Renderer {
     place_(-9, -9, false, x, y);
     stamp_(GLINT, x, y, 2, 1, 0, true, 16, p.zoom);
 
-    const char *const *eyes = EYES[p.eyes < 0 || (p.eyes == CLOSED_EYES && EYES[look.eyes].worn) ? look.eyes : p.eyes].rows;
+    const char *const *eyes = EYES[eyesFor(look.eyes, p.eyes)].rows;
     place_(p.turn, 9 + p.lookY, true, x, y);
     stamp_(CHEEKS, x, y, 12, 1, p.angle, true, 16, p.zoom);
     place_(p.turn, 2 + p.lookY, true, x, y);

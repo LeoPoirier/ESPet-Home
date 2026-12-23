@@ -663,6 +663,26 @@ static void test_drawing() {
   }
 }
 
+// Animations change the eyes, but glasses stay on and a cyclops never grows a second eye
+static void test_worn_eyes() {
+  CHECK(!strcmp(EYES[CYCLOPS_LOOK].name, "Cyclops") && !strcmp(EYES[CLOSED_EYES].name, "Closed"));
+  int worn = 0;
+  for (int chosen = 0; chosen < EYES_COUNT; chosen++) {
+    worn += EYES[chosen].worn;
+    for (int a = 0; a < ANIMS; a++) {
+      Player player;
+      player.play((Anim) a, 0);
+      for (float now = 0; now < 8; now += 0.05f) {
+        const int asked = player.pose(now).eyes, shown = eyesFor(chosen, asked);
+        if (EYES[chosen].worn) CHECK(shown == chosen);
+        else if (chosen == CYCLOPS_LOOK) CHECK(shown == chosen || shown == CYCLOPS_CLOSED);
+        else CHECK(shown == (asked < 0 ? chosen : asked));
+      }
+    }
+  }
+  CHECK(worn == 7);
+}
+
 // The background that shows the weather, and the screen that goes off when everybody is out
 static void test_outside() {
   World w;
@@ -801,6 +821,7 @@ int main(int argc, char **) {
   test_manual();
   test_zen();
   test_drawing();
+  test_worn_eyes();
   test_outside();
   test_nobody_home();
   test_looking_ahead();

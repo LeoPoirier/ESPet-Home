@@ -25,7 +25,7 @@ wait for it!
 
 ## 28 eyes
 
-Glasses, masks and visors stay on when it blinks.
+Glasses, masks and visors stay on during every animation.
 
 ![All the eyes](../pictures/eyes.png)
 
