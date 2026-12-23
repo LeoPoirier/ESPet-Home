@@ -173,7 +173,7 @@ class Lights(unittest.TestCase):
 
 class Appliances(unittest.TestCase):
     def oven(self, state="on", minutes=5, person="home", **more):
-        home = Home().add("person.leo", person)
+        home = Home().add("person.alex", person)
         return home.add("switch.oven", state, minutes=minutes, labels=["espet_appliance"], friendly_name="Oven", **more)
 
     def test_after_an_hour(self):
@@ -187,7 +187,7 @@ class Appliances(unittest.TestCase):
 
     def test_power(self):
         def iron(watts, person, unit="W"):
-            home = Home().add("person.leo", person)
+            home = Home().add("person.alex", person)
             home.add("sensor.iron", watts, minutes=90, labels=["espet_appliance"], friendly_name="Iron",
                      device_class="power", unit_of_measurement=unit)
             return bool(home.report().notifications)
