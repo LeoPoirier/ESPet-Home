@@ -4,7 +4,9 @@
 
 namespace pet_core {
 
-enum { PLAIN, ROOM, MEADOW, BEACH, SPACE, WINTER, CYBERPUNK, SAKURA, OUTSIDE, FOREST, DESERT, UNDERWATER, SCENES };
+enum { PLAIN, ROOM, MEADOW, BEACH, SPACE, WINTER, CYBERPUNK, SAKURA, OUTSIDE, FOREST, DESERT, UNDERWATER,
+       OVERWORLD, DUNGEON, INVADERS, MAZE, FALLING_BLOCKS, VOLCANO, SYNTHWAVE, CODE_RAIN, WARP_SPEED,
+       TWIN_SUNS, HAUNTED_HOUSE, WIZARD_CASTLE, GIANT_APE, CANDY_LAND, AURORA, DINOSAURS, RAINY_WINDOW, FARM, BLOCK_WORLD, SCENES };
 
 // What it is like outside, for the background of that name
 struct Sky {
@@ -47,6 +49,26 @@ const SceneInfo SCENE_INFO[SCENES] = {
   {"Desert", 0x2D5E9E, 0x9A6238, {0x4C7FB8, 0xF6D2A0, 0xFFF0B8, 0xD99A66, 0xE3B070, 0xC98C50, 0x2F6B45, 0x4F9A5C}},
   // water top, water low, light ray, seaweed, sand, sand shade, fish, bubble
   {"Underwater", 0x1F6E9A, 0x5F6E62, {0x2F9AC0, 0x0F3F70, 0x58B8D6, 0x2E8A62, 0xC9B07C, 0xA48D60, 0xFF9A4A, 0xBDEBFA}},
+  // The rest is a wink to games, films and the internet
+  {"Overworld", 0x5C94FC, 0x38A838, {0x5C94FC, 0xA8CCFF, 0xFFFFFF, 0xFFC23A, 0x43B843, 0x1C5A20, 0xC8642C, 0x6A2C14}},
+  {"Dungeon", 0x2A2A3E, 0x26242E, {0x2A2A3E, 0x3E3C58, 0x1A1A28, 0xFFE08A, 0xFF7A2A, 0x6A4428, 0x4A4658, 0xC8A040}},
+  {"Invaders", 0x05060E, 0x1C2A1C, {0x05060E, 0x101630, 0x5BE06B, 0xE85BD0, 0x4FD8E8, 0xFF4F5E, 0x38A848, 0xFFFFFF}},
+  {"Maze", 0x04040C, 0x14163A, {0x04040C, 0x14163A, 0x3346FF, 0xFFE03A, 0xFFC8A0, 0xFF4F5E, 0x4FE0F0, 0xFFFFFF}},
+  {"Falling blocks", 0x10121E, 0x1B1F33, {0x10121E, 0x1D2138, 0x4FD0F0, 0xFFD23F, 0xC060F0, 0x5BD860, 0xF05060, 0xF59A3C}},
+  {"Volcano", 0x2A0E1E, 0x2C1418, {0x2A0E1E, 0x8A2A20, 0x3A1C28, 0x22101A, 0xFF7A1E, 0xFFD24A, 0x5A2A2A, 0xFF4A1E}},
+  {"Synthwave", 0x1A0B3A, 0x180A30, {0x1A0B3A, 0xE0387A, 0xFFC24A, 0x2A0F4A, 0x30E0F0, 0x120828, 0xFF5AA0, 0xFFFFFF}},
+  {"Code rain", 0x020806, 0x04200E, {0x020806, 0x04140A, 0x0A4A20, 0x18A040, 0x6CFF8C, 0xD8FFE0, 0x062812, 0x0C3418}},
+  {"Warp speed", 0x04050F, 0x14182A, {0x04050F, 0x0A1030, 0x4A6AC8, 0xA8C8FF, 0xFFFFFF, 0x2A3044, 0x4A5470, 0xFF5A4A}},
+  {"Twin suns", 0xE88A5A, 0xA06A38, {0x7A5A9A, 0xFFB070, 0xFFF0C0, 0xFF9A6A, 0xB87A4A, 0xE0B070, 0xC89454, 0x5A4A5A}},
+  {"Haunted house", 0x1A1030, 0x1C1826, {0x1A1030, 0x4A2A62, 0xF0E8C0, 0x0E0A18, 0xFFB43A, 0x2A2438, 0x6A6480, 0x5A8A5A}},
+  {"Wizard castle", 0x0E1638, 0x141C38, {0x0E1638, 0x34406E, 0xF4EFCF, 0x1A1E3A, 0x0A0E22, 0xFFC85A, 0x22305E, 0x8A9AD8}},
+  {"Giant ape", 0xE8784A, 0x3A2A40, {0x6A3A7A, 0xF59A5A, 0xFFE09A, 0x5A3A62, 0x2E2238, 0xFFD86A, 0x4A2A1E, 0xD0D4E0}},
+  {"Candy land", 0xFFC4E0, 0xE88AB8, {0xFFD8EC, 0xBFE8FF, 0xFFFFFF, 0xFF5A8A, 0x8AE0B0, 0xFFB6D8, 0xB07AE8, 0xFFD85A}},
+  {"Aurora", 0x081028, 0x9AB4D0, {0x081028, 0x16305A, 0x3AE0A0, 0x2A9AA8, 0x9A5AD8, 0xDCE8F6, 0xB4C8DE, 0xFFC85A}},
+  {"Dinosaurs", 0x8AC0A0, 0x3A6A3A, {0x7AB8B0, 0xF4DCA0, 0x8A6A6A, 0x5A8A5A, 0x3F7A46, 0x2A5A38, 0xFF7A3A, 0x6A5A4A}},
+  {"Rainy window", 0x2A2236, 0x4A3228, {0x182040, 0x3A3A6A, 0x2A2236, 0x6A4630, 0xFFC46A, 0x8AB0E0, 0x1A1826, 0x4A8A5A}},
+  {"Farm", 0x7EC8F0, 0x5A8A3A, {0x7EC8F0, 0xD0ECFA, 0xFFFFFF, 0xD04A3A, 0x8A2A24, 0x6AB04A, 0x7A4E2A, 0xF0C848}},
+  {"Block world", 0x78A8F0, 0x4A8A34, {0x78A8F0, 0xB4D0FA, 0xFFFFFF, 0xFFF0A0, 0x5CA83C, 0x8A5C38, 0x6A4426, 0x2E6A2A}},
 };
 
 // Draws into a picture of w * h inks. `t` moves clouds, waves and stars.
@@ -71,6 +93,25 @@ class Scene {
       case FOREST: s.forest_(); break;
       case DESERT: s.desert_(); break;
       case UNDERWATER: s.underwater_(); break;
+      case OVERWORLD: s.overworld_(); break;
+      case DUNGEON: s.dungeon_(); break;
+      case INVADERS: s.invaders_(); break;
+      case MAZE: s.maze_(); break;
+      case FALLING_BLOCKS: s.falling_blocks_(); break;
+      case VOLCANO: s.volcano_(); break;
+      case SYNTHWAVE: s.synthwave_(); break;
+      case CODE_RAIN: s.code_rain_(); break;
+      case WARP_SPEED: s.warp_speed_(); break;
+      case TWIN_SUNS: s.twin_suns_(); break;
+      case HAUNTED_HOUSE: s.haunted_house_(); break;
+      case WIZARD_CASTLE: s.wizard_castle_(); break;
+      case GIANT_APE: s.giant_ape_(); break;
+      case CANDY_LAND: s.candy_land_(); break;
+      case AURORA: s.aurora_(); break;
+      case DINOSAURS: s.dinosaurs_(); break;
+      case RAINY_WINDOW: s.rainy_window_(); break;
+      case FARM: s.farm_(); break;
+      case BLOCK_WORLD: s.block_world_(); break;
       default:     s.fill_(0, h, BACK); break;
     }
   }
@@ -484,6 +525,544 @@ class Scene {
       const float f = fmodf(rnd_(i + 70) + t * (0.06f + 0.05f * rnd_(i + 50)), 1);
       plot_((int)(rnd_(i + 25) * w + 1.5f * sine_(t * 2 + i)), (int)((1 - f) * floor), ink_(7));
     }
+  }
+
+  // A small picture: 0 to 9 are the colours of the background, a dot is see-through
+  void art_(const char *const *rows, int x, int y, bool flip = false) {
+    for (int r = 0; rows[r] != nullptr; r++)
+      for (int c = 0, n = strlen(rows[r]); c < n; c++)
+        if (rows[r][c] != '.') plot_(x + (flip ? n - 1 - c : c), y + r, ink_(rows[r][c] - '0'));
+  }
+  // Something that comes by from time to time: 0 to 1 while it does, below 0 when it isn't there
+  float visit_(float every, float lasts, float later = 0) const {
+    const float f = fmodf(t + later, every);
+    return f < lasts ? f / lasts : -1;
+  }
+
+  void overworld_() {
+    sky_(0, floor);
+    for (int i = 0; i < 1 + w / 40; i++) {
+      const float span = w + 24, x = fmodf(i * span / (1 + w / 40) + 8 + t * 0.7f, span) - 12;
+      cloud_((int)x, h / 9 + i % 2 * 5, 3, ink_(2));
+    }
+    const int left = ox + cw / 8, right = ox + cw - 10;
+    disc_(left, floor + 3, h / 5.0f, ink_(5));                                          // a round hill that looks at you
+    disc_(left, floor + 4, h / 5.0f, ink_(4));
+    rect_(left - 2, floor - h / 9, 1, 3, ink_(5));
+    rect_(left + 1, floor - h / 9, 1, 3, ink_(5));
+    static const char *const BOX[] = {"7777777", "7332237", "7323327", "7333237", "7332337", "7333337", "7332337", "7777777", nullptr};
+    const int by = h / 3;
+    const float hop = visit_(6, 1);
+    art_(BOX, ox + 2, by - (hop >= 0 && hop < 0.3f));
+    for (int i = 0; i < 2; i++) {
+      rect_(ox + cw - 8 + i * 7, by, 7, 7, ink_(7));
+      rect_(ox + cw - 8 + i * 7, by, 6, 3, ink_(6));
+      rect_(ox + cw - 11 + i * 7, by + 4, 6, 2, ink_(6));
+    }
+    if (hop >= 0) {                                                                       // a coin
+      const int width = (int)(t * 8) % 2 ? 3 : 1;
+      rect_(ox + 5 - width / 2, by - 6 - (int)(9 * hop * (2 - hop)), width, 5, ink_(3));
+    }
+    rect_(right, floor - h / 5, 9, h / 5, ink_(5));                                        // a pipe
+    rect_(right + 1, floor - h / 5, 7, h / 5, ink_(4));
+    rect_(right - 1, floor - h / 5 - 4, 11, 5, ink_(5));
+    rect_(right, floor - h / 5 - 3, 9, 3, ink_(4));
+    rect_(right + 2, floor - h / 5 - 3, 1, h / 5 + 2, ink_(1));
+    fill_(floor - 1, h, ink_(6));
+    fill_(floor - 1, floor, ink_(7));
+    for (int y = floor + 3; y < h; y += 4) fill_(y, y + 1, ink_(7));
+    for (int x = 0; x < w; x += 8) rect_(x, floor, 1, 3, ink_(7)), rect_(x + 4, floor + 4, 1, 3, ink_(7));
+  }
+
+  void dungeon_() {
+    fill_(0, h, ink_(2));
+    const int lx = ox + cw / 9, rx = ox + cw - 1 - cw / 9, ty = h * 2 / 5;
+    const int glow = (int)((h / 5 + 2 * sine_(t * 5)) * (h / 5 + 2 * sine_(t * 5)));
+    for (int y = 0, n = 0; y < floor - 1; y += 5, n++)
+      for (int x = n & 1 ? -5 : 0; x < w; x += 10) {
+        const int dl = (x + 4 - lx) * (x + 4 - lx) + (y + 2 - ty) * (y + 2 - ty), dr = (x + 4 - rx) * (x + 4 - rx) + (y + 2 - ty) * (y + 2 - ty);
+        rect_(x, y, 9, 4, ink_(dl < glow || dr < glow ? 1 : 0));
+      }
+    for (int x : {lx, rx}) {
+      rect_(x, ty + 3, 1, 7, ink_(5));
+      rect_(x - 1, ty + 2, 3, 2, ink_(7));
+      const int f = (int)(t * 6 + x) % 3;
+      rect_(x - 1, ty - 1, 3, 3, ink_(4));
+      rect_(x - (f == 0), ty - 3, 2 - (f == 1), 2, ink_(4));
+      plot_(x + (f == 2), ty - 4, ink_(4));
+      rect_(x, ty - (f == 1), 1, 2, ink_(3));
+    }
+    fill_(floor - 1, h, ink_(6));
+    for (int x = 0; x < w; x += 9) rect_(x + 3, floor - 1, 1, h, ink_(2));
+    fill_(floor + 3, floor + 4, ink_(2));
+    static const char *const CHEST[] = {".5555555.", "575555575", "575555575", "777737777", "575373575", "575555575", "555555555", nullptr};
+    art_(CHEST, ox + 1, floor - 5);
+    static const char *const SLIME[] = {"..444..", ".44444.", "4244424", "4444444", nullptr};
+    art_(SLIME, ox + cw - 10 + (int)(2 * sine_(t)), floor - 2 - ((int)(t * 2) % 2));
+  }
+
+  void invaders_() {
+    fill_(0, h, ink_(0));
+    stars_(w * h / 150, floor, ink_(1), ink_(1));
+    static const char *const A[2][8] = {{"..2..2..", "..2222..", ".222222.", "22.22.22", "22222222", "2.2..2.2", nullptr},
+                                        {"..2..2..", "2.2222.2", "22222222", "22.22.22", ".222222.", ".2....2.", nullptr}};
+    static const char *const B[2][8] = {{"...33...", "..3333..", ".333333.", "33.33.33", "33333333", ".3.33.3.", nullptr},
+                                        {"...33...", "..3333..", ".333333.", "33.33.33", "33333333", "3.3..3.3", nullptr}};
+    const int step = (int)(t * 2), at = step % 12 < 6 ? step % 12 : 12 - step % 12;
+    for (int row = 0; row < 4; row++)
+      for (int x = at - 6; x < w; x += 12) art_(row % 2 ? B[step & 1] : A[step & 1], x + (row / 2) * 3, 8 + row * 9);
+    const float ship = visit_(15, 5);                                                    // the flying saucer
+    if (ship >= 0) {
+      static const char *const SAUCER[] = {"...5555...", ".55555555.", "5.55.55.55", "..5....5..", nullptr};
+      art_(SAUCER, (int)(ship * (w + 12)) - 11, 2);
+    }
+    for (int x : {ox + 1, ox + cw - 10}) {
+      static const char *const SHIELD[] = {"..66666..", ".6666666.", "666666666", "666...666", "66.....66", nullptr};
+      art_(SHIELD, x, floor - 6);
+    }
+    const float shot = visit_(2, 1.4f);
+    if (shot >= 0) rect_(ox + 5 + (int)(rnd_((int)(t / 2)) * 4) * (cw - 12) / 3, (int)((1 - shot) * floor), 1, 4, ink_(7));
+    fill_(floor + 4, floor + 5, ink_(6));
+  }
+
+  void maze_() {
+    fill_(0, h, ink_(0));
+    auto box = [&](int x, int y, int bw, int bh) {
+      rect_(x + 1, y, bw - 2, 1, ink_(2));
+      rect_(x + 1, y + bh - 1, bw - 2, 1, ink_(2));
+      rect_(x, y + 1, 1, bh - 2, ink_(2));
+      rect_(x + bw - 1, y + 1, 1, bh - 2, ink_(2));
+    };
+    const int lane = h / 9;
+    fill_(lane - 6, lane - 5, ink_(2));
+    fill_(lane + 6, lane + 7, ink_(2));
+    fill_(floor + 4, floor + 5, ink_(2));
+    for (int y = lane + 10; y < floor - 8; y += 12)
+      for (int x : {ox - 4, ox + cw - 9}) box(x, y, 13, 9);
+    for (int y = lane + 9; y < floor; y += 4) plot_(ox + 11, y, ink_(4)), plot_(ox + cw - 12, y, ink_(4));
+    // It eats its way through, and then the ghosts have to run
+    const float f = fmodf(t, 16) / 8;
+    const bool back = f >= 1;
+    const float k = back ? 2 - f : f;
+    const int x = (int)(k * (w + 50)) - 10;
+    for (int px0 = 3; px0 < w; px0 += 5)
+      if (!back && px0 > x) rect_(px0, lane, 1 + (px0 % 25 == 3), 1 + (px0 % 25 == 3), ink_(4));
+    const int mouth = (int)(t * 4) % 2;
+    for (int dy = -4; dy <= 4; dy++)
+      for (int dx = -4; dx <= 4; dx++) {
+        if (dx * dx + dy * dy > 18) continue;
+        const int front = back ? -dx : dx;
+        if (mouth && front > 0 && abs(dy) <= front) continue;
+        plot_(x + dx, lane + dy, ink_(3));
+      }
+    for (int i = 0; i < 3; i++) {
+      static const char *const GHOST[] = {"..555..", ".55555.", "5775775", "5725725", "5555555", "5555555", "5.5.5.5", nullptr};
+      static const char *const OTHER[] = {"..666..", ".66666.", "6776776", "6726726", "6666666", "6666666", "6.6.6.6", nullptr};
+      static const char *const AFRAID[] = {"..222..", ".22222.", "2242422", "2222222", "2424242", "2222222", "2.2.2.2", nullptr};
+      art_(back ? AFRAID : i % 2 ? OTHER : GHOST, x - 18 - i * 10, lane - 3 + ((int)(t * 4 + i) & 1));
+    }
+  }
+
+  void falling_blocks_() {
+    fill_(0, h, ink_(0));
+    for (int x = ox % 4; x < w; x += 4) rect_(x, 0, 1, h, ink_(1));
+    // Seven shapes of 4 x 2 cells
+    static const uint8_t SHAPES[] = {0x0F, 0x33, 0x72, 0x36, 0x63, 0x71, 0x74};
+    auto cell = [&](int col, int y, int color) { rect_(col * 4 + 1, y, 3, 3, ink_(2 + color % 6)); };
+    const int columns = w / 4 + 1;
+    for (int c = 0; c < columns; c++) {
+      const int side = abs(c * 2 - columns) * 5 / columns, tall = 1 + (int)(rnd_(c / 2 + 3) * 2) + side * h / 240;
+      for (int i = 0; i < tall; i++) cell(c, floor + 3 - i * 4, (int)(rnd_(c / 2 * 7 + i / 2 * 3) * 6));
+    }
+    for (int i = 0; i < 2 + w / 20; i++) {
+      const float fall = rnd_(i + 9) * 3 + t * (0.10f + 0.03f * (i % 3));
+      const int turn = (int)fall, shape = (int)(rnd_(turn * 5 + i) * 7), col = i * (columns - 2) / (1 + w / 20);
+      const int y = (int)((fall - turn) * (floor + 8) / 4) * 4 - 8;
+      if (y > floor - 12) continue;
+      for (int b = 0; b < 8; b++)
+        if (SHAPES[shape] >> b & 1) cell(col + b % 4 % 4, y + b / 4 * 4, shape);
+    }
+  }
+
+  void volcano_() {
+    const int horizon = floor - 2;
+    sky_(0, horizon);
+    const int top = h / 4, mx = w * 3 / 4;
+    for (int i = 0; i < 4; i++) {                                                          // smoke
+      const float f = fmodf(i * 0.25f + t * 0.06f, 1);
+      disc_(mx + (int)(f * 14 + 2 * sine_(t * 0.5f + i)), top - 2 - (int)(f * top), 2 + 4 * f, ink_(2));
+    }
+    for (int y = top; y < horizon; y++) {
+      const int half = 4 + (y - top) * (y - top) / 60 + (y - top) / 3;
+      rect_(mx - half, y, half * 2 + 1, 1, ink_(3));
+      const int river = mx + (int)(2.5f * sine_(y * 0.25f)) - (y - top) / 6;
+      rect_(river, y, 2 + (y - top) / 14, 1, ink_((y - (int)(t * 5)) % 7 == 0 ? 5 : 4));
+    }
+    rect_(mx - 4, top, 9, 2, ink_(4));
+    for (int i = 0; i < 7; i++) {                                                          // sparks
+      const float f = fmodf(rnd_(i) + t * 0.5f, 1);
+      plot_(mx + (int)((rnd_(i + 9) - 0.5f) * 34 * f), top - (int)(56 * f * (0.8f - f)), ink_(i % 2 ? 5 : 4));
+    }
+    hills_(horizon + 2, h / 6.0f, 9, 0.4f, ink_(3));
+    fill_(horizon + 1, h, ink_(6));
+    for (int i = 0; i < w / 5; i++) {
+      const int x = (int)(rnd_(i + 8) * w), y = floor + (int)(rnd_(i + 80) * (h - floor));
+      rect_(x, y, 4, 1, ink_(sine_(t + i * 2) > 0 ? 4 : 7));
+    }
+  }
+
+  void synthwave_() {
+    const int horizon = floor - h / 5, cx = w / 2;
+    sky_(0, horizon);
+    stars_(w * h / 120, horizon / 2, ink_(7), ink_(7));
+    const int r = h * 2 / 5;
+    for (int y = -r; y <= 0; y++) {                                                         // the sun, in slices
+      if (y > -r * 2 / 3 && (y + r) % 5 < 1 + (y + r) / 9) continue;
+      int half = r;
+      while (half * half + y * y > r * r) half--;
+      rect_(cx - half, horizon + y, half * 2 + 1, 1, ink_(y < -r / 2 ? 2 : 6));
+    }
+    for (int x = 0; x < w; x++) {                                                           // mountains with a neon edge
+      const int far = abs(x - cx) * 2 / (w / 6 + 1), peak = far * (3 + (int)(4 * rnd_(x / 7)) * (7 - abs(x % 14 - 7)) / 7);
+      if (peak <= 0) continue;
+      rect_(x, horizon - peak, 1, peak, ink_(3));
+      plot_(x, horizon - peak, ink_(4));
+    }
+    fill_(horizon, h, ink_(5));
+    fill_(horizon, horizon + 1, ink_(4));
+    for (int i = 0; i < 6; i++) {
+      const float k = (i + fmodf(t * 0.8f, 1)) / 6;
+      fill_(horizon + (int)(k * k * (h - horizon)), horizon + (int)(k * k * (h - horizon)) + 1, ink_(6));
+    }
+    for (int i = -7; i <= 7; i++)
+      for (int y = horizon; y < h; y++) plot_(cx + i * (3 + (y - horizon) * 2 / 3) * w / 60, y, ink_(6));
+  }
+
+  void code_rain_() {
+    fill_(0, h, ink_(0));
+    for (int c = 0; c * 4 < w; c++)
+      for (int layer = 0; layer < 2; layer++) {
+        const int rows = h / 5 + 1, tail = 5 + (int)(rnd_(c + layer * 50) * 7);
+        const int head = (int)(rnd_(c * 3 + layer * 31) * 40 + t * (3 + 4 * rnd_(c + 77 + layer * 9))) % (rows + tail + 4);
+        for (int i = 0; i < tail; i++) {
+          const int row = head - i;
+          if (row < 0 || row >= rows) continue;
+          uint32_t glyph = (uint32_t)(c * 131 + row * 17 + (i == 0 || (row + c) % 5 == 0 ? (int)(t * 3) : 0)) * 2654435761u;
+          glyph ^= glyph >> 13;
+          const uint8_t ink = ink_(i == 0 ? 5 : i < 3 ? 4 : i < tail * 2 / 3 ? 3 : 2);
+          for (int b = 0; b < 12; b++)
+            if (glyph >> b & 1) plot_(c * 4 + b % 3, row * 5 + b / 3, ink);
+        }
+      }
+    for (int x = 0; x < w; x += 2) plot_(x, floor + 3, ink_(3));
+  }
+
+  void warp_speed_() {
+    fill_(0, h, ink_(0));
+    const int cx = w / 2, cy = h * 2 / 5;
+    for (int i = 0; i < w * 3 / 4; i++) {
+      const float a = rnd_(i) * TAU_, f = fmodf(rnd_(i + 300) + t * (0.35f + 0.3f * rnd_(i + 100)), 1);
+      const float c = sine_(a + TAU_ / 4), s = sine_(a), far = 6 + f * f * w * 0.75f;
+      const int length = 1 + (int)(f * f * 13);
+      for (int k = 0; k < length; k++) plot_(cx + (int)(c * (far + k)), cy + (int)(s * (far + k)), ink_(f < 0.35f ? 2 : k > length / 2 ? 4 : 3));
+    }
+    fill_(floor - 2, h, ink_(5));                                                          // the bridge of the ship
+    fill_(floor - 2, floor - 1, ink_(6));
+    for (int y = 0; y < floor; y++) rect_(ox + (floor - y) / 14 - 2, y, 2, 1, ink_(6)), rect_(ox + cw - (floor - y) / 14, y, 2, 1, ink_(6));
+    for (int i = 0; i < w / 5; i++) {
+      const int blink = (int)(t * 2 + rnd_(i) * 9) % 4;
+      rect_(i * 5 + 2, floor + 3, 2, 1, ink_(blink == 0 ? 7 : blink == 1 ? 3 : 6));
+    }
+  }
+
+  void twin_suns_() {
+    const int horizon = floor - h / 7;
+    sky_(0, horizon);
+    disc_(w * 3 / 4, h / 4, h / 10.0f, ink_(2));
+    disc_(w * 9 / 10, h * 2 / 5, h / 14.0f, ink_(3));
+    fill_(horizon, h, ink_(6));
+    hills_(horizon + 4, h / 7.0f, 5, 2.5f, ink_(4));
+    hills_(floor, h / 10.0f, 4, 0.5f, ink_(5));
+    fill_(floor - 1, h, ink_(5));
+    const int x = ox + cw / 8, y = floor - 3;                                              // a round house
+    disc_(x, y, h / 9.0f, ink_(2));
+    rect_(x - h / 8, y + 1, h / 4, h / 9 + 1, ink_(5));
+    rect_(x - 1, y - 3, 3, 4, ink_(7));
+    rect_(x + h / 9 - 1, y - h / 5, 1, h / 5, ink_(7));
+    rect_(x + h / 9 - 2, y - h / 5, 3, 1, ink_(7));
+    const float roll = visit_(24, 11, 8);                                                  // a small droid
+    if (roll >= 0) {
+      static const char *const DROID[] = {"..222..", ".22722.", ".22222.", "..777..", ".23332.", "2322232", "2233322", ".22222.", nullptr};
+      art_(DROID, w + 2 - (int)(roll * (w + 12)), floor - 7);
+    }
+    for (int i = 0; i < w / 6; i++) rect_((int)(rnd_(i + 8) * w), floor + 1 + (int)(rnd_(i + 80) * (h - floor - 1)), 3, 1, ink_(6));
+  }
+
+  void bat_(int x, int y, uint8_t ink) {
+    const int flap = (int)(t * 6 + x / 4) % 2;
+    rect_(x - 1, y, 3, 2, ink);
+    for (int side = -1; side <= 1; side += 2) {
+      plot_(x + side * 2, y - flap, ink);
+      plot_(x + side * 3, y - flap * 2 + (flap ? 0 : 1), ink);
+    }
+  }
+  void haunted_house_() {
+    sky_(0, floor);
+    disc_(w / 4, h / 5, h / 9.0f, ink_(2));
+    const int x = ox + cw - cw / 4 - 1, y = floor - h / 2;
+    rect_(x, y + 8, cw / 4 - 1, h / 2, ink_(3));                                           // the house
+    for (int i = 0; i < 8; i++) rect_(x - 1 + i, y + 8 - i, cw / 4 + 1 - i * 2 > 1 ? cw / 4 + 1 - i * 2 : 1, 1, ink_(3));
+    rect_(x + cw / 4 - 5, y - 1, 3, 9, ink_(3));
+    const bool flicker = sine_(t * 9) > -0.8f || fmodf(t, 6) < 4.5f;
+    for (int i = 0; i < 4; i++) rect_(x + 3 + i % 2 * 6, y + 12 + i / 2 * 8, 3, 4, ink_(i == 1 && !flicker ? 5 : i == 2 ? 5 : 4));
+    fill_(floor - 2, h, ink_(5));
+    for (int i = 0; i < 2; i++) {                                                          // graves
+      const int gx = ox + 2 + i * 8;
+      rect_(gx, floor - 5 + i * 2, 5, 6, ink_(6));
+      rect_(gx + 1, floor - 6 + i * 2, 3, 1, ink_(6));
+      rect_(gx + 2, floor - 4 + i * 2, 1, 3, ink_(5));
+      rect_(gx + 1, floor - 3 + i * 2, 3, 1, ink_(5));
+    }
+    for (int i = 0; i < 3; i++) bat_((int)(fmodf(rnd_(i) * w + t * (5 + i * 2), w + 12)) - 6, h / 8 + i * 5 + (int)(3 * sine_(t * 2 + i)), ink_(3));
+    const float boo = visit_(17, 6);
+    if (boo >= 0) {
+      static const char *const SPIRIT[] = {"..666..", ".66666.", "6366366", "6666666", "6663666", "6666666", "66.6.66", nullptr};
+      art_(SPIRIT, ox + 2, floor - 6 - (int)(boo * floor));
+    }
+    for (int i = 0; i < w / 4; i++) plot_((int)(rnd_(i + 9) * w), floor + (int)(rnd_(i + 60) * (h - floor)), ink_(7));
+  }
+
+  void tower_(int x, int foot, int tw, int tall, int seed) {
+    rect_(x, foot - tall, tw, tall, ink_(3));
+    for (int i = 0; i <= tw / 2 + 1; i++) rect_(x - 1 + i, foot - tall - 1 - i * 2, tw + 2 - i * 2, 2, ink_(4));
+    for (int i = 0; i < tall / 5; i++)
+      if (rnd_(seed + i) > 0.25f) plot_(x + 1 + (int)(rnd_(seed + i + 20) * (tw - 2)), foot - tall + 2 + i * 5, ink_(5)), plot_(x + 1 + (int)(rnd_(seed + i + 20) * (tw - 2)), foot - tall + 3 + i * 5, ink_(5));
+  }
+  void wizard_castle_() {
+    const int lake = floor - 4;
+    sky_(0, lake);
+    stars_(w * h / 110, h / 2, ink_(7), ink_(2));
+    const int mx = w / 4, my = h / 6;
+    disc_(mx, my, h / 10.0f, ink_(2));
+    hills_(lake + 1, h / 5.0f, 6, 1.9f, ink_(6));
+    tower_(ox + cw - 6, lake, 5, h / 3, 3);
+    tower_(ox + cw - 14, lake, 6, h * 6 / 11, 11);
+    tower_(ox + cw - 20, lake, 5, h / 3, 23);
+    tower_(ox + 1, lake, 6, h / 3, 31);
+    tower_(ox + 8, lake, 4, h / 5, 41);
+    fill_(lake, h, ink_(4));
+    for (int i = 0; i < w / 3; i++)
+      if (sine_(t + i * 1.9f) > 0) rect_((int)(rnd_(i + 5) * w), lake + 1 + (int)(rnd_(i + 45) * (h - lake - 1)), 2 + i % 2, 1, ink_(i % 3 ? 6 : 5));
+    const float ride = visit_(20, 9, 3);                                                   // someone on a broom
+    if (ride >= 0) {
+      static const char *const BROOM[] = {"....44...", "...444...", "..4444.4.", "555444444", "555......", nullptr};
+      art_(BROOM, (int)(ride * (w + 14)) - 12, my - 2 + (int)(3 * sine_(t * 1.5f)));
+    }
+  }
+
+  void giant_ape_() {
+    sky_(0, floor);
+    disc_(w / 5, h * 2 / 5, h / 9.0f, ink_(2));
+    towers_(8, floor, 0.35f, 5, ink_(3), false);
+    const int x = ox + cw - cw / 5, top = h / 3;
+    rect_(x, top, cw / 6, floor - top, ink_(4));                                            // the tall one
+    rect_(x + 2, top - 3, cw / 6 - 4, 3, ink_(4));
+    for (int y = top + 3; y < floor - 2; y += 4)
+      for (int xx = x + 1; xx < x + cw / 6 - 1; xx += 2) plot_(xx, y, ink_((xx * 7 + y * 3) % 5 < 3 ? 5 : 3));
+    const bool angry = (int)(t * 2) % 2;
+    static const char *const APE[2][12] = {
+      {"6.........6", "66..666..66", ".6.62626.6.", ".666666666.", "...66666...", "..6666666..", "..6666666..", "...66.66...", nullptr},
+      {"....666....", "...62626...", ".666666666.", "66.66666.66", "6..66666..6", "66666666666", "..6666666..", "...66.66...", nullptr}};
+    art_(APE[angry], x + cw / 12 - 6, top - 11);
+    towers_(5, floor, 0.22f, 33, ink_(4), false);
+    fill_(floor - 1, h, ink_(4));
+    for (int xx = 3; xx < w; xx += 10) rect_(xx, floor + 3, 5, 1, ink_(5));
+    for (int i = 0; i < 2; i++) {                                                          // planes
+      static const char *const PLANE[] = {"7....77..", "77777777.", "777777777", "....77...", nullptr};
+      const float f = fmodf(t * 0.09f + i * 0.45f, 1);
+      art_(PLANE, i ? w + 4 - (int)(f * (w + 16)) : (int)(f * (w + 16)) - 10, h / 12 + i * 9 + (int)(2 * sine_(t + i * 2)), i);
+    }
+  }
+
+  void candy_land_() {
+    sky_(0, floor);
+    for (int i = 0; i < 1 + w / 40; i++) cloud_((int)(fmodf(i * 40 + t * 0.6f, w + 24)) - 12, h / 8 + i % 2 * 6, 3 + i % 2, ink_(2));
+    disc_(w / 3, floor + h / 6, h / 3.0f, ink_(4));
+    disc_(w * 3 / 4, floor + h / 5, h / 2.6f, ink_(6));
+    for (int i = 0; i < 2; i++) {                                                          // lollipops that turn
+      const int x = i ? ox + cw - 8 : ox + 8, y = h * 2 / 5 + i * 5, r = h / 9;
+      rect_(x, y, 1, floor - y, ink_(2));
+      disc_(x, y, r, ink_(i ? 7 : 3));
+      for (int k = 0; k < r * 4; k++) {
+        const float a = k * 0.42f + t, d = k * 0.25f;
+        plot_(x + iround(d * sine_(a + TAU_ / 4)), y + iround(d * sine_(a)), ink_(2));
+      }
+    }
+    const int c = ox + cw - 3;                                                             // a candy cane
+    for (int y = floor - h / 4; y < floor; y++) rect_(c, y, 2, 1, ink_(y / 2 % 2 ? 3 : 2));
+    rect_(c - 4, floor - h / 4 - 1, 5, 2, ink_(3));
+    rect_(c - 5, floor - h / 4, 2, 3, ink_(2));
+    fill_(floor - 1, h, ink_(5));
+    for (int x = 0; x < w; x++) plot_(x, floor - 2 + (int)(rnd_(x / 4) * 2), ink_(2));
+    for (int i = 0; i < w / 2; i++) rect_((int)(rnd_(i + 8) * w), floor + 1 + (int)(rnd_(i + 80) * (h - floor - 1)), 1 + i % 2, 1, ink_(3 + i % 5));
+  }
+
+  void aurora_() {
+    const int horizon = floor - 3;
+    sky_(0, horizon);
+    stars_(w * h / 80, horizon - 6, ink_(5), ink_(2));
+    for (int band = 0; band < 2; band++)
+      for (int x = ox; x < ox + cw; x++) {
+        const float a = x * 0.11f + t * (0.35f + band * 0.15f) + band * 2;
+        const int y = (int)(h * (0.13f + band * 0.14f) + 4 * sine_(a) + 2 * sine_(a * 2.3f)), tall = h / 6 + (int)(3 * sine_(x * 0.5f + t));
+        for (int k = 0; k < tall; k++)
+          if (k < 2 || (x * 3 + k * 5) % 7 > k * 7 / tall) plot_(x, y - k + tall / 2, ink_(k < tall / 3 ? 2 : k < tall * 2 / 3 ? 3 : 4));
+      }
+    hills_(horizon + 2, h / 6.0f, 6, 3.1f, ink_(6));
+    fill_(horizon, h, ink_(5));
+    const int x = ox + cw - cw / 7, r = h / 9;                                              // an igloo
+    for (int y = -r; y <= 0; y++) {
+      int half = r;
+      while (half * half + y * y > r * r) half--;
+      rect_(x - half, floor - 1 + y, half * 2 + 1, 1, ink_(y == -r || (y + r) % 3 == 2 ? 1 : 5));
+    }
+    rect_(x - 2, floor - 4, 4, 4, ink_(7));
+    static const char *const PENGUIN[] = {".000.", "05050", "00700", "05550", "05550", "05550", ".7.7.", nullptr};
+    art_(PENGUIN, ox + 3 + ((int)(t * 1.5f) % 2), floor - 6);
+    for (int i = 0; i < w / 6; i++) rect_((int)(rnd_(i + 8) * w), floor + 1 + (int)(rnd_(i + 80) * (h - floor - 1)), 3, 1, ink_(6));
+  }
+
+  void dinosaurs_() {
+    const int horizon = floor - 4;
+    sky_(0, horizon);
+    const int mx = w / 5, top = h / 3;
+    for (int y = top; y < horizon; y++) rect_(mx - 2 - (y - top) * 2 / 3, y, 5 + (y - top) * 4 / 3, 1, ink_(y < top + 3 ? 6 : 2));
+    for (int i = 0; i < 3; i++) {
+      const float f = fmodf(i / 3.0f + t * 0.05f, 1);
+      disc_(mx + (int)(f * 8), top - 2 - (int)(f * h / 4), 1.5f + 3 * f, ink_(7));
+    }
+    hills_(horizon + 2, h / 6.0f, 7, 0.9f, ink_(3));
+    // A long neck reaches over the trees
+    const int bx = ox + cw - 5, by = horizon - 4, nod = (int)(2 * sine_(t * 0.7f));
+    disc_(bx + 2, by, h / 8.0f, ink_(7));
+    for (int i = 0; i < h / 3; i++) rect_(bx - 4 - i / 5 + (i > h / 5 ? nod / 2 : 0), by - 2 - i, 4 - (i > h / 6), 1, ink_(7));
+    rect_(bx - 10 - h / 18 + nod / 2, by - 3 - h / 3 + (nod > 1), 8, 4, ink_(7));
+    plot_(bx - 6 - h / 18 + nod / 2, by - 2 - h / 3 + (nod > 1), ink_(1));
+    const float fly = visit_(18, 9);
+    if (fly >= 0) {
+      const int x = (int)(fly * (w + 20)) - 10, y = h / 9 + (int)(2 * sine_(t)), flap = (int)(t * 3) % 2;
+      rect_(x - 2, y, 7, 1, ink_(5));
+      rect_(x + 4, y - 1, 3, 1, ink_(5));
+      for (int k = 1; k < 5; k++) rect_(x, flap ? y - k : y + k, 4 - k / 2, 1, ink_(5));
+    }
+    fill_(floor - 1, h, ink_(4));
+    for (int side = 0; side < 2; side++)                                                    // ferns
+      for (int leaf = 0; leaf < 5; leaf++)
+        for (int k = 0; k < h / 7; k++) {
+          const int x = side ? ox + cw - 3 : ox + 3;
+          plot_(x + (leaf - 2) * k / 2, floor + 1 - k * (6 - abs(leaf - 2)) / 5 + (abs(leaf - 2) * k * k) / 40, ink_(5));
+          plot_(x + (leaf - 2) * k / 2 + 1, floor + 1 - k * (6 - abs(leaf - 2)) / 5 + (abs(leaf - 2) * k * k) / 40, ink_(5));
+        }
+    for (int i = 0; i < w / 4; i++) rect_((int)(rnd_(i + 8) * w), floor + 1 + (int)(rnd_(i + 80) * (h - floor - 1)), 2, 1, ink_(5));
+  }
+
+  // Beats to relax to
+  void rainy_window_() {
+    const int x0 = ox + 3, y0 = 3, ww = cw - 6, wh = floor - 14;
+    fill_(0, h, ink_(2));
+    sky_(y0, y0 + wh);
+    rect_(0, y0, x0, wh, ink_(2));
+    rect_(x0 + ww, y0, w, wh, ink_(2));
+    for (int i = 0; i < 7; i++) {
+      const int bw = ww / 7 + 1, tall = 6 + (int)(rnd_(i + 3) * wh / 2), x = x0 + i * ww / 7;
+      rect_(x, y0 + wh - tall, bw < x0 + ww - x ? bw : x0 + ww - x, tall, ink_(6));
+      for (int k = 0; k < tall / 3; k++)
+        if (rnd_(i * 9 + k) > 0.45f) plot_(x + 1 + (int)(rnd_(i * 5 + k) * (bw - 2)), y0 + wh - tall + 2 + k * 3, ink_(4));
+    }
+    for (int i = 0; i < ww * 2 / 3; i++) {
+      const int y = (int)(fmodf(rnd_(i + 40) + t * (0.7f + 0.5f * rnd_(i + 12)), 1) * wh);
+      rect_(x0 + (int)(rnd_(i) * ww), y0 + y, 1, y + 2 < wh ? 2 : 1, ink_(5));
+    }
+    rect_(x0 - 1, y0 - 1, ww + 2, 1, ink_(3));
+    rect_(x0 - 1, y0, 1, wh, ink_(3));
+    rect_(x0 + ww, y0, 1, wh, ink_(3));
+    rect_(x0 + ww / 2, y0, 1, wh, ink_(3));
+    const int sill = y0 + wh;
+    rect_(x0 - 3, sill, ww + 6, 2, ink_(3));
+    static const char *const CAT[] = {"4...4..", "44444..", "46464..", "44444..", ".44444.", ".444444", ".444444", nullptr};
+    art_(CAT, ox + 4, sill - 7);
+    const int tail = (int)(2 * sine_(t * 1.2f));
+    rect_(ox + 10, sill - 1, 3, 1, ink_(4));
+    plot_(ox + 13, sill - 1 - (tail > 0), ink_(4));
+    plot_(ox + 14, sill - 2 - tail, ink_(4));
+    const int px0 = ox + cw - 10;                                                           // a plant
+    rect_(px0, sill - 4, 5, 4, ink_(4));
+    for (int k = 0; k < 7; k++) plot_(px0 + 2, sill - 4 - k, ink_(7)), plot_(px0 + 2 - k / 2, sill - 5 - k, ink_(7)), plot_(px0 + 2 + k / 2, sill - 4 - k, ink_(7));
+    fill_(floor - 2, h, ink_(3));
+    fill_(floor + 2, floor + 3, ink_(2));
+  }
+
+  void farm_() {
+    const int horizon = floor - 5;
+    sky_(0, horizon);
+    for (int i = 0; i < 1 + w / 40; i++) cloud_((int)(fmodf(i * 38 + 10 + t * 0.6f, w + 24)) - 12, h / 8 + i % 2 * 5, 3, ink_(2));
+    disc_(ox + 7, h / 7, h / 14.0f, ink_(7));
+    hills_(horizon + 3, h / 6.0f, 6, 1.6f, ink_(5));
+    const int bw = cw / 4, x = ox + cw - bw, y = floor - h / 4 - 3;                          // the barn
+    rect_(x, y, bw, floor - y, ink_(3));
+    for (int i = 0; i < 6; i++) rect_(x - 1 + i, y - 1 - i, bw + 2 - 2 * i > 1 ? bw + 2 - 2 * i : 1, 1, ink_(4));
+    rect_(x + bw / 2 - 4, floor - 9, 8, 8, ink_(4));
+    for (int i = 0; i < 8; i++) plot_(x + bw / 2 - 4 + i, floor - 9 + i, ink_(2)), plot_(x + bw / 2 + 3 - i, floor - 9 + i, ink_(2));
+    for (int xx = ox - 1; xx < x - 1; xx += 5) rect_(xx, horizon - 2, 1, 6, ink_(2));             // a fence
+    rect_(ox, horizon - 1, x - ox - 1, 1, ink_(2));
+    rect_(ox, horizon + 1, x - ox - 1, 1, ink_(2));
+    fill_(floor - 1, h, ink_(6));
+    for (int xx = 1; xx < w; xx += 5) {
+      const int grown = (int)(rnd_(xx) * 3) + 1;
+      rect_(xx + 1, floor + 5 - grown, 1, grown, ink_(5));
+      rect_(xx, floor + 5 - grown, 3, 1, ink_(xx % 3 ? 5 : 7));
+    }
+    static const char *const HEN[2][8] = {{"..22...", ".7223..", "..2222.", "..22222", "...222.", "...7.7.", nullptr},
+                                          {".......", "..22...", ".7223..", "..22222", "..2222.", "..7.7..", nullptr}};
+    const float walk = fmodf(t * 0.04f, 2);
+    art_(HEN[(int)(t * 2) % 2], walk < 1 ? w - (int)(walk * (w + 8)) : (int)((walk - 1) * (w + 8)) - 8, floor - 4, walk >= 1);
+  }
+
+  void block_world_() {
+    sky_(0, floor);
+    rect_(w * 3 / 4, h / 10, h / 8, h / 8, ink_(3));                                       // everything is square here
+    for (int i = 0; i < 1 + w / 30; i++) {
+      const int x = (int)(fmodf(i * 34 + t * 0.6f, w + 30)) - 15;
+      rect_(x, h / 9 + i % 2 * 8, 13, 3, ink_(2));
+      rect_(x + 3, h / 9 + i % 2 * 8 - 2, 8, 2, ink_(2));
+    }
+    auto block = [&](int x, int y) {
+      rect_(x, y, 5, 5, ink_(5));
+      rect_(x, y, 5, 2, ink_(4));
+      plot_(x + 1, y + 2, ink_(4));
+      plot_(x + 3, y + 3, ink_(6));
+      plot_(x + 1, y + 4, ink_(6));
+    };
+    const float peek = visit_(19, 6, 6);                                                   // who is that?
+    if (peek >= 0) {
+      static const char *const FACE[] = {"44444444", "47444474", "47744774", "44477444", "44777744", "44777744", "44744744", "44444444", nullptr};
+      const int up = (int)(8 * sine_(peek * TAU_ / 2));
+      art_(FACE, ox + 1, floor - 11 - up + 2);
+    }
+    for (int x = ox % 5 - 5, n = 0; x < w; x += 5, n++) {
+      const int side = abs(x + 2 - w / 2), high = side > cw * 2 / 5 ? 2 : side > cw / 3 ? 1 : 0;
+      for (int k = high; k >= 0; k--) {
+        if (k == high) block(x, floor - 1 - k * 5);
+        else rect_(x, floor - 1 - k * 5, 5, 5, ink_(5)), plot_(x + 2, floor - k * 5, ink_(6));
+      }
+      rect_(x, floor + 4, 5, h - floor - 4, ink_(5));
+      plot_(x + n % 4, floor + 5, ink_(6));
+    }
+    const int tx = ox + cw - 6, foot = floor - 11;                                           // a tree
+    rect_(tx, foot - 8, 3, 8, ink_(6));
+    rect_(tx - 5, foot - 16, 13, 9, ink_(7));
+    rect_(tx - 2, foot - 20, 7, 4, ink_(7));
+    for (int i = 0; i < 12; i++) plot_(tx - 5 + (int)(rnd_(i) * 13), foot - 16 + (int)(rnd_(i + 30) * 9), ink_(4));
   }
 
   void blossom_(int x, int y, float r) {

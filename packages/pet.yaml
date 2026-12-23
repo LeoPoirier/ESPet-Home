@@ -115,6 +115,25 @@ select:
       - Forest
       - Desert
       - Underwater
+      - Overworld
+      - Dungeon
+      - Invaders
+      - Maze
+      - Falling blocks
+      - Volcano
+      - Synthwave
+      - Code rain
+      - Warp speed
+      - Twin suns
+      - Haunted house
+      - Wizard castle
+      - Giant ape
+      - Candy land
+      - Aurora
+      - Dinosaurs
+      - Rainy window
+      - Farm
+      - Block world
     lambda: return id(pet)->get_background();
     set_action:
       - lambda: id(pet)->set_background(x);
@@ -156,6 +175,28 @@ select:
       - Sleepy
       - Grumpy
       - Surprised
+      - Hearts
+      - Stars
+      - Dots
+      - Cat
+      - Button
+      - Crosses
+      - Wink
+      - Money
+      - Googly
+      - Hypno
+      - Anime
+      - Cyclops
+      - Red ninja
+      - Ghost
+      - Tired
+      - Glasses
+      - Cool
+      - 3D glasses
+      - Eye patch
+      - Robot
+      - Visor
+      - Monocle
     lambda: return id(pet)->get_eyes();
     set_action:
       - lambda: id(pet)->set_eyes(x);
@@ -175,6 +216,44 @@ select:
       - Top hat
       - Party
       - Santa
+      - Plumber
+      - Forest hero
+      - Mystery block
+      - Mushroom
+      - Invader
+      - Green gem
+      - Super hair
+      - Wizard
+      - Witch
+      - Fez
+      - Straw hat
+      - Galaxy buns
+      - Detective
+      - Adventurer
+      - Dark helmet
+      - Astronaut
+      - Pirate
+      - Cowboy
+      - Viking
+      - Chef
+      - Sombrero
+      - Graduate
+      - Propeller
+      - Bunny ears
+      - Cat ears
+      - Frog
+      - Rubber duck
+      - Flower
+      - Unicorn
+      - Pumpkin
+      - Alien antennae
+      - Halo
+      - Headphones
+      - Traffic cone
+      - Fried egg
+      - Arrow
+      - Ninja
+      - Toast
     lambda: return id(pet)->get_hat();
     set_action:
       - lambda: id(pet)->set_hat(x);

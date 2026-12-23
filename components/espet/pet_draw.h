@@ -134,7 +134,7 @@ class Renderer {
     place_(-9, -9, false, x, y);
     stamp_(GLINT, x, y, 2, 1, 0, true, 16, p.zoom);
 
-    const char *const *eyes = EYES[p.eyes < 0 ? look.eyes : p.eyes].rows;
+    const char *const *eyes = EYES[p.eyes < 0 || (p.eyes == CLOSED_EYES && EYES[look.eyes].worn) ? look.eyes : p.eyes].rows;
     place_(p.turn, 9 + p.lookY, true, x, y);
     stamp_(CHEEKS, x, y, 12, 1, p.angle, true, 16, p.zoom);
     place_(p.turn, 2 + p.lookY, true, x, y);
