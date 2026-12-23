@@ -3,7 +3,8 @@
 #   Screen  SCL  SDA  RES  DC  BLK  VCC  GND
 #   ESP     3    2    1    0   21   3V3  GND
 #
-# Your own file only needs your Wi-Fi, see docs/install.md. Anything you write there wins over this.
+# For installs that use this file as a package. For a new one, start from examples/install.yaml: it has the
+# hardware in your own YAML, where you can change it.
 substitutions:
   name: espet
   friendly_name: ESPet
@@ -66,17 +67,6 @@ light:
     disabled_by_default: true
     restore_mode: ALWAYS_ON
 
-# Dims the screen while the pet sleeps, unless you switched it off yourself
 espet:
-  on_sleep:
-    - if:
-        condition:
-          light.is_on: backlight
-        then:
-          - light.turn_on: {id: backlight, brightness: "${night_brightness}", transition_length: 5s}
-  on_wake:
-    - if:
-        condition:
-          light.is_on: backlight
-        then:
-          - light.turn_on: {id: backlight, brightness: 100%, transition_length: 1s}
+  backlight: backlight
+  night_brightness: ${night_brightness}

@@ -29,8 +29,9 @@ Everything stays on your local network. No cloud and no AI.
 ## What you need
 
 - Home Assistant, with the ESPHome Device Builder
-- An ESP32-C3
-- A 240x240 screen: square (ST7789) or round (GC9A01)
+- An ESP32. The install files are for the ESP32-C3.
+- A colour screen: a square ST7789 or a round GC9A01 of 240x240 are ready to use, and
+  [others](docs/install.md#other-boards-and-screens) need a few lines of YAML
 
 > **Status: early.** Developed with ESPHome 2026.12.2 and Home Assistant 2026.12.3, on an ESP32-C3 with
 > the square screen. The round one compiles, but nobody has tried it on a real screen yet.
@@ -52,8 +53,7 @@ never rely on it instead of a real alarm.
 
 ## What's next
 
-Hardware set up in your own YAML, a pet that repeats itself less, clearer documentation, and a background
-that follows the weather. See the [roadmap](docs/roadmap.md).
+A pet that is easier to live with, and more to see and to say. See the [roadmap](docs/roadmap.md).
 
 Ideas and problems are welcome in the [issues](https://github.com/LeoPoirier/ESPet-Home/issues).
 

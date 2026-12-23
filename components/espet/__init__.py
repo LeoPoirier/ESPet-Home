@@ -6,7 +6,7 @@ import zlib
 
 from esphome import automation
 import esphome.codegen as cg
-from esphome.components import display
+from esphome.components import display, light
 import esphome.config_validation as cv
 from esphome.core import CORE
 from esphome.const import (
@@ -39,6 +39,8 @@ CONF_EYES = "eyes"
 CONF_HAT = "hat"
 CONF_ROUND = "round"
 CONF_SCALE = "scale"
+CONF_BACKLIGHT = "backlight"
+CONF_NIGHT_BRIGHTNESS = "night_brightness"
 CONF_ANIMATION_INTERVAL = "animation_interval"
 CONF_PET_SIZE = "pet_size"
 CONF_GOOD_NEWS = "good_news"
@@ -143,6 +145,8 @@ def _weather(value):
 
 
 SCREEN_OPTIONS = (
+    CONF_BACKLIGHT,
+    CONF_NIGHT_BRIGHTNESS,
     CONF_ON_SLEEP,
     CONF_ON_WAKE,
     CONF_WELCOME,
@@ -170,6 +174,8 @@ def _screen_options_need_a_screen(config):
     for key in SCREEN_OPTIONS:
         if key in config and CONF_DISPLAY_ID not in config:
             raise cv.Invalid(f"'{key}' needs '{CONF_DISPLAY_ID}'", path=[key])
+    if CONF_NIGHT_BRIGHTNESS in config and CONF_BACKLIGHT not in config:
+        raise cv.Invalid(f"'{CONF_NIGHT_BRIGHTNESS}' needs '{CONF_BACKLIGHT}'", path=[CONF_NIGHT_BRIGHTNESS])
     return config
 
 
@@ -220,6 +226,8 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_ON_SLEEP): automation.validate_automation(single=True),
         cv.Optional(CONF_ON_WAKE): automation.validate_automation(single=True),
         cv.Optional(CONF_DISPLAY_ID): cv.use_id(display.Display),
+        cv.Optional(CONF_BACKLIGHT): cv.use_id(light.LightState),
+        cv.Optional(CONF_NIGHT_BRIGHTNESS): _percent(1, 100),
         cv.Optional(CONF_BEHAVIOUR): _name(BEHAVIOURS),
         cv.Optional(CONF_BACKGROUND): _name(BACKGROUNDS),
         cv.Optional(CONF_COLOR): _color,
@@ -353,6 +361,10 @@ async def to_code(config):
                 screen, config.get(CONF_SCALE, 0), config.get(CONF_ROUND, False)
             )
         )
+        if CONF_BACKLIGHT in config:
+            cg.add(var.set_backlight(await cg.get_variable(config[CONF_BACKLIGHT])))
+        if CONF_NIGHT_BRIGHTNESS in config:
+            cg.add(var.set_night_brightness(config[CONF_NIGHT_BRIGHTNESS] / 100))
         # The behaviour goes first: it brings a look, which the others then change
         for key in (CONF_BEHAVIOUR, CONF_COLOR, CONF_EYES, CONF_HAT, CONF_BACKGROUND):
             if key in config:

@@ -9,45 +9,16 @@ What may come next, most useful first. Nothing here has a date. Every idea has t
 
 ## 1. Your hardware, in your YAML
 
-Today the board, screen, pins and button are hidden in a board file. They should be in your own YAML, as
-normal ESPHome components that you can read and change in the Device Builder. That should be the
-default way to install, not a special case for "other boards".
+The board, the screen, the pins and the buttons are normal ESPHome components in your own YAML, which you can
+read and change in the Device Builder. See [Install](install.md#other-boards-and-screens).
 
-- [ ] **Microcontroller**: the usual `esp32:` part, for any ESP32 that can run it
-- [ ] **Screen**: the usual `spi:` and `display:` parts, with the model and the pins
-- [ ] **Buttons**: any ESPHome `binary_sensor`, which calls the pet's actions
-- [ ] **Touchscreen**, later: ESPHome's `touchscreen`, used in the same way
-- [ ] The board files become examples to copy, and dimming at night no longer depends on them
+- [x] **Microcontroller**: the usual `esp32:` part, for any ESP32 that can run it
+- [x] **Screen**: the usual `spi:` and `display:` parts, with the model and the pins
+- [x] **Buttons**: any ESPHome `binary_sensor`, which calls the pet's actions
+- [x] Dimming at night no longer depends on the board files
+- [ ] **Touchscreen**: ESPHome's `touchscreen` can already call the same actions. Try it on a real one, then
+  react to where you touch.
 - [ ] Try the round GC9A01 on a real screen, then a second microcontroller
-
-The part about the hardware could look like this:
-
-```yaml
-esp32:
-  variant: esp32c3
-
-spi:
-  clk_pin: GPIO4
-  mosi_pin: GPIO6
-
-display:
-  - platform: mipi_spi
-    id: screen
-    model: GC9A01A
-    cs_pin: GPIO7
-    dc_pin: GPIO5
-    reset_pin: GPIO10
-    update_interval: never      # the pet draws by itself
-
-binary_sensor:
-  - platform: gpio
-    name: Button
-    pin: {number: GPIO9, mode: INPUT_PULLUP, inverted: true, ignore_strapping_warning: true}
-    on_press:
-      - espet.press: pet
-```
-
-Colour screens come first. Black and white screens and e-paper would need another way of drawing.
 
 ## 2. Calmer and more reliable
 

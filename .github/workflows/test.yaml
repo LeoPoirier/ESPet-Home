@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [esp32-c3, round-gc9a01]
+        config: [examples/install, examples/install-round, examples/esp32-c3, tests/esp32-s3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,5 +43,10 @@ jobs:
       - run: pip install esphome==2026.12.2
       - name: Pretend Wi-Fi
         run: |
-          printf 'wifi_ssid: test\nwifi_password: test-password\n' > examples/secrets.yaml
-      - run: esphome compile examples/${{ matrix.example }}.yaml
+          printf 'wifi_ssid: test\nwifi_password: test-password\n' | tee examples/secrets.yaml > tests/secrets.yaml
+      - name: Use the code of this branch
+        if: contains(matrix.config, 'install')
+        run: |
+          python3 tools/use_local.py ${{ matrix.config }}.yaml > examples/local.yaml
+          mv examples/local.yaml ${{ matrix.config }}.yaml
+      - run: esphome compile ${{ matrix.config }}.yaml
