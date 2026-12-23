@@ -51,13 +51,12 @@ Colour screens come first. Black and white screens and e-paper would need anothe
 
 ## 2. Calmer and more reliable
 
-- [ ] **Repeat itself less**: after telling you something, skip it for a number of turns, and for more turns each
+- [x] **Repeat itself less**: after telling you something, skip it for a number of turns, and for more turns each
   time. Counted in turns, not in minutes. Emergencies keep repeating.
-- [ ] **Event time**: an option to make the sentence and its animation last longer
-- [ ] **No cheering for a dead sensor**: a sensor that stops answering is not a problem solved
-- [ ] **Missing sensors stay quiet**: they are only shown in "List all sensors". Perhaps one single mention for
-  smoke, gas and water sensors.
-- [ ] **Remember "got it"** after a restart
+- [x] **Event time**: an option to make the sentence and its animation last longer
+- [x] **No cheering for a dead sensor**: a sensor that stops answering is not a problem solved
+- [x] **Missing sensors stay quiet**: they are only shown in "List all sensors"
+- [x] **Remember "got it"** after a restart
 
 ## 3. Clearer documentation
 
