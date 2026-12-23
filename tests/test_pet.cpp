@@ -663,6 +663,35 @@ static void test_drawing() {
   }
 }
 
+// All rows of a drawing have the same length and known colours, and a hat that fits follows the ball
+static void test_art() {
+  for (auto &hat : HATS)
+    for (int r = 0; r < 44 && hat.rows[r] != nullptr; r++) {
+      CHECK(strlen(hat.rows[r]) == strlen(hat.rows[0]));
+      CHECK(strspn(hat.rows[r], ".bwodhlariyvgscpuneq") == strlen(hat.rows[r]));
+    }
+  for (auto &eyes : EYES)
+    for (int r = 0; r < 14 && eyes.rows[r] != nullptr; r++) CHECK(strlen(eyes.rows[r]) == strlen(eyes.rows[0]));
+
+  Look look;
+  while (strcmp(HATS[look.hat].name, "Astronaut")) look.hat++;
+  CHECK(HATS[look.hat].fits);
+  auto height = [&](float stretch) {
+    Renderer r(60, 60);
+    Pose p;
+    p.sy = stretch;
+    r.draw(look, p);
+    int n = 0;
+    for (int y = 0; y < r.h; y++) {
+      bool any = false;
+      for (int x = 0; x < r.w; x++) any |= r.row(y)[x] >= HAT_LINE && r.row(y)[x] <= HAT_ACCENT;
+      n += any;
+    }
+    return n;
+  };
+  CHECK(height(0.5f) < height(1) * 6 / 10 && height(0.5f) > height(1) * 4 / 10);
+}
+
 // Animations change the eyes, but glasses stay on and a cyclops never grows a second eye
 static void test_worn_eyes() {
   CHECK(!strcmp(EYES[CYCLOPS_LOOK].name, "Cyclops") && !strcmp(EYES[CLOSED_EYES].name, "Closed"));
@@ -822,6 +851,7 @@ int main(int argc, char **) {
   test_zen();
   test_drawing();
   test_worn_eyes();
+  test_art();
   test_outside();
   test_nobody_home();
   test_looking_ahead();

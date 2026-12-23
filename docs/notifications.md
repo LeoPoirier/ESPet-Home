@@ -24,7 +24,7 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 | `rain_in` | the same ones | open while it rains | |
 | `light_on` | any light | on while every person is away | |
 | `low_battery` | `battery` | below 10% | `good_batteries`, all above 20% |
-| `thirsty_plant` | soil sensors: `moisture` in %, or `humidity` if there is only that and the entity name has "soil" | below 25% | `good_plant` |
+| `thirsty_plant` | soil sensors: `moisture` in %, or `humidity` if there is only that and the entity name has "soil" | below 15% | `good_plant` |
 | `left_on` | anything labelled `espet_appliance` | on for an hour, or at once when everybody is out | |
 | `too_warm_inside` | a `temperature` labelled `espet_freezer` or `espet_fridge` | above -12 °C, above 9 °C | |
 | `rain_soon` | the same door and window sensors, and a weather entity with an **hourly** forecast | open for 2 minutes, and rain within an hour and a half | |

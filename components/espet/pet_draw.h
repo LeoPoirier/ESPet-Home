@@ -135,21 +135,51 @@ class Renderer {
     place_(-9, -9, false, x, y);
     stamp_(GLINT, x, y, 2, 1, 0, true, 16, p.zoom);
 
-    const char *const *eyes = EYES[eyesFor(look.eyes, p.eyes)].rows;
+    const Hat &hat = HATS[look.hat];
+    if (hat.fits) wear_(hat);                  // before the face, which looks out of it
+
+    const Eyes &chosen = EYES[look.eyes];
+    int eyes = eyesFor(look.eyes, p.eyes);
+    if (chosen.under >= 0) eyes = p.eyes < 0 || p.eyes == SUNGLASSES ? chosen.under : p.eyes;
     place_(p.turn, 9 + p.lookY, true, x, y);
     stamp_(CHEEKS, x, y, 12, 1, p.angle, true, 16, p.zoom);
     place_(p.turn, 2 + p.lookY, true, x, y);
-    stamp_(eyes, x, y, 8, 3, p.angle, true, 8, p.zoom);
+    stamp_(EYES[eyes].rows, x, y, strlen(EYES[eyes].rows[0]) / 2, 3 + EYES[eyes].up, p.angle, true, 14, p.zoom);
+    if (chosen.under >= 0) stamp_(chosen.rows, x, y, strlen(chosen.rows[0]) / 2, 3 + chosen.up, p.angle, true, 14, p.zoom);
     if (p.mouthW > 0.5f) mouth_(p);
     if (p.gum > 0.5f) gum_(p);
 
-    const Hat &hat = HATS[look.hat];
-    int rows = count_(hat.rows, 16);
-    if (rows) {
+    int rows = count_(hat.rows, 44);
+    if (rows && !hat.fits) {
       float a = (p.hatUpright ? 0 : p.angle) + p.hatAngle;
       place_(0, -RADIUS + hat.overlap, !p.hatUpright, x, y);
-      stamp_(hat.rows, x + p.hatX, y + p.hatY, strlen(hat.rows[0]) / 2, rows, a, false, 16, p.zoom);
+      stamp_(hat.rows, x + p.hatX, y + p.hatY, strlen(hat.rows[0]) / 2, rows, a, false, 44, p.zoom);
       if (fabsf(a) < 0.1f && p.hatY > -1) hatShadow_();
+    }
+  }
+
+  // A hat that goes around the ball: every screen pixel looks up its place on the resting ball, so the hat is
+  // squashed, melted and rolled in the same way
+  void wear_(const Hat &hat) {
+    const Pose &p = *p_;
+    const int rows = count_(hat.rows, 44), cols = strlen(hat.rows[0]);
+    const float top = -RADIUS + hat.overlap - rows, lift = p.hatY * 0.35f;
+    const bool turned = fabsf(sin_) > 0.02f || cos_ < 0;
+    const int32_t c = turned ? (int32_t)(cos_ * 65536) : 65536, s = turned ? (int32_t)(sin_ * 65536) : 0;
+    for (int y = 0; y < h; y++) {
+      const float v = (y - floor - iround(p.y + lift)) / p.sy + RADIUS;
+      if (!turned && (v < top - 1 || v > top + rows + 1)) continue;
+      const float wide = p.sx * flare_(v < -RADIUS ? -RADIUS : v);
+      const int mid = center + rowShift_(y) + iround(p.hatX * 0.35f), reach = (int)((turned ? rows : cols / 2 + 1) * wide) + 1;
+      const int32_t vf = (int32_t)(v * 256), step = (int32_t)(256 / wide);
+      for (int x = mid - reach < 0 ? 0 : mid - reach; x <= mid + reach && x < w; x++) {
+        const int32_t uf = (x - mid) * step;
+        const int col = (int)(((int64_t) uf * c + (int64_t) vf * s + (1 << 23)) >> 24) + cols / 2;
+        const int row = (int)(((int64_t) vf * c - (int64_t) uf * s + (1 << 23)) >> 24) - (int)top;
+        if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
+        const int ink = ink_(hat.rows[row][col]);
+        if (ink >= 0) at_(x, y) = ink;
+      }
     }
   }
 
@@ -203,6 +233,8 @@ class Renderer {
     palette[PINK]       = 0xFF9ECF;
     palette[ORANGE]     = 0xF2A03D;
     palette[BROWN]      = 0x8A5530;
+    palette[SCARLET]    = 0xFF1830;
+    palette[CYAN]       = 0x00D0FF;
   }
 
   static int count_(const char *const *rows, int maxRows) {
@@ -322,6 +354,8 @@ class Renderer {
       case 'p': return PINK;
       case 'u': return ORANGE;
       case 'n': return BROWN;
+      case 'e': return SCARLET;
+      case 'q': return CYAN;
       default:  return -1;
     }
   }

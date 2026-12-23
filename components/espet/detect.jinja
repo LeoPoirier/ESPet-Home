@@ -1,6 +1,6 @@
 {%- set temp_min, temp_max, co2_max, hum_min, hum_max, battery_min, open_after, ignore, chore, weather = 18, 25, 1000, 30, 70, 10, 600, 'espet_ignore', 'espet_chore', 'auto' -%}
 {%- set own = [] -%}
-{%- set plant_min, appliance_after = 25, 60 -%}
+{%- set plant_min, appliance_after = 15, 60 -%}
 {%- set outdoor = 'espet_outside' -%}
 {%- set outdoors = namespace(temps=[], entities=label_entities(outdoor)) -%}
 {%- for d in label_devices(outdoor) -%}{%- set outdoors.entities = outdoors.entities + device_entities(d) -%}{%- endfor -%}
