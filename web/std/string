@@ -1,0 +1,59 @@
+#pragma once
+#include "string.h"
+#include "vector"
+namespace std {
+class string {
+  vector<char> text_;                // always ends with a zero
+  void add_(const char *s, size_t n) {
+    text_.pop_back();
+    for (size_t i = 0; i < n; i++) text_.push_back(s[i]);
+    text_.push_back(0);
+  }
+
+ public:
+  static constexpr size_t npos = (size_t) -1;
+  string() { text_.push_back(0); }
+  string(const char *s) : string() { add_(s, strlen(s)); }
+  string(const string &o) = default;
+  string &operator=(const string &o) = default;
+  size_t size() const { return text_.size() - 1; }
+  bool empty() const { return size() == 0; }
+  const char *c_str() const { return text_.begin(); }
+  const char *begin() const { return c_str(); }
+  const char *end() const { return c_str() + size(); }
+  char &operator[](size_t i) { return text_[i]; }
+  char operator[](size_t i) const { return text_[i]; }
+  char &back() { return text_[size() - 1]; }
+  void clear() { *this = string(); }
+  void pop_back() { text_.erase(text_.end() - 2); }
+  string &operator+=(const string &o) { return add_(string(o).c_str(), o.size()), *this; }
+  string &operator+=(const char *s) { return add_(s, strlen(s)), *this; }
+  string &operator+=(char c) { return add_(&c, 1), *this; }
+  string substr(size_t from, size_t n = npos) const {
+    string s;
+    if (n > size() - from) n = size() - from;
+    s.add_(c_str() + from, n);
+    return s;
+  }
+  size_t find(const string &what, size_t from = 0) const {
+    const char *at = from > size() ? nullptr : strstr(c_str() + from, what.c_str());
+    return at ? at - c_str() : npos;
+  }
+  size_t find(char c, size_t from = 0) const {
+    for (; from < size(); from++)
+      if (text_[from] == c) return from;
+    return npos;
+  }
+  size_t find_first_of(const char *any, size_t from = 0) const {
+    for (; from < size(); from++)
+      for (const char *a = any; *a; a++)
+        if (text_[from] == *a) return from;
+    return npos;
+  }
+  string &replace(size_t at, size_t n, const string &by) { return *this = substr(0, at) += string(by) += substr(at + n); }
+  friend string operator+(string a, const string &b) { return a += b; }
+  friend string operator+(string a, const char *b) { return a += b; }
+  friend bool operator==(const string &a, const string &b) { return strcmp(a.c_str(), b.c_str()) == 0; }
+  friend bool operator==(const string &a, const char *b) { return strcmp(a.c_str(), b) == 0; }
+};
+}  // namespace std
