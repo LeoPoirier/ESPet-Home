@@ -25,6 +25,10 @@ jobs:
         run: python3 tests/test_names.py /tmp/test_pet
       - name: The questions to Home Assistant
         run: python3 tests/test_detect.py
+      - name: The simulator
+        run: |
+          sudo apt-get install -y clang lld
+          web/build.sh /tmp/pet.wasm
 
   firmware:
     runs-on: ubuntu-latest
