@@ -320,6 +320,11 @@ Try your changes on a computer, in a window. This needs SDL2:
 esphome run examples/host.yaml
 ```
 
+[`web`](web) is a page to try the pet in a browser, without a board. `web/build.sh` makes `pet.wasm` from the same code with clang, so new hats,
+backgrounds and sentences show up there by themselves. If the pet starts using a new function of the C++
+library, `web/std` may need it too. To see it, run `web/build.sh`, then `python3 -m http.server -d web`,
+and open http://localhost:8000.
+
 Run the tests:
 
 ```sh
@@ -347,7 +352,7 @@ The text font is the public domain 6x10 "misc-fixed" from
 - [x] Chores, such as finished laundry
 - [x] Install from GitHub with one short file
 - [x] Accept a request with the button
-- [ ] Ready-made firmware to flash from the browser, without the Device Builder
+- [x] A page to try the pet in the browser
 - [x] Good news, and sentences that don't repeat
 - [x] Thirsty plants
 - [ ] More notifications: energy use

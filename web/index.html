@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESPet-Home: try the pet</title>
+<meta name="description" content="A small pet that feels how your home is doing. Try it here, in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%2374DDB0' d='M2 1h4v1h1v4H6v1H2V6H1V2h1z'/><path fill='%2315131F' d='M2 3h1v2H2zM5 3h1v2H5z'/></svg>">
+<style>
+  :root {
+    --paper: #fffdf5; --ink: #2b2540; --wall: #2c2742; --stripe: #332d4d; --floor: #5c3d33; --plank: #4a3029;
+    --lamp: #ffe9a8; --mint: #74ddb0; --quiet: #6a6283; --px: 4px;
+  }
+  * { box-sizing: border-box; margin: 0 }
+  body { background: var(--paper); color: var(--ink); font: 19px/1.55 "Iosevka", "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace }
+  a { color: inherit; text-underline-offset: 4px }
+  :focus-visible { outline: var(--px) solid #ff7f66; outline-offset: 3px }
+  button, select, input { font: inherit; color: inherit }
+
+  /* The pet's room */
+  .room { color: var(--paper); background:
+      linear-gradient(var(--floor), var(--floor)) bottom / 100% 120px no-repeat,
+      repeating-linear-gradient(90deg, var(--wall) 0 40px, var(--stripe) 40px 80px);
+    border-bottom: 8px solid var(--plank); padding: 56px 5vw 72px }
+  .inside { max-width: 1500px; margin: auto; display: grid; grid-template-columns: minmax(320px, 600px) 1fr; gap: 72px; align-items: start }
+  .device { position: sticky; top: 32px }
+  .case { background: #15131f; padding: 28px; clip-path: polygon(0 16px,8px 16px,8px 8px,16px 8px,16px 0,calc(100% - 16px) 0,calc(100% - 16px) 8px,calc(100% - 8px) 8px,calc(100% - 8px) 16px,100% 16px,100% calc(100% - 16px),calc(100% - 8px) calc(100% - 16px),calc(100% - 8px) calc(100% - 8px),calc(100% - 16px) calc(100% - 8px),calc(100% - 16px) 100%,16px 100%,16px calc(100% - 8px),8px calc(100% - 8px),8px calc(100% - 16px),0 calc(100% - 16px)) }
+  canvas { display: block; width: 100%; image-rendering: pixelated; cursor: pointer }
+  .round .case { clip-path: circle(50%); padding: 24px }
+  .round canvas { clip-path: circle(50%) }
+  .under { display: flex; justify-content: space-between; gap: 16px; margin-top: 18px; color: var(--lamp) }
+  h1 { font-size: clamp(34px, 3.4vw, 58px); line-height: 1.12; font-weight: 700; letter-spacing: -.02em; max-width: 17ch }
+  .room p.lead { margin: 20px 0 36px; max-width: 54ch; font-size: 21px }
+
+  /* Choices */
+  fieldset { border: 0; padding: 0; margin: 0 0 26px }
+  legend { padding: 0 0 8px; color: var(--lamp) }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px }
+  .choices button { background: none; border: 2px solid #6b6390; padding: 6px 14px; cursor: pointer }
+  .choices button:hover { border-color: var(--paper) }
+  .choices button[aria-pressed=true] { background: var(--paper); color: var(--ink); border-color: var(--paper) }
+  .choices .color { width: 48px; height: 48px; padding: 0; background: var(--c); border: 4px solid var(--wall) }
+  .choices .color[aria-pressed=true] { background: var(--c); border-color: var(--paper); box-shadow: 0 0 0 4px var(--wall), 0 0 0 6px var(--paper) }
+  .pair { display: flex; flex-wrap: wrap; gap: 12px }
+  .room select, .room input[type=text] { background: var(--wall); border: 2px solid #6b6390; padding: 8px 12px; min-width: 200px }
+  .room .go { background: var(--mint); color: #15131f; border: 0; padding: 8px 20px; cursor: pointer }
+  .yaml { position: relative; background: #15131f; padding: 20px 24px; color: var(--lamp) }
+  .yaml pre { font: inherit; white-space: pre-wrap }
+  .yaml button { position: absolute; top: 12px; right: 12px; background: none; border: 2px solid #6b6390; padding: 4px 12px; cursor: pointer }
+
+  /* Under the room */
+  main { max-width: calc(1500px + 10vw); margin: auto; padding: 72px 5vw 96px }
+  h2 { font-size: clamp(28px, 2.4vw, 40px); line-height: 1.2; margin-bottom: 16px }
+  main > p { max-width: 68ch }
+  footer { border-top: 2px solid #e5dfcc; margin-top: 72px; padding-top: 24px; color: var(--quiet) }
+  @media (max-width: 1000px) { .inside { grid-template-columns: 1fr; gap: 40px } .device { position: static } }
+  @media (max-width: 520px) { .under { flex-direction: column } }
+</style>
+
+<header class="room">
+  <div class="inside">
+    <div class="device" id="device">
+      <div class="case"><canvas id="screen" width="240" height="240" tabindex="0" role="img" aria-label="The pet. Click to pet it."></canvas></div>
+      <div class="under"><span>Click it to pet it.</span><span id="said" aria-live="polite"></span></div>
+    </div>
+    <div>
+      <h1>It shivers when your kitchen is cold.</h1>
+      <p class="lead">ESPet lives on a small screen and feels how your home is doing, through Home Assistant.
+        This one runs the same code as the real one. Give it some trouble.</p>
+      <fieldset><legend>At home</legend>
+        <div class="pair"><select id="trouble" aria-label="What happens at home"></select>
+          <input type="text" id="room" value="kitchen" maxlength="20" aria-label="Where"></div></fieldset>
+      <fieldset><legend>Behaviour</legend><div class="choices" id="behaviour"></div></fieldset>
+      <fieldset><legend>Colour</legend><div class="choices" id="color"></div></fieldset>
+      <fieldset><legend>Hat</legend><div class="choices" id="hat"></div></fieldset>
+      <fieldset><legend>Eyes</legend><div class="choices" id="eyes"></div></fieldset>
+      <fieldset><legend>Background</legend><div class="choices" id="background"></div></fieldset>
+      <fieldset><legend>Animation, time and screen</legend>
+        <div class="pair"><select id="animation" aria-label="Animation"></select>
+          <div class="choices" id="more"><button id="night" aria-pressed="false">Night</button><button id="roundy" aria-pressed="false">Round screen</button></div></div></fieldset>
+      <form id="talk"><fieldset><legend>Make it say something</legend>
+        <div class="pair"><input type="text" id="words" maxlength="100" placeholder="Dinner is ready!" aria-label="What it says"><button class="go">Say it</button></div></fieldset></form>
+      <div class="yaml"><pre id="yaml"></pre><button id="copy">Copy</button></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <h2>Like it?</h2>
+  <p>The real one runs on an ESP32-C3 with a small screen. You install it with the ESPHome Device Builder:
+    <a href="https://github.com/LeoPoirier/ESPet-Home#install">how to install it</a>. Copy the YAML above to give it
+    the look you chose.</p>
+  <footer>Open source, MIT licence. <a href="https://github.com/LeoPoirier/ESPet-Home">Code and documentation on GitHub</a>. This page collects nothing.
+    It is a pet, not a safety device: never rely on it instead of a real alarm.</footer>
+</main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const KIND = {behaviour: 0, color: 1, eyes: 2, hat: 3, background: 4, animation: 5, trouble: 6};
+const TROUBLE = {too_cold: 'It is cold', too_hot: 'It is hot', stale_air: 'The air is stuffy', too_humid: 'It is damp', too_dry: 'It is dry',
+  left_open: 'A door is open', rain_in: 'It rains in', light_on: 'A light was left on', low_battery: 'A battery is low', chore: 'A chore is waiting',
+  thirsty_plant: 'A plant is thirsty', water_leak: 'Water leak!', smoke: 'Smoke!', gas: 'Gas!', carbon_monoxide: 'Carbon monoxide!',
+  good_temperature: 'The temperature is perfect', good_air: 'The air is fresh', good_humidity: 'The humidity is right', all_closed: 'All doors are closed',
+  good_batteries: 'All batteries are fine', good_plant: 'A plant is happy'};
+const WHERE = {chore: 'Laundry', thirsty_plant: 'Monstera', good_plant: 'Monstera', low_battery: 'Door sensor'};
+
+const {instance} = await WebAssembly.instantiateStreaming(fetch('pet.wasm'), {math: {sin: Math.sin, cos: Math.cos, exp: Math.exp}});
+const pet = instance.exports, now = () => performance.now() / 1000;
+pet.start(0, now());
+
+// Text goes in and out as UTF-8 that ends with a zero
+const read = at => { const m = new Uint8Array(pet.memory.buffer); return new TextDecoder().decode(m.slice(at, m.indexOf(0, at))); };
+const write = text => { const {written} = new TextEncoder().encodeInto(text, new Uint8Array(pet.memory.buffer, pet.text(), 255)); new Uint8Array(pet.memory.buffer)[pet.text() + written] = 0; };
+const names = kind => Array.from({length: pet.count(kind)}, (_, i) => read(pet.name(kind, i)));
+const words = name => { const w = name.replaceAll('_', ' '); return w[0].toUpperCase() + w.slice(1); };
+const yaml = name => name.toLowerCase().replaceAll(' ', '_');
+const COLORS = {Mint: '#74DDB0', Sky: '#5FB8F5', Lilac: '#B59BFF', Pink: '#FF9CC4', Coral: '#FF7F66', Sun: '#FFC94D', Snow: '#E4EBF2', Night: '#5A679E'};
+
+const looks = ['behaviour', 'color', 'hat', 'eyes', 'background'];
+for (const what of looks) names(KIND[what]).forEach((name, i) => {
+  const b = document.createElement('button');
+  if (what == 'color' && COLORS[name]) { b.className = 'color'; b.style.setProperty('--c', COLORS[name]); b.ariaLabel = b.title = name; }
+  else b.textContent = words(name);
+  b.onclick = () => { pet.set(KIND[what], i, now()); show(); };
+  $(what).append(b);
+});
+function show() {
+  for (const what of looks) [...$(what).children].forEach((b, i) => b.ariaPressed = i == pet.get(KIND[what]));
+  $('yaml').textContent = 'espet:\n' + looks.map(what => `  ${what}: ${yaml(read(pet.name(KIND[what], pet.get(KIND[what]))))}`).join('\n');
+}
+
+const troubles = names(6);
+$('trouble').append(new Option('Nothing special', -1), ...troubles.map((n, i) => new Option(TROUBLE[n] ?? words(n), i)));
+let where = 'kitchen';
+function happen() {
+  const name = troubles[$('trouble').value];
+  $('room').value = WHERE[name] ?? where;
+  write($('room').value); pet.room_is(); pet.set(6, +$('trouble').value, now());
+}
+$('trouble').onchange = happen;
+$('room').onchange = () => { if (!WHERE[troubles[$('trouble').value]]) where = $('room').value; write($('room').value); pet.room_is(); pet.set(6, -1, now()); pet.set(6, +$('trouble').value, now()); };
+
+$('animation').append(new Option('Play an animation...', ''), ...names(5).map((n, i) => new Option(n, i)));
+$('animation').onchange = e => { if (e.target.value !== '') pet.set(5, +e.target.value, now()); };
+const petting = names(5).indexOf('Petting');
+$('screen').onclick = () => pet.set(5, petting, now());
+$('screen').onkeydown = e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); pet.set(5, petting, now()); } };
+const toggle = (b, act) => b.onclick = () => { const on = b.ariaPressed != 'true'; b.ariaPressed = on; act(on); };
+toggle($('night'), on => pet.clock(on ? 2 : 15, now()));
+toggle($('roundy'), on => { pet.start(on ? 1 : 0, now()); $('device').classList.toggle('round', on); });
+$('talk').onsubmit = e => { e.preventDefault(); write($('words').value || $('words').placeholder); pet.say(now()); };
+$('copy').onclick = async () => { await navigator.clipboard.writeText($('yaml').textContent); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500); };
+
+pet.set(0, 0, now()); show();
+$('trouble').value = troubles.indexOf('too_cold'); happen();
+const paint = $('screen').getContext('2d');
+let last = 0, spoken = '';
+function frame(ms) {
+  requestAnimationFrame(frame);
+  if (ms - last < 32) return;               // 30 frames per second, like the board
+  last = ms;
+  const at = pet.draw(now());
+  paint.putImageData(new ImageData(new Uint8ClampedArray(pet.memory.buffer, at, 240 * 240 * 4), 240), 0, 0);
+  const line = read(pet.speech());
+  if (line != spoken) $('said').textContent = spoken = line;
+}
+requestAnimationFrame(frame);
+</script>
+</html>
