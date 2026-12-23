@@ -168,6 +168,7 @@ static void test_sentences() {
 
 // A sentence about a room or a thing says which one, and a behaviour doesn't use the same one for two occasions
 static void test_clear_sentences() {
+  Bubble square(120, false), round(120, true);
   for (auto &behaviour : SAYINGS) {
     std::set<std::string> all;
     for (int topic = 0; topic < TOPICS; topic++)
@@ -179,6 +180,11 @@ static void test_clear_sentences() {
         const bool isNew = all.insert(s).second || s == "...";      // the zen plant's silence
         if (!isNew) printf("Twice: %s\n", s.c_str());
         CHECK(isNew);
+        if (topic > HELLO)
+          for (auto *bubble : {&square, &round}) {
+            bubble->say(s, 0, 1);
+            CHECK(!bubble->truncated());
+          }
       }
   }
 }
@@ -664,6 +670,46 @@ static void test_varied() {
   for (int t : times) CHECK(t >= 8);
 }
 
+// It answers the doorbell at once, even asleep, but not during an emergency
+static void test_doorbell_and_music() {
+  for (float hour : {15.0f, 3.0f}) {
+    World w;
+    w.brain.setLinked(true);
+    w.brain.setReport(report({}, hour), w.now);
+    w.run(30);
+    w.seen.clear();
+    w.last = "";
+    w.brain.ring(w.now);
+    w.run(0.2f);
+    CHECK(!w.last.empty());
+    w.run(2);                                    // it takes a moment to get up
+    CHECK(w.seen.count(DOORBELL));
+    w.brain.setReport(report({{"smoke", "Kitchen", 0, 10}}, hour), w.now);
+    w.run(1);
+    w.seen.clear();
+    w.brain.ring(w.now);
+    w.run(5);
+    CHECK(!w.seen.count(DOORBELL));
+  }
+  World w;
+  w.brain.setLinked(true);
+  Report r = report();
+  r.music = true;
+  w.brain.setReport(r, w.now);
+  w.run(600);
+  CHECK(w.seen.count(DANCE) && w.spoken > 3 && w.spoken < 30);
+  // A battery that is only "low" gets the sentences without a number
+  for (int i = 0; i < 20; i++) {
+    w.brain.simulate(report(), w.now);
+    w.run(20);
+    w.brain.simulate(report({{"low_battery", "Remote", NAN, 0.5f}}), w.now);
+    w.run(0.1f);
+    CHECK(w.last.find("Remote") != std::string::npos && w.last.find("nan") == std::string::npos);
+  }
+  CHECK(esphome::espet::parse_report("3|13.5||21|music;;1;0|low_battery;Remote;nan;0.5", r));
+  CHECK(r.music && std::isnan(r.notifications[0].value));
+}
+
 static void test_zen() {
   World w;
   w.brain.behaviour = ZEN_PLANT;
@@ -892,6 +938,7 @@ int main(int argc, char **) {
   test_night();
   test_check();
   test_manual();
+  test_doorbell_and_music();
   test_zen();
   test_varied();
   test_drawing();

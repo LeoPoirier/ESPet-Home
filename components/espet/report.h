@@ -40,6 +40,7 @@ struct Report {
   float sun{NAN};                            // degrees above the horizon
   float power{NAN};                          // W, of what has the label espet_power
   std::string open;                          // a room with something open while it is dry
+  bool music{false};                         // music is playing somewhere
   bool out{false};                           // everybody is out. False if that isn't sure
 };
 
@@ -58,6 +59,7 @@ inline std::vector<std::string> split(const std::string &text, char by) {
 // The date comes the same way: "|date;;1224;0"
 // So does the exact time: "|time;;1798038600;0"
 // "|sun;;-12.5;0" is how high the sun is, "|out;;1;0" means that everybody is out.
+// "|music;;1;0" means that music is playing.
 // "|power;;1250;0" is in W, "|open;Bedroom;5;0" has something open while it is dry.
 // "|silent;Kitchen;too_cold;0" has the name of a notification in place of the value.
 // People come the same way: "|person;Alex;1;0" is home, "|person;Alex;0;0" is away.
@@ -97,6 +99,10 @@ inline bool parse_report(const std::string &text, Report &out) {
     }
     if (field[0] == "out") {
       report.out = field[2] == "1";
+      continue;
+    }
+    if (field[0] == "music") {
+      report.music = field[2] == "1";
       continue;
     }
     if (field[0] == "silent") {

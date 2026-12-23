@@ -12,7 +12,7 @@ enum Behaviour { COMPANION, DRAMA_QUEEN, ZEN_PLANT, VOICES, VARIED = VOICES, BEH
 enum Topic {
   // Notifications, in the same order as NOTIFICATION_INFO
   TOO_COLD, TOO_HOT, STALE, TOO_HUMID, TOO_DRY, LEFT_OPEN, RAIN_IN, LIGHT_ON, LOW_BATTERY, CHORE, THIRSTY,
-  LEFT_ON, WARM_INSIDE, RAIN_SOON, MUCH_POWER,
+  LEFT_ON, WARM_INSIDE, RAIN_SOON, MUCH_POWER, DUSTY, SMELLY,
   LEAK, SMOKE, GAS, MONOXIDE,
   GOOD_TEMP, GOOD_AIR, GOOD_HUMIDITY, ALL_CLOSED, GOOD_BATTERIES, GOOD_PLANT, NOTIFICATIONS,
   // Weather
@@ -21,7 +21,7 @@ enum Topic {
   XMAS = WEATHER_END, NEW_YEAR, HALLOWEEN, PARTY,
   // The rest
   GOT_IT,                         // you pressed the button during a notification
-  FIXED, NO_LINK, CHECKING, ALL_GOOD, HELLO, TOPICS
+  FIXED, NO_LINK, CHECKING, ALL_GOOD, HELLO, RANG, MUSIC, TOPICS
 };
 
 constexpr int MAX_LINES = 12;
@@ -104,6 +104,16 @@ const char *const SAYINGS[VOICES][TOPICS][MAX_LINES] = {
       "We're using a lot of power: {value}.", "{value}! Is everything on?",
       "The meter is running fast: {value}.", "{value} right now. Anything to switch off?",
       "Busy house! {value} at once.", "Could something wait? We're at {value}."},
+    { // Fine dust
+      "Achoo! There's fine dust in the {room}.", "{value} of fine dust in the {room}.",
+      "Did the toast burn in the {room}?", "The {room} air tickles my nose.",
+      "Extractor fan on in the {room}?", "Smoky in the {room}! What's cooking?",
+      "Let's rinse the {room} with fresh air.", "Candles in the {room}? My nose says so."},
+    { // Fumes (VOC)
+      "Something smells strong in the {room}.", "Fresh paint in the {room}?",
+      "The {room} needs a good airing.", "Were we cleaning the {room}?",
+      "My nose wrinkles in the {room}.", "Perfume, glue or paint? {room}!",
+      "Open up the {room} for a bit?"},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "The {room} is {value}, the perfect temperature.", "{value} in the {room}. Just right!",
@@ -206,7 +216,14 @@ const char *const SAYINGS[VOICES][TOPICS][MAX_LINES] = {
     { // Welcome home
       "Welcome home, {room}!", "{room}! You're back!", "I missed you, {room}!",
       "Yay, {room} is home!", "Hello {room}! Good day?", "There you are, {room}!",
-      "{room}! Tell me everything!", "The house is better with you, {room}."}},
+      "{room}! Tell me everything!", "The house is better with you, {room}."},
+    { // The doorbell
+      "Ding dong! Someone's at the door!", "We have a visitor!", "The doorbell! Is it a parcel?",
+      "Knock knock! Who's there?", "Quick, someone rang!", "Ooh, are we expecting anyone?",
+      "Can I come to the door too?"},
+    { // Music is playing
+      "I love this song!", "La la la!", "Turn it up a little?", "My feet can't stop! If I had any.",
+      "Dance with me!", "What a good tune.", "This one goes on my playlist.", "Boop, boop, tss!"}},
 
   { // ---------------------------------------------------------------- Drama queen
     { // Too cold
@@ -281,6 +298,15 @@ const char *const SAYINGS[VOICES][TOPICS][MAX_LINES] = {
       "{value}! Are we launching a ROCKET?", "{value}! The meter is SPINNING!",
       "My power bill! {value}!", "{value}! Think of my jewels!",
       "{value}! Is there a CONCERT I missed?", "Who is feeding a DRAGON?! {value}!"},
+    { // Fine dust
+      "ACHOO! The {room} is trying to POWDER me!", "{value} of dust! In MY {room}!",
+      "WHO burned the toast in the {room}?!", "The {room} is a VOLCANO!",
+      "Is the {room} being DEMOLISHED?!", "I'm wearing dust! In the {room}! DUST!",
+      "Fetch my veil! The {room} is FILTHY!"},
+    { // Fumes (VOC)
+      "What is that SMELL in the {room}?!", "POISON! In the {room}! Or paint!",
+      "The {room} stinks of cheap perfume!", "My delicate nose! {room}! WHY?!",
+      "Is the {room} a LABORATORY now?!", "I refuse to inhale the {room}!"},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "{value} in the {room}. Finally, LUXURY!", "The {room} is worthy of me. {value}.",
@@ -380,7 +406,15 @@ const char *const SAYINGS[VOICES][TOPICS][MAX_LINES] = {
     { // Welcome home
       "{room}! You ABANDONED me!", "{room}! I aged a THOUSAND years!", "At LAST, {room}! Bow!",
       "{room} LIVES! Rejoice!", "{room}! Where is my gift?!", "I wept for HOURS, {room}!",
-      "{room}! My audience returns!", "Never leave me again, {room}!"}},
+      "{room}! My audience returns!", "Never leave me again, {room}!"},
+    { // The doorbell
+      "The door! My FANS have found me!", "WHO dares ring?!", "Is it my GIFT? It must be my gift!",
+      "Announce me before you open!", "The door! And look at my HAIR!", "Hide me! Or present me! DECIDE!",
+      "If it's the press, I'm READY!"},
+    { // Music is playing
+      "They're playing MY song!", "Clear the floor! I DANCE!", "Finally, a soundtrack!",
+      "Watch and WEEP, ballerinas!", "The orchestra may continue.", "I was BORN for the stage!",
+      "Encore! For ME, not for them!"}},
 
   { // ---------------------------------------------------------------- Zen plant: few words, but always which room
     { // Too cold
@@ -425,6 +459,12 @@ const char *const SAYINGS[VOICES][TOPICS][MAX_LINES] = {
       "Rain comes. {room}.", "{room}. Open. Soon, rain.", "{room}. The sky darkens.", "Leaves turn. Close the {room}."},
     { // Much power
       "{value}. A fast river.", "{value}. Less is more.", "Much flows. {value}.", "{value}. The sun is free."},
+    { // Fine dust
+      "{room}. Ash on the leaf.", "{room}. {value}. Dust returns.", "{room}. Smoke has no roots.",
+      "Even dust rests. Not in the {room}.", "{room}. Rinse the air."},
+    { // Fumes (VOC)
+      "{room}. A strange flower.", "{room}. Not the smell of rain.", "{room}. Let it drift out.",
+      "The {room} wears perfume.", "{room}. Air, unmixed, is best."},
     {"WATER LEAK: {room}!"}, {"SMOKE: {room}!"}, {"GAS: {room}!"}, {"CARBON MONOXIDE: {room}!"},
     { // Good temperature
       "{room}. {value}. Good.", "{room}. Balance.", "{room}. Spring.", "{room}. {value}. Harmony.",
@@ -473,7 +513,11 @@ const char *const SAYINGS[VOICES][TOPICS][MAX_LINES] = {
     { // All good
       "Om.", "All is.", "Peace.", "Now.", "Nothing to add."},
     { // Welcome home
-      "{room}. Home.", "Welcome, {room}.", "{room} returns. Calm.", "Shoes off. Breathe, {room}.", "The door opens. {room}."}},
+      "{room}. Home.", "Welcome, {room}.", "{room} returns. Calm.", "Shoes off. Breathe, {room}.", "The door opens. {room}."},
+    { // The doorbell
+      "A bell. Someone.", "The gate sings.", "A visitor. Tea?", "Someone waits. Go gently.", "One ring. One guest."},
+    { // Music is playing
+      "Sway.. sway...", "Leaves listen too.", "The wind has a rhythm.", "I grow to this.", "Slow dance. Always."}},
 };
 
 }  // namespace pet_core

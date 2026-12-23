@@ -33,6 +33,8 @@ adds how all its turns were used.
 - **Good news** can be switched off in the settings.
 - **Someone comes home** after five minutes or more: it runs up to say hello, within a minute. This needs a
   person with a linked phone in **Settings > People**.
+- **Someone rings**: with `doorbell` set, it tells you at once, even while it sleeps.
+- **Music is playing**: it dances on some of the turns for something cute.
 - **It looks ahead**: when something is open and rain is coming within an hour and a half, that is a notification
   like the others. Switch it off with **Look ahead** on its web page, or `look_ahead: false`.
 - **From 22:00 to 8:00 it sleeps**, and only gets up for about one turn in four.
@@ -84,12 +86,15 @@ espet:
   temperature: {min: 18, max: 25}    # always in °C
   humidity: {min: 30, max: 70}
   co2: {max: 1000}
+  dust: {max: 35}          # fine dust (PM2.5) in µg/m³; one and a half times that for PM10
+  voc: {max: 3000}         # fumes in µg/m³; 1 ppb counts as 4.5
   battery: {min: 10}
   plants: {min: 15}        # soil moisture in %
   openings: {after: 10min}
   appliances: {after: 60min}
   look_ahead: true         # say that rain is coming when something is open
   power: {max: 3000, after: 15min}   # W. Needs the label espet_power, see Notifications
+  doorbell: event.front_door   # the event or binary_sensor of your doorbell, or a list
   weather: auto            # the first weather entity it finds, one of yours, or none
   ignore_label: espet_ignore
   chore_label: espet_chore

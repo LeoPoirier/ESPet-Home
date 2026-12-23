@@ -16,7 +16,7 @@ Everything stays on your local network. No cloud and no AI.
 - **Finds what to tell you by itself.** There is no list of sensors to fill in: it looks through the
   areas of your Home Assistant.
 - **Tells you what needs attention**: cold or stuffy rooms, open doors, thirsty plants, finished
-  laundry, a warm freezer, low batteries and [more](docs/notifications.md). It has good news too.
+  laundry, a warm freezer, low batteries, the doorbell and [more](docs/notifications.md). It has good news too.
 - **Takes "got it" for an answer.** Press the button and it leaves you alone about that for 4 hours.
 - **Has a character**: `companion`, `drama_queen`, `zen_plant` or a mix of them (`varied`), with its own
   patience and sentences.

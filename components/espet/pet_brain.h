@@ -30,6 +30,7 @@ const NotificationInfo NOTIFICATION_INFO[NOTIFICATIONS] = {
   {"chore", BIN_DAY, "%.0f"},           {"thirsty_plant", MELT, "%.0f%%"},
   {"left_on", STARTLED, "%.0f min"},    {"too_warm_inside", MELT, "%.0f\xC2\xB0"},
   {"rain_soon", RAIN, "%.0f min"},      {"high_power", STARTLED, "%.1f kW"},
+  {"dusty_air", SNEEZE, "%.0f \xC2\xB5g"}, {"fumes", STALE_AIR, "%.0f"},
             {"water_leak", STARTLED, "%.0f"},  {"smoke", STARTLED, "%.0f"},
   {"gas", STARTLED, "%.0f"},            {"carbon_monoxide", STARTLED, "%.0f"},
   // Good news
@@ -118,6 +119,8 @@ class Brain {
     rainAt_ = minutes < 0 ? -1 : now + minutes * 60;
     forecastAt_ = now;
   }
+  // Someone rings the doorbell
+  void ring(float now) { rang_ = true; rangAt_ = now; }
   void setLinked(bool linked) { linked_ = linked; }
   // Pretend this is what Home Assistant said, for testing. stopSimulating() goes back to reality.
   void simulate(const Report &r, float now) {
@@ -291,6 +294,15 @@ class Brain {
       return show_(PETTING, GOT_IT, {}, now, say);
     }
 
+    // The doorbell can't wait. Only an emergency is more important.
+    if (rang_) {
+      rang_ = false;
+      if (now - rangAt_ < 20 && !emergency_()) {
+        newsUntil_ = now + longer_(8);
+        return show_(DOORBELL, RANG, {"", "", NAN, 0}, now, say);
+      }
+    }
+
     // Someone came home. Only an emergency is more important.
     if (!arrived_.empty() && now - arrivedAt_ > 120) arrived_.clear();      // too late to say hello
     if (!arrived_.empty() && now >= newsUntil_ && !emergency_()) {
@@ -370,6 +382,8 @@ class Brain {
   Notification lastTold_;
   float toldAt_ = 0;
   bool thank_ = false;
+  bool rang_ = false;
+  float rangAt_ = 0;
   bool isQuiet_(const Notification &p, float now) const {
     for (auto &q : quiet_)
       if (q.key == keyOf_(p.kind, p.room) && clock_(now) < q.until && p.severity < 9) return true;
@@ -558,6 +572,10 @@ class Brain {
       show_(WEATHER_SHOWS[sky - SUNNY], sky, {"", "", r.outside, 0}, now, say);
       return used_(WEATHER);
     }
+    if (r.music && random_(now) % 2 == 0) {
+      show_(DANCE, MUSIC, {"", "", NAN, 0}, now, say);
+      return used_(CUTE);
+    }
     const Anim cute = cute_(now);
     note_("Something cute", cute);
     start_(cute, now);
@@ -622,7 +640,8 @@ class Brain {
   bool show_(Anim a, int topic, const Notification &p, float now, std::string &say) {
     const char *what = topic < GOOD_TEMP ? "Message" : topic < NOTIFICATIONS ? "Good news" : topic < WEATHER_END ? "The weather"
                        : topic < GOT_IT ? "Special day" : topic == GOT_IT ? "Got it" : topic == FIXED ? "Something is solved"
-                       : topic == NO_LINK ? "No answer from Home Assistant" : topic == HELLO ? "Welcome home" : "You asked how the house is";
+                       : topic == NO_LINK ? "No answer from Home Assistant" : topic == HELLO ? "Welcome home"
+                       : topic == RANG ? "The doorbell" : topic == MUSIC ? "Music is playing" : "You asked how the house is";
     std::string about = p.kind + (p.kind.empty() || p.room.empty() ? "" : ", ") + p.room;
     const Repeat *repeat = topic < LEAK ? repeatOf_(p) : nullptr;
     if (repeat != nullptr) {

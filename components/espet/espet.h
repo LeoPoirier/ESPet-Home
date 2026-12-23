@@ -87,6 +87,8 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
     this->power_max_ = max;
     this->power_after_ = after;
   }
+  /// Entities of doorbells: an event, or a binary_sensor
+  void add_doorbell(const char *entity) { this->doorbells_.push_back({entity, ""}); }
   void set_event_time(float seconds) { this->event_time_ = seconds; }  // how long it shows something, at least
   void set_snooze(float seconds) { this->snooze_ = seconds; }  // how long "got it" lasts
   /// Identifies the YAML options: changing them forgets what was saved on the device
@@ -175,6 +177,12 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   std::vector<pet_core::Birthday> birthdays_;
   float snooze_{4 * 3600};
   float event_time_{8};
+  struct Doorbell {
+    const char *entity;
+    std::string last;  // its last state
+  };
+  std::vector<Doorbell> doorbells_;
+  void on_doorbell_(Doorbell &doorbell, const std::string &state);
   void ask_forecast_();
   const char *forecast_entity_{""};
   const char *forecast_template_{""};
@@ -199,6 +207,7 @@ class ESPet : public PollingComponent, public api::CustomAPIDevice {
   Report report_;
   bool has_report_{false};
   bool linked_{false};
+  uint32_t linked_at_{0};
   uint8_t unanswered_{0};
   uint8_t retries_{0};  // seconds spent waiting for the first answer
   Trigger<std::string, std::string, float> report_trigger_;

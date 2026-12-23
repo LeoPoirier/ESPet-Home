@@ -64,6 +64,9 @@ CONF_REPEAT = "repeat"
 CONF_EVENT_TIME = "event_time"
 CONF_LOOK_AHEAD = "look_ahead"
 CONF_POWER = "power"
+CONF_DUST = "dust"
+CONF_VOC = "voc"
+CONF_DOORBELL = "doorbell"
 
 # Same names and order as in the pet_*.h files
 BEHAVIOURS = ["companion", "drama_queen", "zen_plant", "varied"]
@@ -166,7 +169,15 @@ def _weather(value):
     return value
 
 
+def _doorbell(value):
+    value = cv.entity_id(value)
+    if not value.startswith(("event.", "binary_sensor.")):
+        raise cv.Invalid("Use the event or the binary_sensor of your doorbell, such as event.front_door")
+    return value
+
+
 SCREEN_OPTIONS = (
+    CONF_DOORBELL,
     CONF_BACKLIGHT,
     CONF_NIGHT_BRIGHTNESS,
     CONF_OFF_WHEN_AWAY,
@@ -245,6 +256,13 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_APPLIANCES, default={}): cv.Schema(
             {cv.Optional(CONF_AFTER, default="60min"): cv.positive_time_period_seconds}
         ),
+        cv.Optional(CONF_DUST, default={}): cv.Schema(
+            {cv.Optional(CONF_MAX, default=35): cv.int_range(min=1, max=1000)}
+        ),
+        cv.Optional(CONF_VOC, default={}): cv.Schema(
+            {cv.Optional(CONF_MAX, default=3000): cv.int_range(min=1, max=100000)}
+        ),
+        cv.Optional(CONF_DOORBELL): cv.ensure_list(_doorbell),
         cv.Optional(CONF_WEATHER, default="auto"): _weather,
         cv.Optional(CONF_CHORE_LABEL, default="espet_chore"): _label,
         cv.Optional(CONF_IGNORE_LABEL, default="espet_ignore"): _label,
@@ -347,8 +365,9 @@ def build_template(config):
     )
     lines[1] = _own_names()
     lines[2] = (
-        "{%- set plant_min, appliance_after = "
-        f"{config[CONF_PLANTS][CONF_MIN]}, {config[CONF_APPLIANCES][CONF_AFTER].total_seconds // 60} -%}}"
+        "{%- set plant_min, appliance_after, dust_max, voc_max = "
+        f"{config[CONF_PLANTS][CONF_MIN]}, {config[CONF_APPLIANCES][CONF_AFTER].total_seconds // 60}, "
+        f"{config[CONF_DUST][CONF_MAX]}, {config[CONF_VOC][CONF_MAX]} -%}}"
     )
     return "".join(lines)
 
@@ -442,6 +461,9 @@ async def to_code(config):
         if CONF_POWER in config:
             power = config[CONF_POWER]
             cg.add(var.set_power(power[CONF_MAX], power[CONF_AFTER].total_seconds))
+        for doorbell in config.get(CONF_DOORBELL, []):
+            cg.add_define("USE_API_HOMEASSISTANT_STATES")
+            cg.add(var.add_doorbell(doorbell))
         if CONF_EVENT_TIME in config:
             cg.add(var.set_event_time(config[CONF_EVENT_TIME].total_seconds))
         look = [

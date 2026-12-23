@@ -21,6 +21,7 @@ espet:
   off_when_away: true
   repeat: {min: 3, max: 10}
   event_time: 10s
+  doorbell: [event.front_door, binary_sensor.back_door]
 
 # ---------- The board ----------
 esp32:

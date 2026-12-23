@@ -19,11 +19,13 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 |---|---|---|---|
 | `too_cold`, `too_hot` | `temperature`, or a thermostat if the room has none | below 18 °C, above 25 °C | `good_temperature` |
 | `stale_air` | `carbon_dioxide` | above 1000 ppm | `good_air`, below 800 ppm |
+| `dusty_air` | `pm25`, or `pm10` if the room has no `pm25` | above 35 µg/m³ (52 for `pm10`) | |
+| `fumes`: paint, glue, perfume | `volatile_organic_compounds`, `volatile_organic_compounds_parts` | above 3000 µg/m³, or about 670 ppb | |
 | `too_humid`, `too_dry` | `humidity` | above 70%, below 30% | `good_humidity` |
 | `left_open` | `door`, `window`, `garage_door`, `opening` | open for 10 minutes | `all_closed` |
 | `rain_in` | the same ones | open while it rains | |
 | `light_on` | any light | on while every person is away | |
-| `low_battery` | `battery` | below 10% | `good_batteries`, all above 20% |
+| `low_battery` | `battery`, in % or just "low" | below 10%, or low | `good_batteries`, all above 20% |
 | `thirsty_plant` | soil sensors: `moisture` in %, or `humidity` if there is only that and the entity name has "soil" | below 15% | `good_plant` |
 | `left_on` | anything labelled `espet_appliance` | on for an hour, or at once when everybody is out | |
 | `too_warm_inside` | a `temperature` labelled `espet_freezer` or `espet_fridge` | above -12 °C, above 9 °C | |
@@ -33,7 +35,8 @@ Everything comes from Home Assistant, about once a minute. A sensor counts when 
 | `water_leak` | `moisture`, wet or dry | at once | |
 | `smoke`, `gas`, `carbon_monoxide` | the type of that name | at once | |
 
-It also uses the **weather** entity, the **time**, and whether **people** are home.
+It also uses the **weather** entity, the **time**, and whether **people** are home. When **music** is playing on a
+media player it dances now and then, but not for films or television.
 
 It does not look at locks, covers and blinds, switches, motion or cameras. For anything
 that is not in the table, use a chore.
@@ -61,6 +64,7 @@ It changes nothing.
 | **Laundry, dishwasher, bin day** | Give the entity the label `espet_chore`. The pet reminds you, by the entity's name, while its state is `on`, `done`, `finished`, `complete`, `end` or `full`. A calendar is `on` during an event, so it works for bin day. |
 | **A forgotten oven or iron** | Give its switch, or the `power` sensor of its smart plug, the label `espet_appliance`. It counts after an hour, change that with `appliances: {after: 30min}`. When everybody is out it counts at once. A power sensor (above 10 W) only counts when everybody is out. |
 | **Power use** | Give the sensor with the total power of your home the label `espet_power`. It must be a `power` sensor, in W or kW, not `energy` in kWh. With several, it adds them up. Change the limit with `power: {max: 4000}`. |
+| **The doorbell** | Add `doorbell: event.front_door` under `espet:`, with the event or the `binary_sensor` of your doorbell. The pet tells you at once, also at night. For two, write `doorbell: [event.front_door, event.back_door]`. |
 | **A fridge or freezer** | Give its thermometer the label `espet_fridge` or `espet_freezer`. |
 | **Lights left on** | Assign the lights to areas, and link a phone to your person in **Settings > People**. While its state is `unknown`, the pet assumes someone is home. |
 | **Anything it should not mention** | The label `espet_ignore`, on an entity, a device or a whole area. |
@@ -80,5 +84,6 @@ over Wi-Fi.
 - The order depends on severity: 1 per 3 °C or 500 ppm over the limit (5 at most), 1 per 10% humidity,
   1 to 3 for an open door, 4 for rain coming in, 1 for a chore, 0.5 and up for a plant, 0.8 for a light, 0.5 for a battery,
   2 to 5 for a fridge, 2 for an appliance, or 4 when everybody is out, 1.5 for rain that is coming, 1 for power use,
+  1 per 100% over the limit for dust and fumes (3 at most),
   9 for a leak, 10 for smoke, gas and carbon monoxide.
 - Home Assistant sends up to 20 notifications, worst first, and up to 30 pieces of good news.

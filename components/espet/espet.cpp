@@ -24,6 +24,13 @@ void ESPet::setup() {
     this->screen_->brain.birthdays = this->birthdays_;
     this->screen_->brain.snooze = this->snooze_;
     this->screen_->brain.eventTime = this->event_time_;
+#ifdef USE_API_HOMEASSISTANT_STATES
+    for (size_t i = 0; i < this->doorbells_.size(); i++)
+      api::global_api_server->subscribe_home_assistant_state(
+          std::string(this->doorbells_[i].entity), optional<std::string>(),
+          std::function<void(StringRef)>(
+              [this, i](StringRef state) { this->on_doorbell_(this->doorbells_[i], state.str()); }));
+#endif
     this->screen_->brain.powerMax = this->power_max_;
     this->screen_->brain.powerAfter = this->power_after_;
     // Changing it in the YAML forgets what was chosen on the device
@@ -193,6 +200,18 @@ void ESPet::play(const std::string &animation) {
 void ESPet::press() {
   if (this->screen_ != nullptr && !this->screen_->brain.gotIt(seconds()))
     this->play("petting");
+}
+
+// The state of an event is when it happened last; a binary sensor is on for a moment
+void ESPet::on_doorbell_(Doorbell &doorbell, const std::string &state) {
+  if (state.empty() || state == "unknown" || state == "unavailable" || state == doorbell.last)
+    return;
+  doorbell.last = state;
+  // Home Assistant also sends it after connecting, which doesn't mean that someone rings now
+  if (state == "off" || !this->linked_ || millis() - this->linked_at_ < 5000)
+    return;
+  ESP_LOGD(TAG, "The doorbell rings: %s", doorbell.entity);
+  this->screen_->brain.ring(seconds());
 }
 
 void ESPet::hold(const std::string &animation) {
@@ -421,6 +440,7 @@ void ESPet::loop() {}
 void ESPet::check_link_() {
   bool linked = api::global_api_server->is_connected(true);
   if (linked && !this->linked_) {
+    this->linked_at_ = millis();
     this->retries_ = 0;
   } else if (linked && !this->has_report_ && ++this->retries_ <= 30) {
     if (this->retries_ % 5 == 3)  // the first question often comes before Home Assistant is ready
@@ -494,9 +514,10 @@ void ESPet::ask_(const char *text, const char *answer_to) {
 static std::string summary(const std::vector<Notification> &list) {
   std::string text;
   for (auto &n : list) {
-    char value[16];
-    snprintf(value, sizeof(value), "%g", n.value);
-    std::string item = (text.empty() ? "" : ", ") + n.kind + " " + (n.room.empty() ? "" : n.room + " ") + value;
+    char value[16] = "";  // a battery that is just "low" has none
+    if (!std::isnan(n.value))
+      snprintf(value, sizeof(value), " %g", n.value);
+    std::string item = (text.empty() ? "" : ", ") + n.kind + (n.room.empty() ? "" : " " + n.room) + value;
     if (text.size() + item.size() > 250)
       return text + "...";
     text += item;
