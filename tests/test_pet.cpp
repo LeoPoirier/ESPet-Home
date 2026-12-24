@@ -135,7 +135,7 @@ static void test_good_news() {
 // Every sentence fits in the bubble, and none comes back before the others had their turn
 static void test_sentences() {
   Bubble square(120, false), round(120, true);
-  for (int b = 0; b < BEHAVIOURS; b++)
+  for (int b = 0; b < VOICES; b++)
     for (int i = 0; i < NOTIFICATIONS; i++) {
       World w;
       w.brain.behaviour = b;
@@ -164,6 +164,29 @@ static void test_sentences() {
         CHECK(!bubble.truncated());
       }
     }
+}
+
+// A sentence about a room or a thing says which one, and a behaviour doesn't use the same one for two occasions
+static void test_clear_sentences() {
+  Bubble square(120, false), round(120, true);
+  for (auto &behaviour : SAYINGS) {
+    std::set<std::string> all;
+    for (int topic = 0; topic < TOPICS; topic++)
+      for (int i = 0; i < MAX_LINES && behaviour[topic][i] != nullptr; i++) {
+        const std::string s = behaviour[topic][i];
+        const bool wholeHome = topic >= NOTIFICATIONS || topic == MUCH_POWER || topic == ALL_CLOSED || topic == GOOD_BATTERIES;
+        if (!wholeHome && s.find("{room}") == std::string::npos) printf("Which one? %s\n", s.c_str());
+        CHECK(wholeHome || s.find("{room}") != std::string::npos);
+        const bool isNew = all.insert(s).second || s == "...";      // the zen plant's silence
+        if (!isNew) printf("Twice: %s\n", s.c_str());
+        CHECK(isNew);
+        if (topic > HELLO)
+          for (auto *bubble : {&square, &round}) {
+            bubble->say(s, 0, 1);
+            CHECK(!bubble->truncated());
+          }
+      }
+  }
 }
 
 static void test_seasons() {
@@ -621,6 +644,72 @@ static void test_manual() {
   CHECK(w.brain.player.current() == PETTING);
 }
 
+// Varied uses the sentences of all three
+static void test_varied() {
+  World w;
+  w.brain.behaviour = VARIED;
+  w.brain.setLinked(true);
+  int times[VOICES] = {};
+  for (int n = 0; n < 60; n++) {
+    w.brain.simulate(report(), w.now);
+    w.run(20);
+    w.last = "";
+    w.brain.simulate(report({{"too_cold", "Office", 14, 2}}), w.now);
+    w.run(0.1f);
+    int voice = -1;
+    for (int b = 0; b < VOICES; b++)
+      for (int i = 0; i < MAX_LINES && SAYINGS[b][TOO_COLD][i] != nullptr; i++) {
+        std::string s = SAYINGS[b][TOO_COLD][i];
+        if (s.find("{room}") != std::string::npos) s.replace(s.find("{room}"), 6, "Office");
+        if (s.find("{value}") != std::string::npos) s.replace(s.find("{value}"), 7, "14\xC2\xB0" "C");
+        if (s == w.last) voice = b;
+      }
+    CHECK(voice >= 0);
+    if (voice >= 0) times[voice]++;
+  }
+  for (int t : times) CHECK(t >= 8);
+}
+
+// It answers the doorbell at once, even asleep, but not during an emergency
+static void test_doorbell_and_music() {
+  for (float hour : {15.0f, 3.0f}) {
+    World w;
+    w.brain.setLinked(true);
+    w.brain.setReport(report({}, hour), w.now);
+    w.run(30);
+    w.seen.clear();
+    w.last = "";
+    w.brain.ring(w.now);
+    w.run(0.2f);
+    CHECK(!w.last.empty());
+    w.run(2);                                    // it takes a moment to get up
+    CHECK(w.seen.count(DOORBELL));
+    w.brain.setReport(report({{"smoke", "Kitchen", 0, 10}}, hour), w.now);
+    w.run(1);
+    w.seen.clear();
+    w.brain.ring(w.now);
+    w.run(5);
+    CHECK(!w.seen.count(DOORBELL));
+  }
+  World w;
+  w.brain.setLinked(true);
+  Report r = report();
+  r.music = true;
+  w.brain.setReport(r, w.now);
+  w.run(600);
+  CHECK(w.seen.count(DANCE) && w.spoken > 3 && w.spoken < 30);
+  // A battery that is only "low" gets the sentences without a number
+  for (int i = 0; i < 20; i++) {
+    w.brain.simulate(report(), w.now);
+    w.run(20);
+    w.brain.simulate(report({{"low_battery", "Remote", NAN, 0.5f}}), w.now);
+    w.run(0.1f);
+    CHECK(w.last.find("Remote") != std::string::npos && w.last.find("nan") == std::string::npos);
+  }
+  CHECK(esphome::espet::parse_report("3|13.5||21|music;;1;0|low_battery;Remote;nan;0.5", r));
+  CHECK(r.music && std::isnan(r.notifications[0].value));
+}
+
 static void test_zen() {
   World w;
   w.brain.behaviour = ZEN_PLANT;
@@ -833,6 +922,7 @@ int main(int argc, char **) {
   test_notifications();
   test_good_news();
   test_sentences();
+  test_clear_sentences();
   test_seasons();
   test_welcome();
   test_got_it();
@@ -848,7 +938,9 @@ int main(int argc, char **) {
   test_night();
   test_check();
   test_manual();
+  test_doorbell_and_music();
   test_zen();
+  test_varied();
   test_drawing();
   test_worn_eyes();
   test_art();

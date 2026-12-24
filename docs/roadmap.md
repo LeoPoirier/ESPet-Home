@@ -17,7 +17,8 @@ What may come next, most useful first. Nothing here has a date. Every idea has t
 
 ## Later
 
-- [ ] **Sensors on the pet**, to feel the room it is in
+- [ ] **Sensors on the pet**: a second button to feed it, a motion sensor to shake it around, and a light sensor to
+  dim the screen, with sunglasses when it is bright and a flashlight when it is dark
 - [ ] **Actions in Home Assistant** to make it talk or play an animation, without YAML on the pet
 - [ ] **Other languages**
 
@@ -53,6 +54,11 @@ your own YAML, which you can read and change in the Device Builder. See [Install
 
 - [x] **A living background**, which follows the real weather and the time of day
 - [x] **Cosmetic overload**: 22 more backgrounds, 38 hats and 22 pairs of eyes. [See them all](looks.md)
+- [x] **Clearer and more varied sentences**: it always says which room, and the zen plant has more to say
+- [x] **A varied character**, which mixes the sentences of the three others
+- [x] **Fine dust and fumes** (VOC), batteries that are just "low", and dancing to music, without any setup
+- [x] **Garage doors and gates** left open, without mixing them up with blinds
+- [x] **The doorbell**, announced at once, with one line of YAML
 - [x] **An animation for each weather**: a cloud ride, stargazing, thunder, a snow day, fog, wind...
 - [x] **Look ahead**: "Rain is coming and a window is open." With a switch to turn it off.
 - [x] **Energy**: says so when your home uses a lot of power. Only consumption, with one label and one limit.

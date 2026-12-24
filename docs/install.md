@@ -148,7 +148,8 @@ parts below matter to the pet.
 | `espet:` | `round: true` for a round screen | |
 
 **Which screens?** Colour screens that the `mipi_spi` platform knows, such as ILI9341, ST7789, ST7796 and
-GC9A01, and many boards with a screen built in. Square, tall and wide ones all work. If the colours look like
+GC9A01, and many boards with a screen built in. Square, tall and wide ones all work: choose a size in the
+[simulator](https://leopoirier.github.io/ESPet-Home/) to see how the pet looks on it. If the colours look like
 a negative, change `invert_colors`.
 
 - Some touch and AMOLED screens only accept blocks of a certain size. They may show stripes.

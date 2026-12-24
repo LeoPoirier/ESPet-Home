@@ -148,7 +148,7 @@ class Answer:
             kind, room, value, severity = item.split(";")
             if kind == "silent":
                 self.silent.add((value, room))
-            elif kind in ("date", "time", "out", "sun", "open", "power", "person"):  # facts, not notifications
+            elif kind in ("date", "time", "out", "sun", "open", "power", "music", "person"):  # facts, not notifications
                 self.facts[kind, room] = float(value)
             elif float(severity) > 0:
                 self.order.append(kind)

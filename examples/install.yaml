@@ -22,7 +22,7 @@ external_components:
     components: [espet]
 
 espet:
-  behaviour: companion      # companion, drama_queen, zen_plant
+  behaviour: companion      # companion, drama_queen, zen_plant, varied
   background: room          # plain, room, meadow, beach, space, winter, cyberpunk, sakura,
                             # forest, desert, underwater, or outside: your weather and time of day
                             # Many more in docs/looks.md

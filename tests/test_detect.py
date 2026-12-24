@@ -257,6 +257,36 @@ class Openings(unittest.TestCase):
         self.assertNotIn(("all_closed", ""), home.report().good)
 
 
+class Covers(unittest.TestCase):
+    def cover(self, kind, state="open", minutes=20, home=None):
+        more = {"device_class": kind} if kind else {}
+        return (home or Home()).add(f"cover.{kind}", state, "Garage", minutes=minutes, **more)
+
+    def test_doors_but_no_blinds(self):
+        for kind in ("garage", "gate", "door"):
+            with self.subTest(kind):
+                self.assertEqual(self.cover(kind).report().notifications["left_open", "Garage"][0], 20)
+                self.assertFalse(self.cover(kind, minutes=5).report().notifications)
+                self.assertEqual(self.cover(kind, "closed").report().good["all_closed", ""], 1)
+                self.assertIn(f"Garage | {kind} | open", self.cover(kind).details())
+        for kind in ("blind", "shutter", "shade", "curtain", "awning", "window", "damper", None):
+            with self.subTest(kind):
+                answer = self.cover(kind).report()
+                self.assertEqual((answer.rooms, answer.notifications, answer.good), (0, {}, {}))
+                self.assertFalse(self.cover(kind, "unavailable").report().silent)
+
+    def test_rain(self):
+        rain = lambda: Home().add("weather.town", "rainy", temperature=9)
+        self.assertEqual(self.cover("garage", minutes=1, home=rain()).report().order, ["rain_in"])
+        self.assertFalse(self.cover("gate", minutes=1, home=rain()).report().notifications)  # it is outside
+        self.assertEqual(self.cover("gate", home=rain()).report().order, ["left_open"])
+        self.assertNotIn(("open", "Garage"), self.cover("gate").report().facts)
+
+    def test_silent(self):
+        for kind in ("garage", "gate"):
+            self.assertIn(("left_open", "Garage"), self.cover(kind, "unavailable").report().silent)
+
+
 class Lights(unittest.TestCase):
     def home(self, *people):
         home = Home().add("light.office", "on", "Office")
@@ -331,6 +361,49 @@ class Plants(unittest.TestCase):
         self.assertEqual(set(home.report().good), {("good_plant", "Basil")})
 
 
+class BadAir(unittest.TestCase):
+    def test_dust(self):
+        for kind, value, expected in (("pm25", 35, None), ("pm25", 70, 1), ("pm10", 52, None), ("pm10", 105, 1)):
+            with self.subTest(f"{kind} {value}"):
+                found = sensor(Home(), "Kitchen", kind, value).report().notifications
+                self.assertEqual(found, {("dusty_air", "Kitchen"): (value, expected)} if expected else {})
+        home = sensor(sensor(Home(), "Kitchen", "pm25", 5), "Kitchen", "pm10", 500)
+        self.assertFalse(home.report().notifications)  # the finest dust counts
+
+    def test_fumes_in_every_unit(self):
+        voc, parts = "volatile_organic_compounds", "volatile_organic_compounds_parts"
+        for kind, value, unit, bad in ((voc, 2900, "µg/m³", False), (voc, 6000, "µg/m³", True), (voc, 0.5, "mg/m³", False),
+                                       (voc, 6, "mg/m³", True), (parts, 300, "ppb", False), (parts, 1500, "ppb", True),
+                                       (parts, 0.3, "ppm", False), (parts, 1.5, "ppm", True)):
+            with self.subTest(f"{value} {unit}"):
+                found = sensor(Home(), "Office", kind, value, unit=unit).report().notifications
+                self.assertEqual(set(found), {("fumes", "Office")} if bad else set())
+
+    def test_no_praise_for_dusty_air(self):
+        home = sensor(Home(), "Office", "carbon_dioxide", 500)
+        self.assertIn(("good_air", "Office"), home.report().good)
+        self.assertNotIn(("good_air", "Office"), sensor(home, "Office", "pm25", 90).report().good)
+
+    def test_silent(self):
+        for kind, expected in (("pm25", "dusty_air"), ("volatile_organic_compounds_parts", "fumes")):
+            answer = sensor(Home(), "Office", kind, "unavailable").report()
+            self.assertEqual(answer.silent, {(expected, "Office")})
+
+
+class Music(unittest.TestCase):
+    def playing(self, state="playing", content="music", **more):
+        return ("music", "") in Home().add("media_player.box", state, media_content_type=content, **more).report().facts
+
+    def test_only_music(self):
+        self.assertTrue(self.playing())
+        self.assertFalse(self.playing("paused"))
+        self.assertFalse(self.playing(content="tvshow"))
+        self.assertFalse(self.playing(labels=[IGNORE]))
+        self.assertFalse(("music", "") in Home().add("media_player.tv", "playing").report().facts)
+        home = Home().add("media_player.box", "playing", media_content_type="music")
+        self.assertIn("Music: media_player.box", home.details())
+
+
 class Rest(unittest.TestCase):
     def test_emergencies_first(self):
         home = opening(Home(), "Cellar", kind="moisture")
@@ -343,6 +416,19 @@ class Rest(unittest.TestCase):
         self.assertIn(("low_battery", "Door sensor"), home.report().notifications)
         home = sensor(Home(), "Hall", "battery", 64)
         self.assertEqual(home.report().good, {("good_batteries", ""): 64})
+
+    def test_battery_that_is_only_low(self):
+        def home(state):
+            return Home().add("binary_sensor.remote", state, "Hall", device="Remote", device_class="battery")
+
+        found = home("on").report().notifications
+        self.assertEqual(set(found), {("low_battery", "Remote")})
+        self.assertNotEqual(*[found["low_battery", "Remote"][0]] * 2)  # not a number
+        self.assertFalse(home("off").report().notifications)
+        both = sensor(home("on"), "Hall", "battery", 50, device="Remote")
+        self.assertFalse(both.report().notifications)  # the percentage knows better
+        other = sensor(home("on"), "Hall", "battery", 90, device="Lamp")
+        self.assertNotIn(("good_batteries", ""), other.report().good)
 
     def test_chores(self):
         home = Home().add("sensor.washer", "Finished", labels=["espet_chore"], friendly_name="Laundry")

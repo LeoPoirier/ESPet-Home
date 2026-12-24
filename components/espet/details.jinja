@@ -1,15 +1,16 @@
 {%- set ignore, chore, battery_min = 'espet_ignore', 'espet_chore', 10 -%}
 {%- set own = [] -%}
 {%- set outdoor = 'espet_outside' -%}
-{%- set types = ['temperature', 'carbon_dioxide', 'humidity', 'battery', 'door', 'window', 'garage_door', 'opening', 'smoke', 'gas', 'carbon_monoxide', 'moisture'] -%}
+{%- set numbers = ['temperature', 'carbon_dioxide', 'humidity', 'battery', 'moisture', 'pm25', 'pm10', 'volatile_organic_compounds', 'volatile_organic_compounds_parts'] -%}
+{%- set yes_no = ['door', 'window', 'garage_door', 'opening', 'smoke', 'gas', 'carbon_monoxide', 'moisture', 'battery'] -%}
 {%- set weather_devices = states.weather | map(attribute='entity_id') | map('device_id') | select('string') | list -%}
 {%- set ns = namespace(used=[], unused=[]) -%}
-{%- for s in (states.sensor | list + states.binary_sensor | list + states.climate | list + states.light | list) -%}
+{%- for s in (states.sensor | list + states.binary_sensor | list + states.climate | list + states.light | list + states.cover | list) -%}
 {%- set e = s.entity_id -%}
 {%- set kind = s.attributes.device_class | default('') -%}
 {%- set soil = 'soil' in e and (device_entities(device_id(e)) if device_id(e) else []) | select('match', 'sensor[.]') | map('state_attr', 'device_class') | select('eq', 'moisture') | list | count == 0 -%}
 {%- set binary = s.domain == 'binary_sensor' -%}
-{%- set wanted = s.domain in ['climate', 'light'] or (kind in types[:4] + ['moisture'] and not binary) or (kind in types[4:] and binary) -%}
+{%- set wanted = s.domain in ['climate', 'light'] or (kind in numbers and not binary) or (kind in yes_no and binary) or (s.domain == 'cover' and kind in ['garage', 'gate', 'door']) -%}
 {%- set untyped = s.domain == 'sensor' and not kind and s.attributes.unit_of_measurement | default('') in ['°C', '°F', 'ppm'] -%}
 {%- if wanted or untyped -%}
 {%- set area = area_id(e) -%}
@@ -40,3 +41,4 @@ Outside: {% for e in label_entities(outdoor) %}{{ e }} {% endfor %}{% for d in l
 Appliances: {{ label_entities('espet_appliance') | join(', ') or 'none' }}
 Chores: {{ label_entities(chore) | join(', ') or 'none' }}
 Power: {{ label_entities('espet_power') | join(', ') or 'none' }}
+Music: {% for m in states.media_player if m.state == 'playing' and m.attributes.media_content_type | default('') == 'music' %}{{ m.entity_id }} {% else %}none{% endfor %}

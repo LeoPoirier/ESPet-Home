@@ -91,6 +91,7 @@ select:
       - companion
       - drama_queen
       - zen_plant
+      - varied
     lambda: return id(pet)->get_behaviour();
     set_action:
       - lambda: id(pet)->set_behaviour(x);
